@@ -4,7 +4,7 @@ title: Optional four-eyes approval for privileged role assignments
 type: business-rule
 priority: should
 status: realized
-version: 0.4.0
+version: 0.5.0
 created: 2026-10-13
 last_updated: 2026-12-31
 author: requirements-engineer
@@ -188,6 +188,11 @@ on now >= a.requestedAt + approvalTimeout and a.state = pending:
 - When: it is requested again
 - Then: the answer is 409
 
+**AC19** (Own notifications):
+
+- When: a person opens the notifications
+- Then: they see only their own, newest first, at most 50 per page with the number of unread ones; 1 to 100 of them, or all, can be marked as read, and after 90 days they are deleted
+
 ## Verification Method
 
 - [ ] Method: test (automated, controlled clock for AC6)
@@ -236,3 +241,4 @@ Decided by the owner on 2026-12-17 (change `us-150-four-eyes-approval`):
 | 0.2.0 | 2026-10-13 | Lukas Mathis | Scope extended to IdP group mappings to privileged roles and admin-class permissions on custom roles (owner decision Q18); AC10, AC11 |
 | 0.3.0 | 2026-12-17 | Lukas Mathis | Realized by the change `us-150-four-eyes-approval`; the open points are decided (see Notes) |
 | 0.4.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added; names of the audit events and AC11 follow the implementation |
+| 0.5.0 | 2026-12-31 | Comparison with the specifications | Limits of the own notifications added from the specification `identity/notifications` |

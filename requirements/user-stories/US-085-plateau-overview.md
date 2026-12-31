@@ -28,8 +28,13 @@ As Kurt – Lead Enterprise Architect, I want to see a structured overview of al
 - When: no target plateaus exist
 - Then: the target section shows "No target plateau planned yet"
 
+**AC3** (Order):
+
+- When: I open the overview
+- Then: planned plateaus are ordered by date and name, realized ones newest first
+
 ## Definition of Done
 
-- [ ] AC1–AC2 fulfilled
+- [ ] AC1–AC3 fulfilled
 - [x] Tests present
 - [ ] Code review; linter green; entered in trace matrix

@@ -4,7 +4,7 @@ title: Connection EntityType in the metamodel
 type: functional
 priority: must
 status: proposed
-version: 0.3.0
+version: 0.4.0
 created: 2026-06-25
 last_updated: 2026-12-31
 author: requirements-engineer
@@ -126,6 +126,21 @@ Connection types are full EntityTypes with all features: properties, own ID, lif
 - When: a batch creates two elements and a connection between them by external ID
 - Then: all three are created, the elements first
 
+**AC10** (Subtypes):
+
+- When: an allowed end is a type with subtypes
+- Then: the subtypes are allowed too; an empty list allows every type
+
+**AC11** (Fixed kind):
+
+- When: a type is changed from element to connection or back
+- Then: this is rejected with 422
+
+**AC12** (Allowed connections):
+
+- When: the connection types between two types are asked for
+- Then: each is named with its direction (source to target, target to source, both), or that there is none
+
 ## Verification Method
 
 - [x] Method: test (automated)
@@ -175,3 +190,4 @@ Derived from requirement: "Connections between 2 components can be captured as o
 | 0.1.0 | 2026-06-25 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-11-04 | requirements-engineer | Implementation note (change `us-036-connection-metatypes`) |
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `repository` added |
+| 0.4.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `metamodel` added |

@@ -5,7 +5,7 @@
 Traceability from use cases through requirements to user stories, derived from the
 frontmatter and reference sections of the artifacts.
 
-**Total UCs**: 26 | **Total REQs**: 231 | **Total USs**: 182
+**Total UCs**: 26 | **Total REQs**: 238 | **Total USs**: 182
 
 ---
 
@@ -90,6 +90,7 @@ frontmatter and reference sections of the artifacts.
 | [REQ-195](req/REQ-195-client-update-control.md) | Steerable client updates and version compatibility | functional | must | – |
 | [REQ-196](req/REQ-196-user-manual.md) | Multilingual user manual per release | non-functional | must | – |
 | [REQ-205](req/REQ-205-server-memory-footprint.md) | Server memory footprint | non-functional | should | – |
+| [REQ-233](req/REQ-233-starter-packages.md) | Import and update the shipped starter packages | functional | must | – |
 
 ### [UC-03](use-cases/UC-03-set-up-authentication-method.md): Set Up Authentication Method (Required Action at First Login)
 
@@ -144,6 +145,8 @@ frontmatter and reference sections of the artifacts.
 | [REQ-184](req/REQ-184-safe-import-parsing.md) | Safe parsing of imported files | constraint | must | – |
 | [REQ-185](req/REQ-185-bounded-expression-evaluation.md) | Bounded evaluation of user-defined expressions | non-functional | must | – |
 | [REQ-196](req/REQ-196-user-manual.md) | Multilingual user manual per release | non-functional | must | – |
+| [REQ-232](req/REQ-232-architecture-layers.md) | Maintain architecture layers | functional | should | – |
+| [REQ-233](req/REQ-233-starter-packages.md) | Import and update the shipped starter packages | functional | must | – |
 
 ### [UC-05](use-cases/UC-05-describe-architecture-vision.md): Describe the Architecture Vision of a Change Initiative
 
@@ -169,6 +172,7 @@ frontmatter and reference sections of the artifacts.
 | [REQ-147](req/REQ-147-api-completeness-automation.md) | API Completeness and Automation Suitability (API-First) | interface | must | – |
 | [REQ-181](req/REQ-181-electron-hardening-local-data.md) | Electron runtime hardening and local data protection | constraint | must | – |
 | [REQ-206](req/REQ-206-documentation-in-solutions.md) | Documentation in solutions | functional | should | [US-158](user-stories/US-158-document-within-a-solution.md), [US-159](user-stories/US-159-document-within-a-plateau-solution.md) |
+| [REQ-234](req/REQ-234-solution-go-live.md) | Go-live of a solution and its open issues | functional | must | [US-152](user-stories/US-152-solution-go-live.md), [US-153](user-stories/US-153-resolve-open-issues.md) |
 
 ### [UC-06](use-cases/UC-06-create-and-use-catalog.md): Create, Configure and Use an Architecture Catalog
 
@@ -270,6 +274,10 @@ frontmatter and reference sections of the artifacts.
 | [REQ-081](req/REQ-081-bpmn-dataobject-process-lineage.md) | BPMN DataObject integration and process data lineage | functional | should | [US-083](user-stories/US-083-bpmn-dataobject-enrichment.md) |
 | [REQ-145](req/REQ-145-shape-drag-entity-lookup.md) | Shape Drag-to-Canvas with Entity Lookup and Inline Creation | functional | must | [US-171](user-stories/US-171-stencil-list.md) |
 | [REQ-189](req/REQ-189-data-subject-rights-persons.md) | Data subject rights and minimization for persons | compliance | must | – |
+| [REQ-235](req/REQ-235-manage-diagrams.md) | Create, list, change, delete and restore diagrams | functional | must | – |
+| [REQ-236](req/REQ-236-edit-diagram-canvas.md) | Edit entities and connections on the diagram canvas | functional | must | [US-162](user-stories/US-162-diagram-co-editing.md) |
+| [REQ-237](req/REQ-237-nested-shapes.md) | Nest shapes and change the hierarchy on the canvas | functional | should | [US-135](user-stories/US-135-place-component-hierarchically.md) |
+| [REQ-238](req/REQ-238-change-diagram-viewpoint.md) | Change the viewpoint of a diagram and resolve conflicts | functional | should | – |
 
 ### [UC-11](use-cases/UC-11-define-plateau-and-go-live.md): Define Architecture Plateau and Put It into Production
 
@@ -286,6 +294,7 @@ frontmatter and reference sections of the artifacts.
 | [REQ-140](req/REQ-140-plateau-free-solutions-current-state.md) | Plateau-Free Solutions Visible Only in the Current State Node | functional | must | [US-134](user-stories/US-134-current-state-node.md) |
 | [REQ-147](req/REQ-147-api-completeness-automation.md) | API Completeness and Automation Suitability (API-First) | interface | must | – |
 | [REQ-217](req/REQ-217-edit-proposed-entity.md) | Change a proposed entity of a solution | functional | should | [US-177](user-stories/US-177-change-proposed-entity.md) |
+| [REQ-234](req/REQ-234-solution-go-live.md) | Go-live of a solution and its open issues | functional | must | [US-152](user-stories/US-152-solution-go-live.md), [US-153](user-stories/US-153-resolve-open-issues.md) |
 
 ### [UC-12](use-cases/UC-12-manage-viewpoints.md): Create and Manage Viewpoints
 
@@ -298,6 +307,7 @@ frontmatter and reference sections of the artifacts.
 | [REQ-092](req/REQ-092-system-viewpoint-read-only.md) | System-defined viewpoints read-only | functional | must | [US-092](user-stories/US-092-system-viewpoint-readonly.md) |
 | [REQ-093](req/REQ-093-viewpoint-delete-warning.md) | Viewpoint deletion with diagram warning | functional | must | [US-093](user-stories/US-093-viewpoint-delete-warning.md) |
 | [REQ-144](req/REQ-144-shape-palette-panel.md) | Collapsible Shape Palette Panel in Diagram Editor | functional | must | [US-171](user-stories/US-171-stencil-list.md) |
+| [REQ-238](req/REQ-238-change-diagram-viewpoint.md) | Change the viewpoint of a diagram and resolve conflicts | functional | should | – |
 
 ### [UC-13](use-cases/UC-13-manage-navigation-tree.md): Manage Navigation Tree
 
@@ -475,6 +485,7 @@ frontmatter and reference sections of the artifacts.
 | [REQ-202](req/REQ-202-collaboration-latency-scale.md) | Latency and scale of real-time collaboration | non-functional | should | [US-160](user-stories/US-160-collaboration-spike.md), [US-161](user-stories/US-161-diagram-presence.md), [US-162](user-stories/US-162-diagram-co-editing.md), [US-163](user-stories/US-163-live-shape-movement.md), [US-167](user-stories/US-167-live-views.md), [US-168](user-stories/US-168-presence-and-concurrent-editing.md), [US-178](user-stories/US-178-write-document-together.md) |
 | [REQ-203](req/REQ-203-collaboration-security.md) | Authorization and audit of collaboration sessions | non-functional | should | [US-161](user-stories/US-161-diagram-presence.md), [US-162](user-stories/US-162-diagram-co-editing.md), [US-163](user-stories/US-163-live-shape-movement.md), [US-164](user-stories/US-164-offline-diagram-editing.md), [US-165](user-stories/US-165-diagram-notes-and-threads.md), [US-166](user-stories/US-166-diagram-checkpoints.md), [US-167](user-stories/US-167-live-views.md), [US-168](user-stories/US-168-presence-and-concurrent-editing.md), [US-169](user-stories/US-169-save-solution-changes-offline.md), [US-178](user-stories/US-178-write-document-together.md), [US-179](user-stories/US-179-write-document-offline.md) |
 | [REQ-204](req/REQ-204-diagram-checkpoints.md) | Named checkpoints of diagrams | functional | should | [US-166](user-stories/US-166-diagram-checkpoints.md) |
+| [REQ-236](req/REQ-236-edit-diagram-canvas.md) | Edit entities and connections on the diagram canvas | functional | must | [US-162](user-stories/US-162-diagram-co-editing.md) |
 
 ### [UC-25](use-cases/UC-25-work-in-main-window.md): Inspect, compare and correct the architecture in one main window
 
@@ -524,7 +535,7 @@ frontmatter and reference sections of the artifacts.
 | [UC-08](use-cases/UC-08-model-data-lineage.md) | [§6 Core Entity Types](../concept/20-entities/06-core-entity-types.md), [§13 Linking the Business and Technology Levels](../concept/30-dynamics/13-business-technology-linking.md), [§14 Extensibility](../concept/40-extensibility/14-extensibility.md), [§15 Schema Evolution](../concept/40-extensibility/15-schema-evolution.md), [§20 GRC, GDPR, and ISMS Integration](../concept/60-integrations/20-grc-gdpr-isms-integration.md) | [ADR-010](../adrs/ADR-010-n-connection-data-lineage.md) |
 | [UC-09](use-cases/UC-09-document-solution-architecture-arc42.md) | [§14 Extensibility](../concept/40-extensibility/14-extensibility.md) | – |
 | [UC-10](use-cases/UC-10-model-business-processes.md) | [§9 Process Architecture](../concept/20-entities/09-process-architecture.md), [§6 Core Entity Types](../concept/20-entities/06-core-entity-types.md) | – |
-| [UC-11](use-cases/UC-11-define-plateau-and-go-live.md) | [§6 Core Entity Types](../concept/20-entities/06-core-entity-types.md), [§11 Temporal Model](../concept/30-dynamics/11-temporal-model.md) | [ADR-017](../adrs/ADR-017-architecture-layer-strategy.md), [ADR-018](../adrs/ADR-018-business-rule-engine.md) |
+| [UC-11](use-cases/UC-11-define-plateau-and-go-live.md) | [§6 Core Entity Types](../concept/20-entities/06-core-entity-types.md), [§11 Temporal Model](../concept/30-dynamics/11-temporal-model.md) | [ADR-018](../adrs/ADR-018-business-rule-engine.md) |
 | [UC-12](use-cases/UC-12-manage-viewpoints.md) | [§12 Domain Concept and Views](../concept/30-dynamics/12-domain-views.md) | – |
 | [UC-13](use-cases/UC-13-manage-navigation-tree.md) | [§6 Core Entity Types](../concept/20-entities/06-core-entity-types.md) | – |
 | [UC-14](use-cases/UC-14-view-change-history.md) | [§6 Core Entity Types](../concept/20-entities/06-core-entity-types.md) | [ADR-016](../adrs/ADR-016-persistence-strategy.md) |
@@ -545,7 +556,7 @@ frontmatter and reference sections of the artifacts.
 
 | Type | Count |
 |---|---|
-| functional | 166 |
+| functional | 173 |
 | non-functional | 22 |
 | constraint | 16 |
 | business-rule | 12 |
@@ -589,7 +600,7 @@ frontmatter and reference sections of the artifacts.
 
 ### REQs without US
 
-[REQ-071](req/REQ-071-catalog-query-latency.md), [REQ-072](req/REQ-072-canvas-rendering-latency.md), [REQ-073](req/REQ-073-system-availability.md), [REQ-074](req/REQ-074-concurrent-user-scalability.md), [REQ-075](req/REQ-075-platform-independent-deployment.md), [REQ-082](req/REQ-082-data-backup-retention.md), [REQ-083](req/REQ-083-audit-log-retention.md), [REQ-129](req/REQ-129-data-encryption.md), [REQ-131](req/REQ-131-graph-traversal-latency.md), [REQ-135](req/REQ-135-dark-mode-system-default.md), [REQ-136](req/REQ-136-local-auth-configurable.md), [REQ-137](req/REQ-137-auto-sso-redirect.md), [REQ-143](req/REQ-143-inline-column-filter.md), [REQ-146](req/REQ-146-diagram-delete-vs-entity-delete.md), [REQ-147](req/REQ-147-api-completeness-automation.md), [REQ-151](req/REQ-151-audit-schema-separation.md), [REQ-156](req/REQ-156-postgresql-only-database.md), [REQ-159](req/REQ-159-object-level-authorization.md), [REQ-163](req/REQ-163-no-anonymous-access.md), [REQ-166](req/REQ-166-oidc-hardening-identity-binding.md), [REQ-168](req/REQ-168-local-auth-throttling.md), [REQ-169](req/REQ-169-password-storage-quality.md), [REQ-170](req/REQ-170-totp-replay-protection.md), [REQ-171](req/REQ-171-mfa-privileged-accounts.md), [REQ-172](req/REQ-172-reauthentication-sensitive-actions.md), [REQ-173](req/REQ-173-account-recovery-temporary-passwords.md), [REQ-174](req/REQ-174-audit-tamper-resistance.md), [REQ-177](req/REQ-177-external-id-ownership.md), [REQ-179](req/REQ-179-secured-raw-query-analytics.md), [REQ-181](req/REQ-181-electron-hardening-local-data.md), [REQ-182](req/REQ-182-signed-client-updates.md), [REQ-183](req/REQ-183-production-safe-defaults.md), [REQ-184](req/REQ-184-safe-import-parsing.md), [REQ-185](req/REQ-185-bounded-expression-evaluation.md), [REQ-186](req/REQ-186-rate-limits-resource-quotas.md), [REQ-188](req/REQ-188-secrets-key-management.md), [REQ-189](req/REQ-189-data-subject-rights-persons.md), [REQ-190](req/REQ-190-soft-deleted-data-retention.md), [REQ-191](req/REQ-191-supply-chain-integrity.md), [REQ-192](req/REQ-192-ci-least-privilege.md), [REQ-193](req/REQ-193-generic-error-responses.md), [REQ-195](req/REQ-195-client-update-control.md), [REQ-196](req/REQ-196-user-manual.md), [REQ-205](req/REQ-205-server-memory-footprint.md), [REQ-229](req/REQ-229-portal-catalogs-and-entities.md), [REQ-230](req/REQ-230-entity-details.md), [REQ-231](req/REQ-231-delete-and-restore-entities.md)
+[REQ-071](req/REQ-071-catalog-query-latency.md), [REQ-072](req/REQ-072-canvas-rendering-latency.md), [REQ-073](req/REQ-073-system-availability.md), [REQ-074](req/REQ-074-concurrent-user-scalability.md), [REQ-075](req/REQ-075-platform-independent-deployment.md), [REQ-082](req/REQ-082-data-backup-retention.md), [REQ-083](req/REQ-083-audit-log-retention.md), [REQ-129](req/REQ-129-data-encryption.md), [REQ-131](req/REQ-131-graph-traversal-latency.md), [REQ-135](req/REQ-135-dark-mode-system-default.md), [REQ-136](req/REQ-136-local-auth-configurable.md), [REQ-137](req/REQ-137-auto-sso-redirect.md), [REQ-143](req/REQ-143-inline-column-filter.md), [REQ-146](req/REQ-146-diagram-delete-vs-entity-delete.md), [REQ-147](req/REQ-147-api-completeness-automation.md), [REQ-151](req/REQ-151-audit-schema-separation.md), [REQ-156](req/REQ-156-postgresql-only-database.md), [REQ-159](req/REQ-159-object-level-authorization.md), [REQ-163](req/REQ-163-no-anonymous-access.md), [REQ-166](req/REQ-166-oidc-hardening-identity-binding.md), [REQ-168](req/REQ-168-local-auth-throttling.md), [REQ-169](req/REQ-169-password-storage-quality.md), [REQ-170](req/REQ-170-totp-replay-protection.md), [REQ-171](req/REQ-171-mfa-privileged-accounts.md), [REQ-172](req/REQ-172-reauthentication-sensitive-actions.md), [REQ-173](req/REQ-173-account-recovery-temporary-passwords.md), [REQ-174](req/REQ-174-audit-tamper-resistance.md), [REQ-177](req/REQ-177-external-id-ownership.md), [REQ-179](req/REQ-179-secured-raw-query-analytics.md), [REQ-181](req/REQ-181-electron-hardening-local-data.md), [REQ-182](req/REQ-182-signed-client-updates.md), [REQ-183](req/REQ-183-production-safe-defaults.md), [REQ-184](req/REQ-184-safe-import-parsing.md), [REQ-185](req/REQ-185-bounded-expression-evaluation.md), [REQ-186](req/REQ-186-rate-limits-resource-quotas.md), [REQ-188](req/REQ-188-secrets-key-management.md), [REQ-189](req/REQ-189-data-subject-rights-persons.md), [REQ-190](req/REQ-190-soft-deleted-data-retention.md), [REQ-191](req/REQ-191-supply-chain-integrity.md), [REQ-192](req/REQ-192-ci-least-privilege.md), [REQ-193](req/REQ-193-generic-error-responses.md), [REQ-195](req/REQ-195-client-update-control.md), [REQ-196](req/REQ-196-user-manual.md), [REQ-205](req/REQ-205-server-memory-footprint.md), [REQ-229](req/REQ-229-portal-catalogs-and-entities.md), [REQ-230](req/REQ-230-entity-details.md), [REQ-231](req/REQ-231-delete-and-restore-entities.md), [REQ-232](req/REQ-232-architecture-layers.md), [REQ-233](req/REQ-233-starter-packages.md), [REQ-235](req/REQ-235-manage-diagrams.md), [REQ-238](req/REQ-238-change-diagram-viewpoint.md)
 
 ### REQs without UC reference
 

@@ -4,9 +4,9 @@ title: Diff view of current state vs. target state of a solution
 type: functional
 priority: should
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-26
-last_updated: 2026-11-13
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -105,6 +105,30 @@ The diff view shows **only affected entities** (no complete landscape dump).
 - When: Michael opens the diff view
 - Then: all 20 deltas are displayed; entities without a delta are **not** visible (no landscape dump)
 
+**AC6** (Changed since capture):
+
+- Given: the catalog value of a changed field differs from the recorded before value
+- When: the diff view is opened
+- Then: the field reads "Changed in the repository since capture", and the current side shows the catalog value
+
+**AC7** (Entity deleted since):
+
+- When: the entity of a delta is no longer in the baseline
+- Then: its current side reads "No longer in the repository"
+
+**AC8** (Not by colour alone):
+
+- Then: every marking has a label or an icon; unchanged fields are dimmed
+
+**AC9** (Restricted value):
+
+- Then: a value the reader may not read appears as hidden on both sides, without a mark that it changed since capture
+
+**AC10** (Plateau mode):
+
+- When: the solution targets a plateau
+- Then: the current side shows the basis of the plateau
+
 ## Verification Method
 
 - [x] Method: test (automated) + exploration (UI-Test)
@@ -145,3 +169,4 @@ The diff view shows **only affected entities** (no complete landscape dump).
 |---|---|---|---|
 | 0.1.0 | 2026-06-26 | requirements-engineer | Initial draft from UC-05 |
 | 0.2.0 | 2026-11-13 | Change us-043-diff-view | Implemented: current catalog against the catalog with the after values applied, drift since capture marked, a screen of its own (SCR-062), paged with "Load more"; AC2 realigned to a property "Release", AC3 to loading on open and "Refresh" (owner decisions 2026-11-13) |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `solution` added |

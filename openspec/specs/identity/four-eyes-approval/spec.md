@@ -56,7 +56,7 @@ Trace: US-150 AC6, REQ-194 AC8, design D1
 
 Switching the setting off SHALL cancel every pending request in the same transaction, without effect, audited as `approval.cancelled` and notified to its requester.
 
-Trace: owner decision 2026-12-17, design D1
+Trace: REQ-194, owner decision 2026-12-17, design D1
 
 #### Scenario: Pending requests cancelled
 

@@ -33,8 +33,18 @@ As Kurt – Lead Enterprise Architect, I want to be able to execute a go-live ev
 - When: no warnings exist
 - Then: no warning section is displayed in the dialog
 
+**AC4** (Conflicts are no warnings):
+
+- Given: a solution of the plateau has an unresolved conflict
+- When: I confirm the go-live
+- Then: it is refused with the list of the conflicts, and nothing changes
+
+## Implementation Notes
+
+- AC2 waits for the business rules of ADR-018; the warnings shown today are the solutions not yet approved and the open issues the go-live leaves.
+
 ## Definition of Done
 
-- [ ] AC1–AC3 fulfilled
+- [ ] AC1–AC4 fulfilled
 - [x] Tests present
 - [ ] Code review; linter green; entered in trace matrix

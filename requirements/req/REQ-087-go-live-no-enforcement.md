@@ -4,9 +4,9 @@ title: Go-live without enforcement through warnings
 type: functional
 priority: must
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-28
-last_updated: 2026-11-17
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -61,6 +61,8 @@ Freedom is the greatest added value. Operators can consciously decide to put a p
 - Warnings are informative; no HTTP error status for these states
 - The decision lies with the user; no automatic blocking by the system
 - Warning list: solution names and violations as an expandable list in the dialog
+- The warnings shown today are the solutions not yet approved and the open issues the go-live leaves. AC2 (violations of CEL rules) waits for the business rules of ADR-018, which no user story of the sprint plan covers.
+- Unlike a warning, an unresolved field, deletion or documentation conflict stops the go-live (REQ-088).
 
 ## Change History
 
@@ -68,3 +70,4 @@ Freedom is the greatest added value. Operators can consciously decide to put a p
 |---|---|---|---|
 | 0.1.0 | 2026-06-28 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-11-17 | Change us-086-plateau-go-live | Partially implemented: AC1, AC3; AC2 deferred |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `solution` added; state of AC2 noted |

@@ -4,9 +4,9 @@ title: Go-live two-step confirmation
 type: functional
 priority: must
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-28
-last_updated: 2026-11-17
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -50,6 +50,16 @@ Go-live is irreversible. A two-step confirmation prevents accidental transitions
 - When: the exact plateau name is entered
 - Then: the button is enabled and go-live can be executed
 
+**AC4** (Checked by the server):
+
+- When: the go-live is sent with another name
+- Then: it is rejected with 422, and nothing changes
+
+**AC5** (Content of the preview):
+
+- When: the holder of `plateau:go-live` opens the dialog
+- Then: it lists the solutions that go live with their counts, the field, deletion and documentation conflicts, and the open issues that will be left; reading it changes nothing
+
 ## Dependencies
 
 - **Prerequisites**: REQ-084 (plateau exists), REQ-087 (warnings without blocking)
@@ -69,3 +79,4 @@ Go-live is irreversible. A two-step confirmation prevents accidental transitions
 |---|---|---|---|
 | 0.1.0 | 2026-06-28 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-11-17 | Change us-086-plateau-go-live | Implemented: SCR-066 and the name check of `goLivePlateau` |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `solution` added |

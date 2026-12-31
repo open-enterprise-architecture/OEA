@@ -10,7 +10,7 @@ Defines the canvas of a diagram: reading its view, searching entities to add, sa
 
 A principal with `entity:read` SHALL read the view of a diagram: the diagram with its version, its viewpoint with the effective mappings and default sizes, and its shapes in drawing order with shape ID, entity (ID, name, metatype), position and size in pt. Shapes of a deleted entity SHALL be left out and SHALL show again when the entity is restored. A deleted or unknown diagram SHALL answer 404.
 
-Trace: US-074 AC8, business object Diagram (DiagramLayout, BR-DG-02), owner decisions 2026-11-19
+Trace: REQ-236, US-074 AC8, BO Diagram (DiagramLayout, BR-DG-02), owner decisions 2026-11-19
 
 #### Scenario: Saved layout
 
@@ -39,7 +39,7 @@ Trace: US-074 AC8, business object Diagram (DiagramLayout, BR-DG-02), owner deci
 
 A principal with `entity:read` SHALL search, page by page and ordered by name, the element entities not deleted whose metatype the viewpoint allows, filtered by a name part or, with `match=exact`, the whole name (at most 255 characters, ignoring case, wildcards literal), optionally by one allowed metatype. A metatype not allowed SHALL answer 422; a deleted or unknown diagram 404.
 
-Trace: US-074 AC1, US-171 AC5, UC-10 step 2, owner decisions 2026-11-19
+Trace: REQ-236, US-074 AC1, US-171 AC5, UC-10 step 2, owner decisions 2026-11-19
 
 #### Scenario: Search by name
 
@@ -62,7 +62,7 @@ Trace: US-074 AC1, US-171 AC5, UC-10 step 2, owner decisions 2026-11-19
 
 A principal with `entity:write` SHALL save the layout of a diagram with `If-Match` and its version in one request: all shapes in drawing order and the new entities created on the canvas. The save SHALL be atomic: the new entities are created with the checks and audit of an entity write, the shapes replace the stored ones, and the version rises; if anything is invalid, nothing SHALL change. 428 without `If-Match`, 412 when stale.
 
-Trace: US-074 AC8, UC-10 step 9, owner decisions 2026-11-19
+Trace: REQ-236, US-074 AC8, UC-10, owner decisions 2026-11-19
 
 #### Scenario: Layout saved
 
@@ -99,7 +99,7 @@ Trace: US-074 AC8, UC-10 step 9, owner decisions 2026-11-19
 
 A shape SHALL show an element entity whose metatype the viewpoint allows; one entity MAY have several shapes in a diagram. Position SHALL be within ±100 000 pt, width and height 1–10 000 pt, with at most two decimals. A save SHALL carry at most 2000 shapes and 500 new entities. Removing a shape SHALL leave its entity in the repository.
 
-Trace: business object Diagram BR-DG-01, BR-DG-02, owner decisions 2026-11-19
+Trace: REQ-236, business object Diagram BR-DG-01, BR-DG-02, owner decisions 2026-11-19
 
 #### Scenario: Entity twice
 
@@ -135,7 +135,7 @@ Trace: business object Diagram BR-DG-01, BR-DG-02, owner decisions 2026-11-19
 
 A new entity created on the canvas SHALL be created even when a mandatory property of its metatype has no value. An entity SHALL count as incomplete while a mandatory property of its current metatype has no value; the view SHALL mark its shapes as incomplete and name the missing properties. Other writes of the entity SHALL keep requiring the mandatory values.
 
-Trace: repository/entity-write (necessity of properties), owner decision 2026-11-20
+Trace: REQ-236, repository/entity-write (necessity of properties), owner decision 2026-11-20
 
 #### Scenario: Created incomplete
 
@@ -159,7 +159,7 @@ Trace: repository/entity-write (necessity of properties), owner decision 2026-11
 
 A layout saved through `saveDiagramView` SHALL be audited as `diagram.layout-saved` with the diagram ID, the version, the numbers of added, changed and removed shapes and edges and of created entities and connections; each new entity and connection SHALL be audited as `entity.created`. A rejected save SHALL NOT be audited. Operations of the session SHALL be audited per operation instead.
 
-Trace: ADR-033, business object Diagram, US-074 AC8, US-162, collaboration-editing
+Trace: REQ-236, ADR-033, business object Diagram, US-074 AC8, US-162, collaboration-editing
 
 #### Scenario: Save audited
 
@@ -180,7 +180,7 @@ Trace: ADR-033, business object Diagram, US-074 AC8, US-162, collaboration-editi
 
 The diagram page SHALL show the canvas (SCR-021) with pan and zoom. Holders of `entity:write` SHALL get the stencil list and "Add existing"; new shapes SHALL get the default size. Every change SHALL be sent as an operation when its gesture ends, without "Save". An editor SHALL keep editing when the connection is lost. Readers SHALL see it read-only.
 
-Trace: US-074 AC1, AC2, US-171 AC1, US-162 AC1, AC10, US-164 AC1, AC2, UC-10 steps 1–2, 9, SCR-021
+Trace: REQ-236, US-074 AC1, AC2, US-171 AC1, US-162 AC1, AC10, US-164 AC1, AC2, UC-10 steps 1–2, 9, SCR-021
 
 #### Scenario: Place a new entity
 
@@ -228,7 +228,7 @@ Trace: US-074 AC1, AC2, US-171 AC1, US-162 AC1, AC10, US-164 AC1, AC2, UC-10 ste
 
 A shape or edge of a stored entity SHALL offer "Delete from repository", in its context menu and with Ctrl+Delete, to holders of `entity:delete`. It SHALL show the deletion preview – children, connections and active solutions – ask for confirmation, delete the entity as an operation of the session, and remove the shapes and edges of every deleted entity for every participant.
 
-Trace: REQ-146, US-074, US-162, owner decisions 2026-11-19 and 2026-11-20
+Trace: REQ-236, REQ-146, US-074, US-162, owner decisions 2026-11-19 and 2026-11-20
 
 #### Scenario: Deleted from the canvas
 
@@ -256,7 +256,7 @@ Trace: REQ-146, US-074, US-162, owner decisions 2026-11-19 and 2026-11-20
 
 Reading the view of a diagram SHALL return its notes in drawing order with ID, text, colour, position, size, drawing order, `hiddenInExport`, the linked shapes that are shown, creator and last editor. Saving the layout with `saveDiagramView` SHALL keep the notes and remove the links to the shapes it removes; notes SHALL NOT count toward its 2000 shapes.
 
-Trace: US-165 AC1 to AC3, REQ-200, design D1, D2
+Trace: REQ-236, US-165 AC1 to AC3, REQ-200, design D1, D2
 
 #### Scenario: Notes read
 
@@ -274,7 +274,7 @@ Trace: US-165 AC1 to AC3, REQ-200, design D1, D2
 
 With 10,000 active entities of one allowed metatype, the 95th percentile of the response time of the search for a name part, restricted to that metatype with a page of 8, SHALL stay below 300 ms, verified by an automated measurement in CI.
 
-Trace: REQ-145 AC3, US-171 AC3, design D1
+Trace: REQ-236, REQ-145 AC3, US-171 AC3, design D1
 
 #### Scenario: Search of the pop-up
 
@@ -285,7 +285,7 @@ Trace: REQ-145 AC3, US-171 AC3, design D1
 
 The canvas SHALL show holders of `entity:write` a grid of thin lines every 5 pt and a clearly stronger line every 25 pt, following pan and zoom; lines closer than 4 px SHALL be left out. The button "Grid" and the key `G` SHALL hide and show it, and the choice SHALL be kept on the device. Readers, comparisons, embedded diagrams and the web portal SHALL show no grid.
 
-Trace: US-121 AC1, AC3, REQ-121 AC1, AC3, SCR-021, owner decision 2026-12-26
+Trace: REQ-236, US-121 AC1, AC3, REQ-121 AC1, AC3, SCR-021, owner decision 2026-12-26
 
 #### Scenario: Grid visible
 
@@ -316,7 +316,7 @@ Trace: US-121 AC1, AC3, REQ-121 AC1, AC3, SCR-021, owner decision 2026-12-26
 
 Placing or moving a shape SHALL put its top left corner on the grid of 5 pt, and resizing all its edges (of a pool or lane the edge moved), shown or hidden. An arrow key SHALL move the selected shape to the next line, with Shift to the next stronger one. What is nested in a moved shape SHALL keep its place in it. Reading a diagram, a press without movement, undo and changes of others SHALL NOT snap anything.
 
-Trace: US-121 AC2, REQ-121 AC2, owner decision 2026-12-26
+Trace: REQ-236, US-121 AC2, REQ-121 AC2, owner decision 2026-12-26
 
 #### Scenario: Move by mouse
 

@@ -4,9 +4,9 @@ title: Documentation in solutions
 type: functional
 priority: should
 status: accepted
-version: 0.2.0
+version: 0.3.0
 created: 2026-12-05
-last_updated: 2026-12-06
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -105,6 +105,36 @@ Under `/solutions/{id}` (contract tag "Solution Documentation"): `listSolutionDo
 - When: a predecessor removes the delta `new` of a documented proposal
 - Then: the later document is kept read-only as "No longer in the baseline", can be discarded or assigned to another entity, and is not applied at the go-live
 
+**AC11** (One copy):
+
+- Given: the documentation of an entity in a collection was already started in the solution
+- When: it is started again
+- Then: this is rejected with 409
+
+**AC12** (Limits):
+
+- Then: a chapter title of 200, a text of 100,000 characters, 500 chapters and 5 levels are accepted; one more of each is rejected
+
+**AC13** (Discard):
+
+- When: the changes of a document are discarded after a confirmation
+- Then: the copy is deleted with its versions, the repository is unchanged, and this is audited
+
+**AC14** (Removed proposal):
+
+- When: a delta "new" is removed
+- Then: its documents in this solution are discarded, those in other solutions stay as orphaned
+
+**AC15** (References):
+
+- When: a chapter that others refer to is copied, or goes live
+- Then: each reference points to the matching chapter of its copy; references alone cause no conflict
+
+**AC16** (Reassignment):
+
+- When: an orphaned document is assigned to an entity that already has one in this collection
+- Then: it is rejected with 409
+
 ## Dependencies
 
 - **Prerequisites**: REQ-069, REQ-132, REQ-133, REQ-152 (go-live)
@@ -116,3 +146,4 @@ Under `/solutions/{id}` (contract tag "Solution Documentation"): `listSolutionDo
 |---|---|---|---|
 | 0.1.0 | 2026-12-05 | change us-071-solution-documentation | Initial version |
 | 0.2.0 | 2026-12-06 | change us-071-plateau-documentation | The plateau mode: sources, proposed entities, orphaned documents, the plateau go-live and the state token (AC8–AC10) |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `solution` added |

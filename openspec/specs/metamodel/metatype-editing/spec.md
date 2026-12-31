@@ -36,7 +36,7 @@ Trace: US-032 AC1, US-032 AC2, US-032 AC3, REQ-032 AC1, REQ-032 AC2, US-036, ADR
 
 A metatype SHALL have at most one base type of any scope and SHALL inherit the property mappings of all its base types. A base type forming a cycle SHALL be rejected with 422, one mapping a property already mapped in the chain of the metatype or its subtypes with 409.
 
-Trace: owner decision 2026-10-31, business object metamodel-configuration (`extends`)
+Trace: REQ-032, REQ-036, owner decision 2026-10-31, business object metamodel-configuration (`extends`)
 
 #### Scenario: Subtype inherits mappings
 

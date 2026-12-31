@@ -4,9 +4,9 @@ title: Change a proposed entity of a solution
 type: functional
 priority: should
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-12-23
-last_updated: 2026-12-24
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -75,6 +75,17 @@ The checks of the capture apply (REQ-040). Its history keeps exactly one entry, 
 - When: Michael tries to change the entity
 - Then: the change is rejected, and nothing is stored
 
+**AC4** (Unchanged):
+
+- When: a proposed entity is saved without a difference
+- Then: nothing changes and nothing is audited; its type cannot be changed
+
+**AC5** (Hidden value):
+
+- Given: the proposal holds a value the editor may not read
+- When: another field is saved
+- Then: the hidden value stays
+
 ## Verification Method
 
 - [ ] Method: test (automated)
@@ -104,3 +115,4 @@ Gap found on 2026-12-23 while specifying US-170: the contract accepts changes on
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-12-23 | requirements-engineer | Initial draft |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `solution` added |

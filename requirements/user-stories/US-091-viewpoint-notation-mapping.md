@@ -21,7 +21,7 @@ As Kurt – Lead Enterprise Architect, I want to be able to select only notation
 **AC1** (Dropdown filtered by notation):
 
 - When: I select `notation=archimate3`
-- Then: the dropdown shows only `archimate3:*` elements
+- Then: the dropdown shows only `archimate:*` elements and the generic ones
 
 **AC2** (API validation):
 

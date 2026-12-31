@@ -10,7 +10,7 @@ Defines diagrams as objects: creating them for a viewpoint, reading and listing 
 
 A person or service account with `entity:write` SHALL create a diagram with a name of 1 to 200 characters, a description of at most 2000 and an existing viewpoint; the new diagram SHALL be empty with version 1. Names SHALL be stored trimmed and be unique ignoring case. The viewpoint SHALL change only through `changeDiagramViewpoint`. A principal without a person SHALL get 403.
 
-Trace: US-074, UC-10 step 1, UC-12, business object Diagram, owner decisions 2026-11-19
+Trace: REQ-235, US-074, UC-10 step 1, UC-12, business object Diagram, owner decisions 2026-11-19
 
 #### Scenario: Diagram created
 
@@ -57,7 +57,7 @@ Trace: US-074, UC-10 step 1, UC-12, business object Diagram, owner decisions 202
 
 A principal with `entity:read` SHALL read a diagram and list the diagrams ordered by name ignoring case, then by ID, in pages of 1 to 200 (default 50) with a cursor to the next page, optionally filtered by a name part of at most 200 characters matched literally. Each entry SHALL carry name, description, viewpoint with notation, version, creator and the time of the last change. An unknown diagram SHALL answer 404.
 
-Trace: US-074, UC-10, owner decision 2026-11-19
+Trace: REQ-235, US-074, UC-10, owner decision 2026-11-19
 
 #### Scenario: List
 
@@ -101,7 +101,7 @@ Trace: US-074, UC-10, owner decision 2026-11-19
 
 A principal with `entity:write` SHALL rename a diagram and change its description, with the checks of its creation, and SHALL delete it; a deleted diagram SHALL be kept restorable, SHALL NOT be listed or readable, and its name SHALL become free, and the entities of the repository SHALL stay untouched. Every change SHALL need `If-Match` with the version: 428 without, 412 when stale; a change SHALL raise the version.
 
-Trace: US-074, business object Diagram BR-DG-02, owner decision 2026-11-19
+Trace: REQ-235, US-074, BO Diagram BR-DG-02, owner decision 2026-11-19
 
 #### Scenario: Renamed
 
@@ -134,7 +134,7 @@ Trace: US-074, business object Diagram BR-DG-02, owner decision 2026-11-19
 
 A principal with `entity:restore` SHALL list the deleted diagrams with time and actor of the deletion, and SHALL restore one with `If-Match` and its version; it SHALL then be listed again and its navigation tree entries SHALL show again. Without `entity:restore` both SHALL give 403.
 
-Trace: business object Diagram (lifecycle), ADR-032 (`entity:restore`), owner decision 2026-11-19
+Trace: REQ-235, business object Diagram (lifecycle), ADR-032 (`entity:restore`), owner decision 2026-11-19
 
 #### Scenario: Restored
 
@@ -172,7 +172,7 @@ Trace: business object Diagram (lifecycle), ADR-032 (`entity:restore`), owner de
 
 Creating, changing, deleting and restoring a diagram SHALL be audited as `diagram.created`, `diagram.updated` (with the changed fields), `diagram.deleted` and `diagram.restored`, each with the actor, the diagram ID, its name and its viewpoint ID. A diagram deleted with its viewpoint SHALL name the cause `viewpoint-deleted`. A rejected write SHALL NOT be audited.
 
-Trace: ADR-033, business object Diagram, owner decision 2026-11-19
+Trace: REQ-235, ADR-033, business object Diagram, owner decision 2026-11-19
 
 #### Scenario: Rename audited
 
@@ -188,7 +188,7 @@ Trace: ADR-033, business object Diagram, owner decision 2026-11-19
 
 The web app SHALL offer the page "Diagrams" (SCR-067) with the diagrams, their viewpoint and notation, a name filter, "Load more", and for holders of `entity:write` "Create diagram", "Rename" and "Delete" with a confirmation, and for holders of `entity:restore` "Show deleted" with "Restore". A diagram SHALL open its page with the canvas (SCR-021).
 
-Trace: US-074, UC-10 step 1, owner decision 2026-11-19
+Trace: REQ-235, US-074, UC-10 step 1, owner decision 2026-11-19
 
 #### Scenario: Create from the page
 

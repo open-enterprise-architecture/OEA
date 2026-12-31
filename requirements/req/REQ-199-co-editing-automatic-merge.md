@@ -4,7 +4,7 @@ title: Concurrent editing of diagrams and documents with automatic merge
 type: functional
 priority: should
 status: proposed
-version: 0.8.0
+version: 0.9.0
 created: 2026-10-28
 last_updated: 2026-12-31
 author: requirements-engineer
@@ -126,6 +126,40 @@ Applies to the layout and diagram-only elements of diagrams, to the entities and
 - When: a person wrote in a document without a connection
 - Then: the text is kept encrypted on the device (at most 200 chapters per person) and merged on the next connection with a login of this person, no word twice; what cannot be applied is listed with its reason to resolve, copy or discard (US-179)
 
+**AC13** (Checked like a save):
+
+- When: an operation breaks a rule or exceeds a limit
+- Then: it is rejected with the reason and changes nothing; a batch of at most 500 operations is applied completely or not at all
+
+**AC14** (Limits of the undo):
+
+- When: a person undoes a change that somebody else changed since, or a deletion from the repository
+- Then: it is refused, naming the person; at most the last 100 own steps can be undone, and what the step created is deleted softly
+
+**AC15** (Offline in a diagram):
+
+- Given: a change made offline concerns an element another person changed meanwhile
+- When: the connection returns
+- Then: the online value stays, and the own change is listed under "Changes not applied" with "Apply" and "Discard"
+
+**AC16** (Kept on the device):
+
+- Then: at most 5,000 changes per diagram are kept, encrypted with a key of the person that is never stored; a logout deletes them after a confirmation with their number
+
+**AC17** (Incomplete entity):
+
+- When: mandatory values of an entity are missing
+- Then: inputs in the panel are kept as "Not saved yet" and sent together once all are filled
+
+**AC18** (History):
+
+- When: a reader opens the history of a diagram
+- Then: it lists the versions with author, time and changes; values they may not read are restricted
+
+**AC19** (Windows of a version):
+
+- Then: the idle time is set to 1 to 60 minutes and the maximum to 5 to 240, not below the idle time; other values are rejected
+
 ## Verification Method
 
 - [x] Method: test (automated)
@@ -176,3 +210,4 @@ US-163 (2026-12-18): the canvas merges `line.add`, `entity.parent` and `entity.d
 | 0.6.0 | 2026-12-26 | fullstack-engineer | US-178: documents |
 | 0.7.0 | 2026-12-26 | fullstack-engineer | US-179: text of documents kept on the device and merged on return |
 | 0.8.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `repository` added |
+| 0.9.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `diagram` added |

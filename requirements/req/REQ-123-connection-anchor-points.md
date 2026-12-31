@@ -4,9 +4,9 @@ title: Anchor Points on Connections
 type: functional
 priority: must
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-28
-last_updated: 2026-12-27
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -56,6 +56,17 @@ Without anchor points, connections cannot be routed precisely around entities. S
 
 The behavior of anchor points in the routing modes (curved: the Bézier curve through the point with handles on both sides; orthogonal: right angles to the point, on a grid intersection) moved to [REQ-122](./REQ-122-connection-routing-modes.md) AC5 with US-122.
 
+**AC5** (Limit):
+
+- Given: a line has 50 bend points
+- When: a 51st is set
+- Then: it is refused with a notice
+
+**AC6** (Changed by others):
+
+- When: another person changes the line while a point is dragged
+- Then: the drag ends, and the line shows the change of the other person
+
 ## Dependencies
 
 - **Prerequisites**: REQ-121 (grid), REQ-122 (routing modes)
@@ -74,3 +85,4 @@ The behavior of anchor points in the routing modes (curved: the Bézier curve th
 |---|---|---|---|
 | 0.1.0 | 2026-06-28 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-12-27 | fullstack-engineer | A click on the selected line sets a point and a click on a point removes it (owner decision 2026-12-27), drag sent once on release, keyboard and context menu as AC4, mode behavior moved to REQ-122 AC5, implementation notes replaced (OpenSpec change `us-123-bend-points`) |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `diagram` added |

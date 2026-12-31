@@ -5,9 +5,9 @@ status: draft
 priority: must
 target_release: v1.0
 complexity: large
-version: 0.3.0
+version: 0.4.0
 created: 2026-06-27
-last_updated: 2026-11-17
+last_updated: 2026-12-31
 primary_actor: SH-03
 secondary_actors:
   - SH-05
@@ -96,7 +96,8 @@ OEA supports this process by allowing Kurt to create the initial baseline, plan 
 - The previous baseline plateau P0 has `status=realized`; `validTo` is set to the go-live time; P0 is read-only (BR-03)
 - Entities that had the lifecycle state `retiring` in P1 are `retired` after the transition
 - The CIO can view the go-live entry in the plateau dashboard
-- Other target plateaus remain unchanged (no system-side rebase automatisms; handling them lies with the operator and configured business rules)
+- The active solutions of P1 are in the catalog and `implemented`
+- Other plateaus that succeeded P0 succeed P1; apart from that they are unchanged
 
 ### On Failure
 
@@ -193,9 +194,20 @@ OEA supports this process by allowing Kurt to create the initial baseline, plan 
 - Expected reaction: complete rollback; both plateaus (P0, P1) remain in their original status; error message with technical hint
 - Resumption: Kurt can retry go-live; no data loss
 
+### E5 – Conflicts stop the go-live
+
+- Condition: a field, an entity or a chapter that a solution of P1 changes was changed or deleted since, in the repository or by an earlier solution of P1
+- Expected reaction: the go-live is refused and lists each conflict with its solution; nothing changes
+- Resumption: a holder of `solution:write` resolves the conflicts (SCR-063, SCR-070), or removes the delta of a deleted entity, and Kurt starts again
+
+### E6 – Not the next plateau
+
+- Condition: P1 does not succeed the current baseline
+- Expected reaction: "Go live" is not offered, and the API rejects it with 409
+
 ### E4 – Missing permission
 
-- Condition: The logged-in person does not have the role "EA Manager" or a comparable permission
+- Condition: The logged-in person holds neither `plateau:write` nor `plateau:go-live`
 - Expected reaction: 403 Forbidden; buttons "Go-live" and "Create" are not visible or disabled
 - Resumption: Person contacts the admin (UC-02)
 
@@ -216,10 +228,10 @@ OEA supports this process by allowing Kurt to create the initial baseline, plan 
 |---|---|---|
 | [plateau](../../business-objects/plateau.md) | create, update | Core object; status transition is the central operation |
 | [entity](../../business-objects/entity.md) | update | `lifecycle_state` per plateau is updated at go-live |
-| [solution](../../business-objects/solution.md) | read | Status overview in the confirmation dialog; no update by this UC |
+| [solution](../../business-objects/solution.md) | read, update | Status overview in the confirmation dialog; the active solutions go live with their plateau |
 | [architecture](../../business-objects/architecture.md) | read | Operating mode check (plateau mode required) |
 | [person](../../business-objects/person.md) | read | Authentication; `createdBy` on creation |
-| [role](../../business-objects/role.md) | read | Permission check: EA Manager role |
+| [role](../../business-objects/role.md) | read | Permission check: `plateau:write`, `plateau:go-live` |
 
 ## Acceptance Criteria
 
@@ -232,17 +244,17 @@ OEA supports this process by allowing Kurt to create the initial baseline, plan 
 - [ ] Go-live is **not** blocked by CEL violations — warning only
 - [ ] Two-step confirmation (entering plateau name) enforced before go-live
 - [ ] After go-live: P1 has `status=baseline`; P0 has `status=realized` and is read-only
-- [ ] Other target plateaus remain unchanged after go-live; no system-side rebase
+- [ ] Other plateaus that succeeded the old baseline succeed the new one after go-live; apart from that they are unchanged
 - [ ] Atomic transition: complete rollback on technical error; no inconsistent state
 - [ ] CIO can view the go-live entry with timestamp in the dashboard
-- [ ] E4: Without the EA Manager role, go-live and create actions are inaccessible (403)
+- [ ] E4: Without `plateau:write` creating and without `plateau:go-live` the go-live are inaccessible (403)
 
 ## Out of Scope
 
 - **Solution status transitions** (`draft → proposed → implemented`): part of UC-05 and the solution review process
 - **Capturing entities directly in the baseline**: basic entity management (separate UC, not yet created)
 - **Deleting a plateau**: no planned feature; plateaus are immutable architecture history
-- **Automatic rebase of other target plateaus**: deliberately not in the system — operator defines via business rules (ADR-017, ADR-018)
+- **Automatic resolution of conflicts in other target plateaus**: their solutions see the new baseline, and conflicts are resolved at their own go-live
 - **Project mode**: this UC applies exclusively to instances in plateau mode
 
 ## Realignment
@@ -257,3 +269,4 @@ OEA supports this process by allowing Kurt to create the initial baseline, plan 
 | 0.1.0 | 2026-06-27 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-11-17 | Change us-084-plateaus | A1–A3 and the overview realigned: implicit plateau mode, `plateau:write`, basis of a plateau |
 | 0.3.0 | 2026-11-17 | Change us-086-plateau-go-live | Basic flow realigned: go-live of the next plateau with its solutions, warnings, SCR-066 |
+| 0.4.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `solution` added; effects on other plateaus and solutions corrected (US-157), E5 and E6 added |

@@ -4,9 +4,9 @@ title: Comment threads in diagrams
 type: functional
 priority: should
 status: proposed
-version: 0.3.0
+version: 0.4.0
 created: 2026-10-28
-last_updated: 2026-12-18
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -87,6 +87,35 @@ A thread is a [CommentThread](../../business-objects/comment-thread.md); it is s
 - When: Michael tries to edit or delete it
 - Then: the change is rejected
 
+**AC6** (Limits):
+
+- Then: a comment has 1 to 4,000 characters and at most 20 mentions, a thread at most 200 comments, a diagram at most 500 threads; anything beyond is rejected
+
+**AC7** (Attached again):
+
+- Given: a detached thread exists
+- When: its element is shown again
+- Then: the thread is attached to it again
+
+**AC8** (Deleted comment):
+
+- When: Kurt deletes his comment
+- Then: "Comment deleted" stays in its place, and text and mentions are no longer stored
+
+**AC9** (Suggestions):
+
+- When: "@" and a part of a name are typed
+- Then: at most 20 active persons who may read the diagram are suggested, without their e-mail address
+
+**AC10** (Audit):
+
+- Then: every change of a thread is audited without text and mentions; threads are not part of the versions of the diagram
+
+**AC11** (Offline):
+
+- When: the connection is lost
+- Then: comments cannot be written, and the page says so
+
 ## Verification Method
 
 - [x] Method: test (automated)
@@ -126,3 +155,4 @@ Owner request and decisions of 2026-10-28 (UC-24): priority *should* after the M
 | 0.1.0 | 2026-10-28 | requirements-engineer | Initial draft (UC-24) |
 | 0.2.0 | 2026-10-28 | requirements-engineer | Commenting with read access, no separate permission (owner decision) |
 | 0.3.0 | 2026-12-18 | fullstack-engineer | US-165: recipients of the notifications, no moderation, limits |
+| 0.4.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `diagram` added |

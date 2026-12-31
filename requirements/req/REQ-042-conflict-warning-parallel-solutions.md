@@ -4,9 +4,9 @@ title: Conflict warning for parallel EntityDeltas
 type: functional
 priority: should
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-26
-last_updated: 2026-11-13
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -105,6 +105,22 @@ An "active" conflict exists when another solution – regardless of its concrete
 - Then: the warning disappears (conflict resolved by go-live of A)
 - Note: the status transitions arrive in S12–S14; until then the tests set the status of solution A directly
 
+**AC7** (Only changed and retired entities):
+
+- Then: a delta "new" carries no conflict; the conflicts are ordered by the name of the solution and name its status and the type of its delta
+
+**AC8** (Number):
+
+- Given: two deltas of a solution have a conflict
+- When: the solution is opened
+- Then: its header names the number 2, over all pages
+
+**AC9** (Baseline):
+
+- Given: "Show parallel changes in the baseline" is on for the entity type
+- When: an entity is changed in two other active solutions
+- Then: its entry reads "Changed in 2 other solutions" with their names
+
 ## Verification Method
 
 - [x] Method: test (automated)
@@ -143,3 +159,4 @@ An "active" conflict exists when another solution – regardless of its concrete
 |---|---|---|---|
 | 0.1.0 | 2026-06-26 | requirements-engineer | Initial draft from UC-05 |
 | 0.2.0 | 2026-11-13 | Change us-044-conflict-warning | Implemented: conflicts of deltas `modified` and `retiring` with other active solutions, computed on each read, on the delta, the diff and the baseline (per metatype setting, default off); Error Cases, AC5, AC6 and the Implementation Notes realigned (owner decisions 2026-11-13) |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `solution` added |

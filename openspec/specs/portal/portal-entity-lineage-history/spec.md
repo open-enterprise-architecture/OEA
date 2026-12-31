@@ -10,7 +10,7 @@ The change history and the data lineage of an entity in the web portal (tabs "Hi
 
 A holder of `portal:read` SHALL read the history of an entity in the current state through the portal, with the versions, persons, changed fields, filters, paging and restore markers of `getEntityHistory`, and without open issues. Restricted fields and the history visibility SHALL apply as in the work area. An unknown or deleted entity SHALL answer 404; without `portal:read` 403.
 
-Trace: US-098 AC1 AC2 AC3, REQ-098, REQ-160, owner decision 2026-12-10
+Trace: REQ-229, US-098 AC1 AC2 AC3, REQ-098, REQ-160, owner decision 2026-12-10
 
 #### Scenario: Read the history
 
@@ -44,7 +44,7 @@ Trace: US-098 AC1 AC2 AC3, REQ-098, REQ-160, owner decision 2026-12-10
 
 A holder of `portal:read` SHALL read the state and diff of a version and compare two versions of an entity through the portal, with the rules and limits of `getEntityVersion` and `compareEntityVersions`. A value the reader may not read SHALL NOT be returned. A value read only through an override role SHALL be audited as `property-override-access` with the channel `portal-history`.
 
-Trace: US-099, REQ-099, REQ-100, REQ-128, REQ-160, owner decision 2026-12-10
+Trace: REQ-229, US-099, REQ-099, REQ-100, REQ-128, REQ-160, owner decision 2026-12-10
 
 #### Scenario: Diff of a version
 
@@ -71,7 +71,7 @@ Trace: US-099, REQ-099, REQ-100, REQ-128, REQ-160, owner decision 2026-12-10
 
 A holder of `portal:read` SHALL query the lineage from an element of the current state through the portal, with a direction (default `both`) and a depth of 1 to 100 (default 50), without type filter or data object. The rules and limits of `queryLineage` SHALL apply, at most 5000 nodes and 10000 edges. An override read of the transformation type SHALL be audited with the channel `portal-lineage`.
 
-Trace: US-065, REQ-062, REQ-160, owner decision 2026-12-10
+Trace: REQ-229, US-065, REQ-062, REQ-160, owner decision 2026-12-10
 
 #### Scenario: Downstream lineage
 
@@ -104,7 +104,7 @@ Trace: US-065, REQ-062, REQ-160, owner decision 2026-12-10
 
 SCR-051 SHALL show the tab "History" for every entity with the timeline of SCR-026, its filters, "Load more", the diff and state of a version and "Compare", read-only. It SHALL offer no restore and no open issues. A restored version SHALL show its marker. The tab and the filters SHALL be kept in the URL. Only portal operations SHALL be called.
 
-Trace: US-098, US-099, owner decision 2026-12-10
+Trace: REQ-229, US-098, US-099, owner decision 2026-12-10
 
 #### Scenario: History tab
 
@@ -126,7 +126,7 @@ Trace: US-098, US-099, owner decision 2026-12-10
 
 SCR-051 SHALL show the tab "Lineage" for an element, not a connection, with the lineage graph from it, direction and depth, read-only with pan, zoom and fit. A node or edge name SHALL select by a click and open its portal view by a double click or Enter. It SHALL offer no "Show details", "Show lineage from here", type filter or data object; its choice SHALL be kept in the URL. Only portal operations SHALL be called.
 
-Trace: US-175, US-065, REQ-062, owner decisions 2026-12-10, 2026-12-25
+Trace: REQ-229, US-175, US-065, REQ-062, owner decisions 2026-12-10, 2026-12-25
 
 #### Scenario: Lineage tab
 
@@ -152,7 +152,7 @@ Trace: US-175, US-065, REQ-062, owner decisions 2026-12-10, 2026-12-25
 
 The history in the portal SHALL name the diagram session group of each version as the app does, without the diagram, and the tab "History" SHALL show consecutive versions of one group as one expandable entry with author, time span and "N versions".
 
-Trace: US-162 AC6, SCR-051, owner decision 2026-12-17, design D7
+Trace: REQ-229, US-162 AC6, SCR-051, owner decision 2026-12-17, design D7
 
 #### Scenario: Group in the portal
 

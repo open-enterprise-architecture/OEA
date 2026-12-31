@@ -5,9 +5,9 @@ status: draft
 priority: must
 target_release: v1.0
 complexity: medium
-version: 0.3.0
+version: 0.4.0
 created: 2026-06-27
-last_updated: 2026-11-17
+last_updated: 2026-12-31
 primary_actor: SH-03
 secondary_actors:
   - SH-04
@@ -87,9 +87,9 @@ A viewpoint defines: which entity and connection types may appear in diagrams of
 
 ## Preconditions
 
-- [ ] Kurt is logged in (UC-01) and has the role "EA Manager" or a role with metamodel permission
+- [ ] Kurt is logged in (UC-01) and holds `viewpoint:manage` (for example with the role `enterprise-architect`)
 - [ ] The instance's MetamodelConfiguration contains the EntityTypes and ConnectionTypes to be used in the new viewpoint (UC-04)
-- [ ] For the import flow: a valid JSON file with viewpoint definitions is available
+- [ ] For the import flow: a YAML or JSON file of an exported viewpoint is available
 
 ## Postconditions
 
@@ -116,7 +116,7 @@ A viewpoint defines: which entity and connection types may appear in diagrams of
 4. **System**: opens creation form with:
    - Name (mandatory field; max. 255 characters; must be unique within the instance)
    - Description (optional; max. 1000 characters)
-   - Notation (mandatory field; selection: `ArchiMate 3`, `UML`, `BPMN 2.0`)
+   - Notation (selection: generic, `ArchiMate 3`, `UML`, `BPMN 2.0`; default generic), "Ask 'New parent?'" and the course of new connections
 5. **Kurt**: fills in the basic fields and clicks "Next"
 6. **System**: shows the type selection page:
    - List of all EntityTypes from the MetamodelConfiguration (built-in + custom), grouped by ArchitectureLayer (if configured)
@@ -148,10 +148,10 @@ A viewpoint defines: which entity and connection types may appear in diagrams of
 
 1. **Kurt**: clicks a user-defined viewpoint → "Delete"
 2. **System**: checks whether the viewpoint is used by existing diagrams
-   - If yes: warning "N diagrams use this viewpoint. These diagrams lose their viewpoint reference." (no automatic rollback of the diagrams)
+   - If yes: warning "N diagrams will be deleted" (owner decision 2026-11-19)
    - If no: direct confirmation
 3. **Kurt**: confirms the deletion
-4. **System**: removes the viewpoint from the MetamodelConfiguration; affected diagrams no longer reference a valid viewpoint (UI shows a notice when opening these diagrams)
+4. **System**: removes the viewpoint together with its diagrams, deleted ones included, and audits each of them; the entities stay
 
 ### A3 – Export a viewpoint (REQ-059, US-079)
 
@@ -196,7 +196,7 @@ The export of several viewpoints at once is the export of the metamodel with the
 
 ### E5 – Missing permission
 
-- Condition: Logged-in person has no metamodel permission
+- Condition: Logged-in person does not hold `viewpoint:manage`
 - Expected reaction: 403 Forbidden; create/edit/delete not accessible
 - Resumption: Person contacts the admin (UC-02)
 
@@ -219,7 +219,7 @@ The export of several viewpoints at once is the export of the metamodel with the
 | [viewpoint](../../business-objects/viewpoint.md) | create, update, delete | Core object; only user-defined editable |
 | [metamodel-configuration](../../business-objects/metamodel-configuration.md) | read, update | Viewpoints are part of the MetamodelConfiguration |
 | [person](../../business-objects/person.md) | read | `createdBy`; permission check |
-| [role](../../business-objects/role.md) | read | EA Manager role required |
+| [role](../../business-objects/role.md) | read | `viewpoint:manage` required |
 
 ## Acceptance Criteria
 
@@ -232,7 +232,7 @@ The export of several viewpoints at once is the export of the metamodel with the
 - [ ] A2: Deletion with warning for used viewpoints; confirmation required
 - [ ] A3: Export produces a valid YAML or JSON file of the chosen viewpoint
 - [ ] A4: Import matches all types of the file against the MetamodelConfiguration (BR-08); no partial import on error; preview before adoption; the result is an own viewpoint
-- [ ] E5: Without metamodel permission, no access to create/edit/delete (403)
+- [ ] E5: Without `viewpoint:manage`, no access to create/edit/delete (403)
 
 ## Out of Scope
 

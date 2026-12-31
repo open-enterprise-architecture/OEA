@@ -4,9 +4,9 @@ title: Shape Drag-to-Canvas with Entity Lookup and Inline Creation
 type: functional
 priority: must
 status: proposed
-version: 0.3.0
+version: 0.4.0
 created: 2026-06-29
-last_updated: 2026-12-24
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -117,6 +117,26 @@ In OEA there is a strict separation between the model (entities in the solution)
 - When: the user chooses a shape template with the keyboard and presses Enter
 - Then: the same dialog opens, and the shape is placed in the visible part of the canvas
 
+**AC8** (Length):
+
+- When: names of 1, 255 and 256 characters and of only blanks are entered
+- Then: 1 and 255 can be created, the others not
+
+**AC9** (Check not possible):
+
+- When: the server cannot check the name
+- Then: the dialog says so and creates only after "Create anyway"
+
+**AC10** (Container):
+
+- When: an existing entity is dropped into a container
+- Then: it is nested, and its parent changes only after "New parent?" (REQ-237)
+
+**AC11** (Deletion pending):
+
+- When: an entity was deleted offline on this device
+- Then: it is shown greyed out and cannot be chosen
+
 ## Dependencies
 
 - Blocked by: REQ-144 (shape palette), REQ-031 (create entity)
@@ -135,3 +155,4 @@ In OEA there is a strict separation between the model (entities in the solution)
 |---|---|---|---|
 | 0.1.0 | 2026-06-29 | Requirements Engineer | Initial draft |
 | 0.2.0 | 2026-12-23 | requirements-engineer | Aligned with the owner request of 2026-12-23 (US-171): entity already in the diagram, same name, offline, keyboard, visibility |
+| 0.4.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `diagram` added |

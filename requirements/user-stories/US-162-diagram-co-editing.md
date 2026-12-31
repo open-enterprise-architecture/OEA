@@ -14,7 +14,7 @@ As Kurt – Lead Enterprise Architect, I want to edit a diagram at the same time
 
 **Use Case**: [UC-24: Collaborate on the architecture in real time](../use-cases/UC-24-collaborate-in-real-time.md) (steps 3 to 6 and 11, A1, A3, E2, E3)
 **Persona**: [SH-03: Kurt – Lead Enterprise Architect](../../business-analysis/stakeholders/SH-03-kurt-lead-enterprise-architect.md)
-**Requirements**: [REQ-199: Concurrent editing with automatic merge](../req/REQ-199-co-editing-automatic-merge.md) (diagrams; AC1 to AC3, AC5 to AC7), [REQ-203: Authorization and audit of collaboration sessions](../req/REQ-203-collaboration-security.md), [REQ-202: Latency and scale](../req/REQ-202-collaboration-latency-scale.md) (changes), [REQ-130: Accessibility WCAG 2.1 Level AA](../req/REQ-130-wcag-accessibility.md)
+**Requirements**: [REQ-199: Concurrent editing with automatic merge](../req/REQ-199-co-editing-automatic-merge.md) (diagrams; AC1 to AC3, AC5 to AC7), [REQ-203: Authorization and audit of collaboration sessions](../req/REQ-203-collaboration-security.md), [REQ-202: Latency and scale](../req/REQ-202-collaboration-latency-scale.md) (changes), [REQ-130: Accessibility WCAG 2.1 Level AA](../req/REQ-130-wcag-accessibility.md), [REQ-236](../req/REQ-236-edit-diagram-canvas.md)
 **ADR**: [ADR-047: Architecture of real-time collaboration](../../adrs/ADR-047-real-time-collaboration.md)
 
 ## Acceptance Criteria

@@ -4,7 +4,7 @@ title: Authorization and audit of collaboration sessions
 type: non-functional
 priority: should
 status: proposed
-version: 0.5.0
+version: 0.6.0
 created: 2026-10-28
 last_updated: 2026-12-31
 author: requirements-engineer
@@ -109,6 +109,20 @@ Applies to the collaboration session (WebSocket) and to the live updates through
 
 - Then: an open stream or presence connection does not count as activity of the session
 
+**AC9** (Large values):
+
+- When: a value too large for a message is sent
+- Then: it is uploaded first (at most 4 MiB) and applied with a token that is valid once, for 60 seconds and for this person, diagram, entity and property only
+
+**AC10** (Key for offline changes):
+
+- Then: the key is given only to a logged-in person with `entity:write` or `solution:write`; it differs per person and is not cached
+
+**AC11** (Override role):
+
+- When: a value reaches a participant only through an override role
+- Then: this is audited
+
 ## Verification Method
 
 - [x] Method: test (automated security tests), review by the security engineer
@@ -152,3 +166,4 @@ Owner request and decisions of 2026-10-28 (UC-24): priority *should* after the M
 | 0.3.0 | 2026-12-26 | fullstack-engineer | US-178: sessions of documents |
 | 0.4.0 | 2026-12-26 | fullstack-engineer | US-179: kept text of documents |
 | 0.5.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `platform` added |
+| 0.6.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `diagram` added |

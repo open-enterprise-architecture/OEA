@@ -4,9 +4,9 @@ title: Go-live as an atomic DB transaction
 type: functional
 priority: must
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-28
-last_updated: 2026-11-17
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -27,7 +27,7 @@ superseded_by: []
 
 ## Statement
 
-The go-live transition MUST be executed as an atomic DB transaction and comprise the following changes: (1) P1: `status→baseline`, `validFrom=now(UTC)`; (2) P0: `status→realized`, `validTo=now(UTC)`, read-only; (3) all entities in P1 with `lifecycle_state=retiring` → `lifecycle_state=retired`. In case of a technical error, a complete rollback MUST occur; no inconsistent state is permissible.
+The go-live transition MUST be executed as an atomic DB transaction and comprise the following changes: (1) P1: `status→baseline`, `validFrom=now(UTC)`; (2) P0: `status→realized`, `validTo=now(UTC)`, read-only; (3) all entities in P1 with `lifecycle_state=retiring` → `lifecycle_state=retired`, that is their soft deletion; (4) the deltas of its active solutions are applied, and these solutions become `implemented`. In case of a technical error, a complete rollback MUST occur; no inconsistent state is permissible.
 
 ## Rationale
 
@@ -44,6 +44,33 @@ The go-live transition affects several tables. A partial commit would lead to an
 
 - When: go-live is executed successfully
 - Then: P1 has `status=baseline`, P0 has `status=realized`; all `retiring` entities in P1 have `lifecycle_state=retired`; all states are consistent
+
+**AC3** (Only the next plateau):
+
+- Given: a plateau does not succeed the baseline
+- When: it is taken live
+- Then: this is rejected with 409, and nothing changes
+
+**AC4** (Order of the solutions):
+
+- When: a plateau has several active solutions
+- Then: they go live in the order of the last change of their deltas, oldest first, then by name
+
+**AC5** (Conflict):
+
+- Given: a value differs from the recorded before value when its solution has its turn, an entity to change is deleted, or a chapter was changed since it was copied
+- When: the go-live is sent
+- Then: it is rejected with 409 listing each conflict with its solution, and nothing changes
+
+**AC6** (Other plateaus):
+
+- Given: another plateau succeeded the old baseline
+- When: the go-live is executed
+- Then: it succeeds the new baseline, and its solutions start from it
+
+**AC7** (Permission and audit):
+
+- Then: the go-live needs `plateau:go-live` only; it writes `plateau.went-live` and one event per solution and moved plateau
 
 ## Dependencies
 
@@ -64,3 +91,4 @@ The go-live transition affects several tables. A partial commit would lead to an
 |---|---|---|---|
 | 0.1.0 | 2026-06-28 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-11-17 | Change us-086-plateau-go-live | Implemented: `goLivePlateau` in one transaction (`PlateauGoLiveTests`) |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `solution` added |

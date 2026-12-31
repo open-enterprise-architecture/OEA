@@ -10,7 +10,7 @@ Defines the metamodel packages shipped with OEA as starting points for a new ins
 
 The system SHALL list the starter packages shipped with OEA, each with identifier, name, version, description, the number of metatypes and property definitions, the names of its metatypes, and whether it has been imported into the instance. The packages `oea-starter-togaf-classic`, `oea-starter-bpmn`, `oea-starter-organization` and `oea-starter-continuum` SHALL be shipped.
 
-Trace: REQ-112 AC1, REQ-076, REQ-077, ADR-005, owner decisions 2026-11-27 and 2026-12-07
+Trace: REQ-233, REQ-112 AC1, REQ-076, REQ-077, ADR-005, owner decisions 2026-11-27 and 2026-12-07
 
 #### Scenario: Package list of a new instance
 
@@ -21,7 +21,7 @@ Trace: REQ-112 AC1, REQ-076, REQ-077, ADR-005, owner decisions 2026-11-27 and 20
 
 A person with `metamodel:write` SHALL import a shipped starter package by its identifier, with the same validation, transaction, conflict and audit rules as any package import.
 
-Trace: REQ-112, US-033 AC1, ADR-005
+Trace: REQ-233, REQ-112, US-033 AC1, ADR-005
 
 #### Scenario: Starter configuration imported
 
@@ -37,7 +37,7 @@ Trace: REQ-112, US-033 AC1, ADR-005
 
 The start page SHALL offer the shipped starter packages to a person with `metamodel:write` while the instance has no metatype, and SHALL confirm the result of the import.
 
-Trace: ADR-005 (bootstrapping flow), docs/walking-skeleton.md step 5
+Trace: REQ-233, ADR-005 (bootstrapping flow), docs/walking-skeleton.md step 5
 
 #### Scenario: Card on a new instance
 
@@ -53,7 +53,7 @@ Trace: ADR-005 (bootstrapping flow), docs/walking-skeleton.md step 5
 
 `oea-starter-bpmn` 1.2.0 SHALL bring the BPMN types of REQ-076 and REQ-081: 28 element metatypes with "BPMN Data Object" and "BPMN Data Store", the connection types of 1.0.0, the data associations and "Realized By" with open data ends, their properties, en and de labels, the viewpoint "Process Model (BPMN 2.0)" (`bpmn2`) with all of them, and the section `lineageModel`.
 
-Trace: REQ-076 AC1, AC6, REQ-081 AC1, US-074 AC1, US-083, REQ-081 AC6, owner decisions 2026-11-27 and 2026-11-28
+Trace: REQ-233, REQ-076 AC1, AC6, REQ-081 AC1, US-074 AC1, US-083, REQ-081 AC6, owner decisions 2026-11-27 and 2026-11-28
 
 #### Scenario: BPMN imported next to TOGAF
 
@@ -100,7 +100,7 @@ Trace: REQ-076 AC1, AC6, REQ-081 AC1, US-074 AC1, US-083, REQ-081 AC6, owner dec
 
 The metamodel configuration (SCR-030) SHALL show holders of `metamodel:write` the shipped starter packages with their summary, the imported version, "Import" for a package not yet imported, also when the instance has metatypes, and "Update to <version>" for one imported in another version; the result or the conflicts SHALL be shown. Others SHALL not see the section.
 
-Trace: REQ-112, ADR-005, US-083, owner decisions 2026-11-27 and 2026-11-28
+Trace: REQ-233, REQ-112, ADR-005, US-083, owner decisions 2026-11-27 and 2026-11-28
 
 #### Scenario: Import BPMN on a used instance
 
@@ -128,7 +128,7 @@ Trace: REQ-112, ADR-005, US-083, owner decisions 2026-11-27 and 2026-11-28
 
 `oea-starter-organization` 1.0.0 SHALL bring the element types "Organizational Unit", "Role" and "Person" (with the string property "Account ID" of at most 255 characters), the connection types "Belongs To", "Performs Role" and "Responsible" to them, each from any element, en and de labels, the section `organizationModel` and no viewpoint. It SHALL be importable alone or next to the TOGAF and the BPMN package.
 
-Trace: US-075, US-076, REQ-077, owner decisions 2026-11-27
+Trace: REQ-233, US-075, US-076, REQ-077, owner decisions 2026-11-27
 
 #### Scenario: Import into an instance with the BPMN package
 
@@ -156,7 +156,7 @@ Trace: US-075, US-076, REQ-077, owner decisions 2026-11-27
 
 `oea-starter-togaf-classic` 1.5.0 SHALL add "Data Flow" between application and technology elements, "Carries Data" from it to "Data Object", optional data properties on both (classification, owner, personal data categories; protocol, frequency, transformation description), and the section `lineageModel`. An update over 1.4.0 SHALL keep the existing content.
 
-Trace: US-063, US-064, REQ-060, REQ-061, ADR-010, owner decisions 2026-11-28
+Trace: REQ-233, US-063, US-064, REQ-060, REQ-061, ADR-010, owner decisions 2026-11-28
 
 #### Scenario: Carries data
 
@@ -194,7 +194,7 @@ Trace: US-063, US-064, REQ-060, REQ-061, ADR-010, owner decisions 2026-11-28
 
 `oea-starter-continuum` 1.3.0 SHALL bring the element types ABB, SBB, pattern, reference architecture and TRM category with their properties, their ten connection types, en and de labels, the viewpoint "Enterprise Continuum" and `continuumModel` with all twenty-six parts, no entity; importable alone or beside other packages.
 
-Trace: US-107 to US-110, US-115 to US-117, US-119
+Trace: REQ-233, US-107 to US-110, US-115 to US-117, US-119
 
 #### Scenario: Import next to TOGAF
 

@@ -42,7 +42,7 @@ Trace: US-143 AC1, US-143 AC2, US-143 AC4, REQ-157
 #### Scenario: Catalog and roles of a fresh instance
 
 - **WHEN** the system admin reads the permissions and the roles of a freshly installed instance
-- **THEN** the 20 permissions with their `adminClass` flag and the nine built-in roles with their permission sets are returned exactly as in the contract
+- **THEN** the 23 permissions with their `adminClass` flag and the ten built-in roles with their permission sets are returned exactly as in the contract
 
 #### Scenario: Reading without role:assign
 

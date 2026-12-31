@@ -4,7 +4,7 @@ title: Presence and live pointers of other participants
 type: functional
 priority: should
 status: proposed
-version: 0.4.0
+version: 0.5.0
 created: 2026-10-28
 last_updated: 2026-12-31
 author: requirements-engineer
@@ -109,6 +109,21 @@ Presence is transient: it is neither stored nor recorded in the audit trail. A p
 - When: a person joins
 - Then: the answer is 404 in every case; a service account gets 403
 
+**AC10** (Diagram):
+
+- Given: a diagram has 50 participants
+- When: the 51st opens it
+- Then: they are told that it is full, and the others are not affected; an instance holds 500 connections to diagrams and documents
+
+**AC11** (Drag of others):
+
+- When: a participant drags or resizes a shape
+- Then: the others see it follow in that person's colour, without animation where reduced motion is requested, and at its saved place after a cancelled or lost drag; the positions in between are not stored
+
+**AC12** (Assistive technology):
+
+- Then: the list of participants and the state of the session are announced, pointers are not; the colours reach a contrast of 3:1, their labels 4.5:1
+
 ## Verification Method
 
 - [x] Method: test (automated)
@@ -151,3 +166,4 @@ Owner request and decisions of 2026-10-28 (UC-24): priority *should* after the M
 | 0.2.0 | 2026-12-26 | fullstack-engineer | US-178: presence and pointers in documents |
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `repository` added |
 | 0.4.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `platform` added |
+| 0.5.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `diagram` added |

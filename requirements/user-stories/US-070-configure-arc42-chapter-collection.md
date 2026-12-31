@@ -32,6 +32,12 @@ As a metamodel administrator, I want to create a document collection for Arc42 w
 - When: Admin changes the order of the chapters (drag and drop, or Alt+Arrow keys)
 - Then: New order displayed correctly in the list and in the tab (the tab with change `us-071-entity-documentation`)
 
+**AC4** (Archive):
+
+- Given: a collection already has documentation
+- When: the administrator archives it
+- Then: it is no longer offered, its documentation stays readable, and it can be unarchived
+
 ## Implementation Notes
 
 Realized in part by the change `us-070-document-collections` (S19): AC1 up to the stored assignment, AC2 and AC3 with the section "Document collections" on SCR-030 (REQ-067, owner decisions 2026-11-29: archiving instead of deleting a collection with documentation, own prompts for the Arc42 template). The tab in the entity details (AC1, AC3) follows with change `us-071-entity-documentation`.

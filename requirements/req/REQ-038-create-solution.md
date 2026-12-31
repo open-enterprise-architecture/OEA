@@ -4,9 +4,9 @@ title: Create a solution and describe the architecture vision
 type: functional
 priority: must
 status: proposed
-version: 0.3.0
+version: 0.4.0
 created: 2026-06-26
-last_updated: 2026-11-17
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -53,12 +53,12 @@ An existing solution in status `draft` can be edited further at any time (steps 
 
 - `name` (string, mandatory): readable initiative name, max. 255 characters; unique within the instance
 - `description` (string, optional): architecture vision free text (goal, scope, rationale), max. 2000 characters
-- `fromPlateauId` (reference, optional): plateau mode only; dropdown of plateaus with status=`baseline`
+- `fromPlateauId` (reference, optional): plateau mode only; not chosen, it is the predecessor of the target plateau
 - `toPlateauId` (reference, optional): plateau mode only; dropdown of plateaus with status=`target` or `transition`
 
 **Processing**:
 
-- Check the name for uniqueness (within the instance, across all non-archived solutions)
+- Check the name for uniqueness (trimmed, case-insensitive, within the instance, across all solutions)
 - Check BR-01: either both plateau IDs set or both null; mixed state → validation error
 - Check BR-02 (plateau mode only): `fromPlateauId ≠ toPlateauId`; `toPlateauId.status` ∈ {`target`, `transition`}
 - Persist the solution with status=`draft`, `ownerId=currentUser`, `createdAt=now()`
@@ -107,6 +107,21 @@ An existing solution in status `draft` can be edited further at any time (steps 
 - When: they try to create a solution
 - Then: 403 Forbidden; no object is created
 
+**AC6** (Limits):
+
+- When: names of 255 and 256 characters or only blanks, and visions of 2,000 and 2,001 characters are saved
+- Then: 255 and 2,000 are accepted, the others are rejected and nothing is stored
+
+**AC7** (Project mode stays):
+
+- Given: plateaus exist
+- When: a solution is created without plateau references
+- Then: it is created in project mode; the references of a solution cannot change later
+
+**AC8** (Overview):
+
+- Then: a person with `entity:read` sees all solutions by name with status, owner and creation time; only holders of `solution:write` are offered "New solution"
+
 ## Verification Method
 
 - [x] Method: test (automated)
@@ -152,3 +167,4 @@ An existing solution in status `draft` can be edited further at any time (steps 
 | 0.1.0 | 2026-06-26 | requirements-engineer | Initial draft from UC-05 |
 | 0.2.0 | 2026-11-12 | Change us-038-create-solution | Project mode implemented; realigned permission, error answers and name rule; plateau mode deferred to S14 |
 | 0.3.0 | 2026-11-17 | Change us-084-plateaus | Plateau mode implemented; the start is the predecessor of the target plateau |
+| 0.4.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `solution` added |

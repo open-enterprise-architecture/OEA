@@ -4,9 +4,9 @@ title: Extend PropertyDefinition with visibilityMode
 type: functional
 priority: must
 status: proposed
-version: 0.3.0
+version: 0.4.0
 created: 2026-06-28
-last_updated: 2026-11-07
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -82,6 +82,21 @@ Security review SEC-03 (2026-10-13): one `allowedRoles` list for read and write 
 - When: they change `visibilityMode`, `readRoles`, `writeRoles` or `scopingConnectionType`
 - Then: the change is rejected with 403
 
+**AC7** (Several at once):
+
+- When: a change holds several properties, one of them invalid
+- Then: nothing changes, and the invalid entry is named
+
+**AC8** (Back to public):
+
+- When: a restricted property becomes `public`
+- Then: its roles are removed
+
+**AC9** (Values of the scoping type):
+
+- When: `connection-scoped` names an element type or none
+- Then: it is rejected with 422
+
 ## Dependencies
 
 - **Prerequisites**: REQ-032 (PropertyDefinition already modeled), REQ-036 (ConnectionType defined), REQ-157 (permission model)
@@ -104,3 +119,4 @@ The split of `allowedRoles` into `readRoles`/`writeRoles` changes the data model
 | 0.1.0 | 2026-06-28 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-10-13 | requirements-engineer | Security review SEC-03 / owner decision Q4: `allowedRoles` split into `readRoles`/`writeRoles`; changes require `visibility:configure` (AC5, AC6) |
 | 0.3.0 | 2026-11-07 | Change us-124-property-visibility | Implementation notes |
+| 0.4.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `metamodel` added |

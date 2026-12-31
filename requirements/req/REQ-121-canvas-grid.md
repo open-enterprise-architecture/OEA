@@ -4,9 +4,9 @@ title: Canvas Grid with Orientation Lines
 type: functional
 priority: must
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-28
-last_updated: 2026-12-26
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -48,6 +48,11 @@ A grid with visual orientation (thin/thick rhythm) considerably facilitates the 
 - When: the user presses `G` (with the focus on the canvas, not while typing) or clicks the toolbar button "Grid"
 - Then: grid lines are no longer visible and the choice is kept on the device; snapping remains active
 
+**AC4** (Nested shapes):
+
+- When: a container is moved to the grid
+- Then: the shapes in it keep their place within it, also off the grid
+
 ## Dependencies
 
 - **Prerequisites**: UC-05 canvas available
@@ -67,3 +72,4 @@ A grid with visual orientation (thin/thick rhythm) considerably facilitates the 
 |---|---|---|---|
 | 0.1.0 | 2026-06-28 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-12-26 | fullstack-engineer | Grid of 5 pt with a thick line every 25 pt, shown to persons who may edit; shapes snap when placed, moved or resized, existing diagrams only when a shape is moved or resized (owner decisions 2026-12-26, OpenSpec change `us-121-canvas-grid`); implementation notes replaced |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `diagram` added |

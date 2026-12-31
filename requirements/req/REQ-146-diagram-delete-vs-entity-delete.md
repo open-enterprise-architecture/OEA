@@ -4,9 +4,9 @@ title: Remove from Diagram (DEL) vs. Delete from Repository (Ctrl+DEL) via Conte
 type: functional
 priority: must
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-29
-last_updated: 2026-11-20
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -69,7 +69,7 @@ Soft delete means: `deleted_at`, `deleted_by`, `deletionReason` set and, for the
 
 1. User presses DEL or selects "Remove from Diagram" in the context menu
 2. No confirmation dialog (non-destructive for the model)
-3. `DELETE /api/v1/diagrams/{diagramId}/shapes/{shapeId}`
+3. The client sends the operation `shape.remove` of the collaboration session (REQ-199)
 4. Shape disappears from the canvas immediately
 5. Log: "[INFO] Shape removed from diagram: <Name> — entity preserved"
 
@@ -128,7 +128,18 @@ Delete from repository Ctrl+DEL
 **AC6** (Undo Remove from Diagram):
 
 - When: the user has removed a shape from the diagram via DEL
-- Then: Ctrl+Z restores the shape (local undo, no API call)
+- Then: Ctrl+Z restores the shape with its edges for every participant; a deletion from the repository cannot be undone this way, only restored
+
+**AC7** (Permission):
+
+- When: a person without `entity:delete` opens the menu
+- Then: "Delete from repository" is not offered
+
+**AC8** (Changed meanwhile):
+
+- Given: the entity was changed after the preview was opened
+- When: the deletion is confirmed
+- Then: nothing is deleted, and the preview can be read again
 
 ## Dependencies
 
@@ -142,3 +153,4 @@ Delete from repository Ctrl+DEL
 |---|---|---|---|
 | 0.1.0 | 2026-06-29 | Requirements Engineer | Initial draft |
 | 0.2.0 | 2026-11-20 | Fullstack Engineer | Realigned with the owner decisions of 2026-11-19 and 2026-11-20 (change s17-entity-delete): "Delete from repository" with cascade, repository instead of solution, shapes hidden and shown again after a restore |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `diagram` added; undo realigned with co-editing |

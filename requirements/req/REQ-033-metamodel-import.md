@@ -4,9 +4,9 @@ title: Import metamodel from file
 type: functional
 priority: should
 status: proposed
-version: 0.4.0
+version: 0.5.0
 created: 2026-06-25
-last_updated: 2026-12-29
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -101,6 +101,45 @@ YAML is the primary import format (corresponds to the format from §14 of the co
 - When: Kurt uploads it
 - Then: it is handled in the same way (format auto-detected)
 
+**AC6** (Own content is kept):
+
+- Given: an own type of the instance has a property, value, chapter or allowed connection that the file does not have
+- When: the type is overwritten
+- Then: it stays; fields the file leaves out keep their value; an entry that would take values away is not importable
+
+**AC7** (Package of the file):
+
+- Given: the file holds a package in another version
+- When: it is previewed
+- Then: both versions, the entities that lose values and the diagrams that are deleted are named, and the import asks for a confirmation
+
+**AC8** (State of the preview):
+
+- Given: the metamodel or the file changed since the preview
+- When: the import is sent
+- Then: it is rejected with 409, and a new preview is shown
+
+**AC9** (Limits):
+
+- Then: a file has at most 10,000 entries; at most 100 errors are listed, with a note when there are more
+
+**AC10** (Package import):
+
+- Given: a package brings an element whose ID or name belongs to the organization, the software or another package
+- When: it is imported
+- Then: the whole import is rejected with 409 and lists the conflicts; a re-import updates and removes only content of the same package
+
+**AC11** (Viewpoint dropped by a package):
+
+- Given: a new version of a package no longer has a viewpoint used by 2 diagrams
+- When: it is imported
+- Then: the viewpoint and both diagrams are deleted and counted, the entities stay
+
+**AC12** (Rejected imports):
+
+- When: an import by an authorized person is rejected
+- Then: the audit trail holds it with its reason
+
 ## Verification Method
 
 - [x] Method: test (automated)
@@ -145,3 +184,4 @@ YAML is the primary import format (corresponds to the format from §14 of the co
 | 0.2.0 | 2026-10-13 | requirements-engineer | Security review SEC-21: size limit harmonized with REQ-184 (single configurable limit, default 10 MB); safe parsing referenced |
 | 0.3.0 | 2026-12-29 | fullstack-engineer | The import also reads the export file of REQ-058: own content editable, content of packages read-only (owner decision of 2026-12-29) |
 | 0.4.0 | 2026-12-29 | fullstack-engineer | Implemented: preview with status per entry and fingerprint, choice of entries, one transaction under one batch ID, packages installed or brought to the version of the file, overwriting keeps what only the instance has (owner decisions of 2026-12-29) |
+| 0.5.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `metamodel` added |

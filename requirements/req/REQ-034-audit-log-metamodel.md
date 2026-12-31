@@ -4,9 +4,9 @@ title: Audit log for metamodel changes
 type: compliance
 priority: should
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-25
-last_updated: 2026-11-05
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -91,6 +91,10 @@ The audit log for the metamodel is conceptually analogous to the existing audit 
 - When: Kurt makes a change
 - Then: the change is rejected and nothing is saved; change and entry are atomic (ADR-033; realigned 2026-11-05, owner decision)
 
+**AC5** (Reading):
+
+- Then: a person with `metamodel:write` lists the changes, newest first, filtered by kind, person, period or import; others get 403, and other audit events are not shown
+
 ## Verification Method
 
 - [x] Method: test (automated) + inspection
@@ -128,3 +132,4 @@ The audit log for the metamodel is conceptually analogous to the existing audit 
 |---|---|---|---|
 | 0.1.0 | 2026-06-25 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-11-05 | requirements-engineer | Event types and `batchId` as implemented, AC4 realigned to the atomic write of ADR-033, implementation note (change `us-034-metamodel-changes`) |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `metamodel` added |

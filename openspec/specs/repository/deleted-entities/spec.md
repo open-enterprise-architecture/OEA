@@ -10,7 +10,7 @@ Lists the soft-deleted entities of the repository for holders of `entity:restore
 
 A principal with `entity:restore` SHALL list the deleted entities and connections, newest deletion first, then by ID, in pages of 1 to 200 (default 50), filtered by a name part of at most 255 characters and by metatype. Each entry SHALL carry name, metatype, deletion time and actor, and the entity whose deletion took it along. Without `entity:restore` the request SHALL be rejected with 403.
 
-Trace: ADR-019, owner decision 2026-11-20
+Trace: REQ-231, ADR-019, owner decision 2026-11-20
 
 #### Scenario: Deleted with a cascade
 
@@ -37,7 +37,7 @@ Trace: ADR-019, owner decision 2026-11-20
 
 The web app SHALL offer holders of `entity:restore` the page "Deleted entities" (SCR-068) with the list, the name and metatype filters, "Load more" and "Restore" per entry; restoring SHALL show what was restored and what stayed deleted. Others SHALL not see the page or its header entry.
 
-Trace: ADR-019, owner decision 2026-11-20
+Trace: REQ-231, ADR-019, owner decision 2026-11-20
 
 #### Scenario: Restore from the page
 

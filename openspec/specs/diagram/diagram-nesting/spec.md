@@ -10,7 +10,7 @@ Shapes of a diagram as containers: placing an entity with children shows its dir
 
 A shape MAY name a container (`parentShapeId`): another shape of the same diagram earlier in the drawing order, at most 10 levels deep, without a cycle. A nested shape SHALL lie completely within its container. Positions stay absolute in pt. Nesting SHALL NOT change the repository by itself. Removing a container SHALL remove its nested shapes from the diagram; the entities stay.
 
-Trace: US-074, owner decisions 2026-11-20
+Trace: REQ-237, US-074, owner decisions 2026-11-20
 
 #### Scenario: Nested shape saved
 
@@ -48,7 +48,7 @@ Trace: US-074, owner decisions 2026-11-20
 
 Placing an existing entity with direct children SHALL ask whether its direct children are shown. On "Show children", each child whose type the viewpoint allows and that the diagram does not show yet SHALL be nested in a grid at the default sizes, and the container SHALL grow to hold them. `listDiagramEntityChildren` SHALL return the direct children that are not deleted, at most 500.
 
-Trace: US-074, US-135, owner decisions 2026-11-20
+Trace: REQ-237, US-074, US-135, owner decisions 2026-11-20
 
 #### Scenario: Children shown
 
@@ -102,7 +102,7 @@ Trace: US-074, US-135, owner decisions 2026-11-20
 
 A child already on the diagram SHALL NOT be nested a second time. The editor SHALL show the composition connection of the pair as an edge where it is not deleted and the viewpoint allows its type, else a hierarchy line from the container to the child's shape. A hierarchy line SHALL be saved only while the child's parent is the container's entity, and shown only while that holds.
 
-Trace: US-074, owner decision 2026-11-26
+Trace: REQ-237, US-074, owner decision 2026-11-26
 
 #### Scenario: Hierarchy line
 
@@ -136,7 +136,7 @@ Trace: US-074, owner decision 2026-11-26
 
 When the effective setting asks, moving a shape into a container whose entity is not its parent, or out of the container of its parent, SHALL ask "New parent?". "Yes" SHALL save the new parent (or none) with the diagram, versioned with the rules and audit of `setEntityParent`. "No", or a disabled question, SHALL change only the picture.
 
-Trace: US-135, owner decisions 2026-11-26
+Trace: REQ-237, US-135, owner decisions 2026-11-26
 
 #### Scenario: New parent confirmed
 
@@ -186,7 +186,7 @@ Trace: US-135, owner decisions 2026-11-26
 
 A new element dropped from the palette into a container SHALL be nested in it and created as a child of the container's entity, also when the container's entity is new in the same save, independent of the setting.
 
-Trace: owner decision 2026-11-26
+Trace: REQ-237, owner decision 2026-11-26
 
 #### Scenario: New child
 
@@ -202,7 +202,7 @@ Trace: owner decision 2026-11-26
 
 `askNewParent` SHALL be stored globally (default true) and per viewpoint as true, false or null (global applies). The diagram view SHALL carry the effective value. Changing the global value SHALL need `viewpoint:manage` and be audited; reading it SHALL need `entity:read` or `viewpoint:manage`.
 
-Trace: owner decisions 2026-11-26
+Trace: REQ-237, owner decisions 2026-11-26
 
 #### Scenario: Global value applies
 
@@ -240,7 +240,7 @@ Trace: owner decisions 2026-11-26
 
 `saveDiagramView` SHALL save `parentShapeId`, `hierarchyLines` (at most 4000) and `parentChanges` (at most 500, each entity once) in its one transaction; the parent changes SHALL be written before the lines are checked. A shape SHALL be 1–10 000 pt wide and high. The audit `diagram.layout-saved` SHALL also carry `parentsChanged`.
 
-Trace: US-074, US-135
+Trace: REQ-237, US-074, US-135
 
 #### Scenario: Limits of lines and parent changes
 

@@ -4,10 +4,10 @@ title: BPMN DataObject integration and process data lineage
 type: functional
 priority: should
 status: accepted
-version: 0.3.0
+version: 0.4.0
 use_case: UC-10
 created: 2026-06-26
-last_updated: 2026-11-28
+last_updated: 2026-12-31
 author: requirements-engineer
 ---
 
@@ -68,3 +68,7 @@ Realized by the change `us-083-bpmn-data-objects` (owner decisions 2026-11-28), 
 - Lineage API (REQ-062): must know `bpmn-data-input-association` and `bpmn-data-output-association` as traversable edges
 - BR-07 from process.md applies (arrow direction); BR-08 is retired (owner decision 2026-11-28)
 | 0.3.0 | 2026-11-28 | Change us-065-lineage-model-and-query | AC6 realigned (writers upstream as producers, readers downstream as consumers) and realized by the lineage query |
+
+- A data object or data store cannot have a parent through the diagram: a save that sets one is rejected with 422 `DATA_OBJECT_PARENT`, and "Show children" does not place it.
+- "Collection" is drawn as a marker only for readers who may read the property.
+- AC8 is planned with the diagrams in the web portal (S29 of the sprint plan).

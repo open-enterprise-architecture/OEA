@@ -46,6 +46,12 @@ As Kurt – Lead Enterprise Architect, I want to be asked, for every active solu
 - When: Kurt removes the mapping
 - Then: OEA does not ask, and the change is made as before
 
+**AC6** (Which solutions are asked):
+
+- Given: a solution that is not `implemented` or `archived` has a delta with a value the change deletes, or an extension type based on the changed type
+- When: Kurt sends the change without a decision for it
+- Then: the answer is 409 naming it, and nothing changes; other solutions are not asked
+
 ## Technical Notes
 
 - Owner decisions 2026-11-17; the plateaus of S14 change 3 get the same question for plateaus with their own metamodel or changes

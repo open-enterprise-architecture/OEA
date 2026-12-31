@@ -4,9 +4,9 @@ title: System-defined viewpoints read-only
 type: functional
 priority: must
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-28
-last_updated: 2026-11-17
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -48,6 +48,11 @@ System-defined viewpoints (ArchiMate 3, UML, BPMN 2.0) are part of the OEA core 
 - When: system-defined viewpoints are contained in an import (REQ-059)
 - Then: they are not overwritten
 
+**AC4** (Origin):
+
+- When: an API call sends a viewpoint as system-defined
+- Then: it is stored as an own viewpoint; only the import of a package makes one system-defined
+
 ## Dependencies
 
 - **Prerequisites**: REQ-090 (viewpoint management)
@@ -66,3 +71,4 @@ System-defined viewpoints (ArchiMate 3, UML, BPMN 2.0) are part of the OEA core 
 |---|---|---|---|
 | 0.1.0 | 2026-06-28 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-11-17 | Change us-091-viewpoint-notations | Implemented; system-defined viewpoints from metamodel packages |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `metamodel` added |

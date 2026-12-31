@@ -26,10 +26,15 @@ As Kurt – Lead Enterprise Architect, I want to be sure that the go-live transi
 **AC2** (Successful go-live):
 
 - When: the go-live is executed successfully
-- Then: P1 has `status=baseline`, P0 has `status=realized`, and all `retiring` entities have `lifecycle_state=retired`
+- Then: P1 has `status=baseline`, P0 has `status=realized`, and all `retiring` entities are `retired`, that is softly deleted
+
+**AC3** (Only the next plateau):
+
+- When: I take a plateau live that does not succeed the baseline
+- Then: it is refused, and nothing changes
 
 ## Definition of Done
 
-- [ ] AC1–AC2 fulfilled
+- [ ] AC1–AC3 fulfilled
 - [x] Tests present
 - [ ] Code review; linter green; entered in trace matrix

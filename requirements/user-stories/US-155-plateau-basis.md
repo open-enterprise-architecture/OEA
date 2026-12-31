@@ -41,6 +41,12 @@ As Kurt – Lead Enterprise Architect, I want to choose, when I create a target 
 - When: Kurt creates a target plateau with the basis "predecessor" and without a predecessor
 - Then: the creation is rejected with 422 naming `succeeds`; no plateau is created
 
+**AC5** (Predecessor in use):
+
+- Given: a solution targets the plateau
+- When: Kurt changes the predecessor of the plateau
+- Then: this is rejected
+
 ## Technical Notes
 
 - Owner decision 2026-11-17: the basis is chosen when the plateau is created, "catalog" or "predecessor"

@@ -10,7 +10,7 @@ Defines the connections of a diagram: its edges, drawing new connections, showin
 
 The view SHALL return the edges of a diagram: edge ID, connection (ID, name, metatype), source and target shape, bend points in pt and missing mandatory properties. An edge SHALL show a connection whose metatype the viewpoint allows, from a shape of its source to a shape of its target entity; a connection MAY have several edges. Edges of a deleted connection or of a hidden shape SHALL be left out and kept.
 
-Trace: business object Diagram (DiagramEdge), US-074 AC6, owner decisions 2026-11-19
+Trace: REQ-236, BO Diagram (DiagramEdge), US-074 AC6, owner decisions 2026-11-19
 
 #### Scenario: Saved edge
 
@@ -49,7 +49,7 @@ Trace: business object Diagram (DiagramEdge), US-074 AC6, owner decisions 2026-1
 
 A holder of `entity:write` SHALL draw a connection from one shape to another; the editor SHALL offer the connection metatypes the viewpoint and the metamodel allow between the two metatypes. The connection SHALL be created with the save, checked like every connection write, atomic with the layout; a missing mandatory value SHALL NOT block it. A scoping connection type SHALL need `visibility-scope:assign`.
 
-Trace: US-074 AC6, AC7, UC-10 step 7, BR-01, owner decisions 2026-11-19
+Trace: REQ-236, US-074 AC6, AC7, UC-10 step 7, BR-01, owner decisions 2026-11-19
 
 #### Scenario: Connection drawn
 
@@ -92,7 +92,7 @@ Trace: US-074 AC6, AC7, UC-10 step 7, BR-01, owner decisions 2026-11-19
 
 When a shape is placed whose entity has connections to entities already shown, the editor SHALL offer them ("N connections available"); only on request SHALL their edges be added, all or selected ones. Only connections that are not deleted and whose metatype the viewpoint allows SHALL be offered.
 
-Trace: owner decisions 2026-11-19
+Trace: REQ-236, owner decisions 2026-11-19
 
 #### Scenario: Offered when the second end is placed
 
@@ -124,7 +124,7 @@ Trace: owner decisions 2026-11-19
 
 A holder of `entity:write` SHALL add from a shape a new connected element: a connection metatype and a target metatype allowed by the viewpoint and the metamodel, placed at the default length of the connection metatype from the source shape (90 pt without a stored length), with the new entity and connection saved with the diagram.
 
-Trace: owner decisions 2026-11-19 (default length), UC-10 step 7
+Trace: REQ-236, owner decisions 2026-11-19 (default length), UC-10 step 7
 
 #### Scenario: Placed at the default length
 
@@ -141,7 +141,7 @@ Trace: owner decisions 2026-11-19 (default length), UC-10 step 7
 
 "Remove from diagram" on an edge SHALL remove only the edge; removing a shape SHALL remove its edges. A save SHALL carry at most 4000 edges with at most 50 bend points each, within ±100 000 pt with at most two decimals, and at most 500 new connections; more SHALL be rejected with 400.
 
-Trace: business object Diagram BR-DG-02, owner decisions 2026-11-19
+Trace: REQ-236, business object Diagram BR-DG-02, owner decisions 2026-11-19
 
 #### Scenario: Edge removed
 
@@ -162,7 +162,7 @@ Trace: business object Diagram BR-DG-02, owner decisions 2026-11-19
 
 A save SHALL create new assignment connections that no edge shows, from a shape of the request to an entity or a new entity. It SHALL carry up to 500 `removedConnections` with versions: assignment connections from an entity shown in the request or the stored layout, or n-connections, shown by no edge, soft-deleted as by `deleteEntity`. Removing SHALL need `entity:delete` (403 before every 422).
 
-Trace: US-075 AC4, AC7, US-076 AC2, AC5, REQ-077 AC5, AC8, US-067
+Trace: REQ-236, US-075 AC4, AC7, US-076 AC2, AC5, REQ-077 AC5, AC8, US-067
 
 #### Scenario: Connection without an edge
 
@@ -203,7 +203,7 @@ Trace: US-075 AC4, AC7, US-076 AC2, AC5, REQ-077 AC5, AC8, US-067
 
 For holders of `entity:write`, a click on the selected line SHALL set a bend point on the nearest grid point, a click on a bend point SHALL remove it, and dragging SHALL move it on the grid, sent once on release. Keyboard and context menu SHALL offer the same. An edge SHALL have at most 50. Reading a diagram and changes of others SHALL NOT snap bend points.
 
-Trace: US-123 AC1–AC3, REQ-123 AC1–AC3, owner decision 2026-12-27
+Trace: REQ-236, US-123 AC1–AC3, REQ-123 AC1–AC3, owner decision 2026-12-27
 
 #### Scenario: Set a bend point
 
@@ -269,7 +269,7 @@ Trace: US-123 AC1–AC3, REQ-123 AC1–AC3, owner decision 2026-12-27
 
 Each edge SHALL have a course: right-angled, straight or curved. A holder of `entity:write` SHALL change it per edge in the context menu and toolbar, keeping the bend points. A right-angled line SHALL have only horizontal and vertical segments, a curve SHALL run smoothly through its bend points. A new edge SHALL take the default course of the viewpoint. A write without a course SHALL be rejected.
 
-Trace: US-122 AC1–AC5, REQ-122 AC1–AC5, owner decisions 2026-12-27
+Trace: REQ-236, US-122 AC1–AC5, REQ-122 AC1–AC5, owner decisions 2026-12-27
 
 #### Scenario: New connection
 
@@ -317,7 +317,7 @@ Trace: US-122 AC1–AC5, REQ-122 AC1–AC5, owner decisions 2026-12-27
 
 Where two lines cross, the upper line SHALL make a small arc over the lower one, for everybody who sees the diagram. If the upper line is curved, the lower one SHALL make it; two curved lines SHALL cross without an arc. No arc SHALL be drawn at an end, a corner or a bend point, or where lines only touch. Hierarchy lines SHALL take no part. Arcs SHALL NOT be stored.
 
-Trace: REQ-122 AC6, owner decision 2026-12-27
+Trace: REQ-236, REQ-122 AC6, owner decision 2026-12-27
 
 #### Scenario: Crossing
 

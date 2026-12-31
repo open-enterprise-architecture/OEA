@@ -15,6 +15,10 @@ created: 2026-06-26
 **I want** to create a new diagram with the viewpoint "Process Model (BPMN 2.0)" and place pools, lanes, tasks, events, and gateways on the canvas,  
 **so that** I can model business processes directly in the EA repository without needing a separate tool.
 
+## Reference
+
+**Requirements**: [REQ-076](../req/REQ-076-bpmn-process-types-metamodel.md), [REQ-235](../req/REQ-235-manage-diagrams.md), [REQ-236](../req/REQ-236-edit-diagram-canvas.md), [REQ-237](../req/REQ-237-nested-shapes.md), [REQ-238](../req/REQ-238-change-diagram-viewpoint.md)
+
 ## Implementation
 
 OpenSpec change `us-074-diagrams` (S17) – creating a diagram: a person or service account with `entity:write` creates a diagram with a name, a description and a viewpoint (`createDiagram`), and finds, renames, deletes and restores it on the page "Diagrams" (SCR-067), in the browser of the sidebar and in the navigation tree. The BPMN elements of the criteria below follow with the change `us-074-bpmn-process-diagrams`.

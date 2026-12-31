@@ -14,7 +14,7 @@ As Michael – Solution Architect, I want to take a solution live in project mod
 
 **Use Case**: [UC-05: Describe the Architecture Vision of a Change Initiative](../use-cases/UC-05-describe-architecture-vision.md) (project mode, after the deltas are captured); the plateau go-live is [UC-11](../use-cases/UC-11-define-plateau-and-go-live.md)
 **Persona**: [SH-04: Michael – Solution Architect](../../business-analysis/stakeholders/SH-04-michael-solution-architect.md)
-**Requirements**: [REQ-040: Capture EntityDeltas of a Solution](../req/REQ-040-capture-entity-deltas.md), [REQ-162: Property write protection on all paths](../req/REQ-162-property-write-protection-all-paths.md)
+**Requirements**: [REQ-234: Go-live of a solution and its open issues](../req/REQ-234-solution-go-live.md), [REQ-040: Capture EntityDeltas of a Solution](../req/REQ-040-capture-entity-deltas.md), [REQ-162: Property write protection on all paths](../req/REQ-162-property-write-protection-all-paths.md)
 
 ## Acceptance Criteria
 
@@ -46,6 +46,18 @@ As Michael – Solution Architect, I want to take a solution live in project mod
 
 - When: Michael starts the go-live
 - Then: a dialog shows how many entities become new, modified and retired, notes that the go-live cannot be undone, and asks for a simple confirmation
+
+**AC6** (Deleted entity):
+
+- Given: a delta changes an entity that was deleted in the catalog
+- When: Michael starts the go-live
+- Then: it is refused naming the delta, until he removes it or the entity is restored
+
+**AC7** (Value no longer in the metamodel):
+
+- Given: a delta holds a value the metamodel no longer knows
+- When: Michael starts the go-live
+- Then: he discards the value or leaves it as an open issue; it does not stop the go-live
 
 ## Technical Notes
 

@@ -47,7 +47,7 @@ Trace: REQ-068 AC1, REQ-180 AC1 AC5
 
 A code block with the language `oea-diagram` SHALL hold the ID of a diagram and render that diagram read-only with its name and a link that opens it. The editor SHALL insert such a block through a diagram search. A deleted or unknown diagram SHALL show "Diagram not available".
 
-Trace: owner decision 2026-11-29 (OEA diagrams embedded)
+Trace: REQ-068, owner decision 2026-11-29 (OEA diagrams embedded)
 
 #### Scenario: Embed a diagram
 

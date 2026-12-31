@@ -4,9 +4,9 @@ title: Import and export viewpoints
 type: functional
 priority: should
 status: proposed
-version: 0.4.0
+version: 0.5.0
 created: 2026-06-26
-last_updated: 2026-12-30
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -130,6 +130,16 @@ Viewpoints encapsulate visual knowledge (which types, which representation, whic
 
 **AC6** (dropped): the bulk export of all own viewpoints as a ZIP is not part of the requirement (owner decision 2026-12-30).
 
+**AC7** (Same type once):
+
+- When: two types of the file fit one type of the instance
+- Then: the one with the same ID is matched, the other one is missing; a type of the other kind never fits
+
+**AC8** (Overwriting):
+
+- When: an own viewpoint is overwritten
+- Then: the allowed types are united (at most 500 per kind), and what only the instance has stays; without a difference neither version nor audit changes
+
 ## Verification Method
 
 - [x] Method: test (automated)
@@ -171,3 +181,4 @@ Viewpoints encapsulate visual knowledge (which types, which representation, whic
 | 0.2.0 | 2026-10-13 | requirements-engineer | Security review SEC-21: size limit harmonized with REQ-184 (was 256 KB); safe parsing referenced |
 | 0.3.0 | 2026-11-17 | Change us-091-viewpoint-notations | Import of viewpoints in metamodel packages implemented; export and standalone import not |
 | 0.4.0 | 2026-12-30 | Change us-079-viewpoint-exchange | Own file format `oea-viewpoint-export`, preview, match by ID and name, import as an own viewpoint also from a package (owner decision 2026-12-30), AC5 replaced, AC6 (ZIP) dropped; operations under `/admin/viewpoints` |
+| 0.5.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `metamodel` added |

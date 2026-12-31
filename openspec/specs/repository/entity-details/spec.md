@@ -10,7 +10,7 @@ Defines the details of one entity, read in a large modal over the current view: 
 
 `getEntityDetails` (`entity:read`) SHALL return name, metatype, version, description, the values redacted and audited as by `getDiagramEntityDetails`, the missing mandatory properties, for a connection its source and target, the number of connections per connection metatype and direction, and the number of diagrams showing it. A deleted entity SHALL give 404 except for `entity:restore`, which sees it marked deleted.
 
-Trace: owner decision 2026-11-28, UC-06, REQ-160
+Trace: REQ-230, owner decision 2026-11-28, UC-06, REQ-160
 
 #### Scenario: Details of a system
 
@@ -49,7 +49,7 @@ Trace: owner decision 2026-11-28, UC-06, REQ-160
 
 `listEntityConnections` (`entity:read`) SHALL page the active connections of one connection metatype and direction of an entity, ordered by the other end's name ignoring case then ID, each with ID, name, version, the other end's ID, name and metatype, and whether it is a connection; pages of 1–200 (default 50) with a cursor. A metatype that is unknown or no connection metatype SHALL give 422 naming `metatypeId`.
 
-Trace: owner decision 2026-11-28, US-067
+Trace: REQ-230, owner decision 2026-11-28, US-067
 
 #### Scenario: Outgoing data flows
 
@@ -75,7 +75,7 @@ Trace: owner decision 2026-11-28, US-067
 
 `listEntityDiagramUsages` (`entity:read`) SHALL page the diagrams that are not deleted and show the entity as a shape or, for a connection, as an edge whose endpoints are not deleted, ordered by name then ID, with name, viewpoint, notation, the number of shapes or edges and the last change; pages as for connections.
 
-Trace: owner decision 2026-11-28
+Trace: REQ-230, owner decision 2026-11-28
 
 #### Scenario: Two diagrams
 
@@ -92,7 +92,7 @@ Trace: owner decision 2026-11-28
 
 `getSolutionEntityDetails` (`entity:read`) SHALL return an entity, or a proposed one by its delta, as the solution sees it: its baseline entry with the solution's own delta applied, its lifecycle, values redacted as in the deltas, and the counts. Exactly one of `entityId` and `deltaId` SHALL be given, else 422; an unknown solution, delta or entity not in its content SHALL give 404.
 
-Trace: owner decision 2026-11-28, US-041, US-155, REQ-039
+Trace: REQ-230, owner decision 2026-11-28, US-041, US-155, REQ-039
 
 #### Scenario: Modified entity
 
@@ -126,7 +126,7 @@ Trace: owner decision 2026-11-28, US-041, US-155, REQ-039
 
 `listEntityConnections` with `solutionId` SHALL return the repository connections with each other end's name and lifecycle in the solution's content, a connection with an end retiring there marked `retiring`, ordered by the other end's name in the solution. An unknown solution SHALL give 404.
 
-Trace: owner decision 2026-11-28, solution/solution-go-live
+Trace: REQ-230, owner decision 2026-11-28, solution/solution-go-live
 
 #### Scenario: Retiring end
 
@@ -144,7 +144,7 @@ Trace: owner decision 2026-11-28, solution/solution-go-live
 
 "Show details" in a solution's baseline, changes and diff SHALL open the modal in the solution's state, marked "Solution: <name>" and "State of the solution", with names inside opened in the same context and "Show repository state" for an existing entity. "Diagrams", "Lineage" and "History" SHALL show the repository with a notice saying so.
 
-Trace: owner decision 2026-11-28
+Trace: REQ-230, owner decision 2026-11-28
 
 #### Scenario: Labelled modal
 
@@ -165,7 +165,7 @@ Trace: owner decision 2026-11-28
 
 "Show details" SHALL open a large modal over the current view, titled by the entity, with the tabs "Overview", "Connections" (grouped by connection metatype and direction, with "Load more"), "Diagrams" (each opening the diagram), "Lineage" (not for a connection), "Documentation" and "History". A name in the modal SHALL open its details with "Back". The modal SHALL be read-only, keep the focus and close with Escape.
 
-Trace: owner decisions 2026-11-28 and 2026-11-29
+Trace: REQ-230, owner decisions 2026-11-28 and 2026-11-29
 
 #### Scenario: Navigate within the modal
 
@@ -186,7 +186,7 @@ Trace: owner decisions 2026-11-28 and 2026-11-29
 
 A right click on an entity name, or Shift+F10 or the context menu key on a focused one, SHALL offer "Show details" in the catalog, the navigation tree, the solution browser, the canvas (shapes and edges, also for readers) and its details panel, "Deleted entities", solution deltas and baseline, the history, lineage nodes, dashboard table widgets, the entity searches and the connection panel. The portal SHALL not offer it.
 
-Trace: owner decision 2026-11-28
+Trace: REQ-230, owner decision 2026-11-28
 
 #### Scenario: Catalog
 
@@ -212,7 +212,7 @@ Trace: owner decision 2026-11-28
 
 The tab "Documentation" SHALL list the documents of the entity and its offered collections with progress, and "Open" leading to SCR-069. `entity:write` SHALL get "Start", the only write of the modal. In the state of a solution, "Open" SHALL open the solution's documentation, without "Start". The tab SHALL be hidden for a connection, a deleted entity and without a document or offered collection.
 
-Trace: US-071 AC1 AC4, REQ-206, owner decisions 2026-11-29 and 2026-12-05
+Trace: REQ-230, US-071 AC1 AC4, REQ-206, owner decisions 2026-11-29 and 2026-12-05
 
 #### Scenario: Documentation tab
 
@@ -238,7 +238,7 @@ Trace: US-071 AC1 AC4, REQ-206, owner decisions 2026-11-29 and 2026-12-05
 
 `resolveEntityNames` SHALL answer, for 1 to 200 entity and delta IDs, the current name of each resolvable one: active entities with repository names, deltas only once gone live; with `solutionId` the names in the solution's state, including its proposed entities. Unresolvable IDs SHALL be left out, duplicates answered once. It SHALL need `entity:read`, return no property values and not be audited.
 
-Trace: US-073 AC3 AC6, REQ-070 AC4 AC5, REQ-206, owner decisions 2026-12-07
+Trace: REQ-230, US-073 AC3 AC6, REQ-070 AC4 AC5, REQ-206, owner decisions 2026-12-07
 
 #### Scenario: Resolve names
 
@@ -280,7 +280,7 @@ Trace: US-073 AC3 AC6, REQ-070 AC4 AC5, REQ-206, owner decisions 2026-12-07
 
 The details of an entity SHALL say whether the caller may change name and description, and per active mapped property whether they may read and change it. In a solution the marks SHALL follow `solution:write`, the state of the solution and of the entity, and the answer SHALL name the delta this solution holds for it. In the web portal everything SHALL be marked as not changeable. Every write SHALL check again.
 
-Trace: US-174 AC2, AC3, REQ-160, design D2
+Trace: REQ-230, US-174 AC2, AC3, REQ-160, design D2
 
 #### Scenario: Writer
 

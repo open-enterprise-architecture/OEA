@@ -33,8 +33,13 @@ As Kurt – Lead Enterprise Architect, I want to create plateaus with status `ba
 - When: I try to create another plateau with `status=baseline`
 - Then: I receive HTTP 422 with the message "A baseline plateau already exists"
 
+**AC4** (Predecessor):
+
+- When: I create a target plateau without a predecessor, or with a realized one
+- Then: I receive HTTP 422 naming `succeeds`
+
 ## Definition of Done
 
-- [ ] AC1–AC3 fulfilled
+- [ ] AC1–AC4 fulfilled
 - [x] Tests present
 - [ ] Code review; linter green; entered in trace matrix

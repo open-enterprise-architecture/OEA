@@ -4,7 +4,7 @@ title: Dynamic Labels with ETag Caching
 type: interface
 priority: must
 status: proposed
-version: 0.3.0
+version: 0.4.0
 created: 2026-06-29
 last_updated: 2026-12-31
 author: requirements-engineer
@@ -71,6 +71,26 @@ Two label categories: static UI labels (vue-i18n bundle, no API call) and dynami
 - When: a label is changed
 - Then: it is shown without a reload, at the latest after 5 minutes when the event stream is not available
 
+**AC5** (Maintain labels):
+
+- When: a person with `metamodel:write` sets the text of a type, category, property, value or layer in `de`, `en`, `fr` or `it`
+- Then: it is shown in all views; an empty text removes it, an unknown key is rejected and stores nothing
+
+**AC6** (Own before package):
+
+- When: the organization and a package have a text for the same element
+- Then: the one of the organization applies until it is removed
+
+**AC7** (Without a text):
+
+- When: a language has no text for an element
+- Then: the name in the metamodel is shown
+
+**AC8** (Values everywhere):
+
+- When: a view of the client or the portal shows a value of an enumeration
+- Then: it shows the text in the language of the reader; the stored value stays, and is shown when the metamodel no longer has it
+
 ## Verification Method
 
 - [ ] Method: test (automated)
@@ -98,3 +118,4 @@ Two label categories: static UI labels (vue-i18n bundle, no API call) and dynami
 | 0.1.0 | 2026-06-29 | requirements-engineer | Initial draft from ADR-025 |
 | 0.2.0 | 2026-11-04 | requirements-engineer | Implementation note (change `us-140-dynamic-labels`) |
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `platform` added |
+| 0.4.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `metamodel` added |
