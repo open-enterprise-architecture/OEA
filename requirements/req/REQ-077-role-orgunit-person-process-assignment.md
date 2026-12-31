@@ -4,9 +4,9 @@ title: Assign roles, organizational units and persons to process elements
 type: functional
 priority: must
 status: accepted
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-26
-last_updated: 2026-11-27
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -126,6 +126,17 @@ An assignment is a connection without an edge: it is saved with "Save" in the la
 - When: Viewer user opens the process diagram in the web portal
 - Then: OrgUnit badges and person avatars visible; no edit actions available; tooltips with full name
 
+**AC10** (Organization model):
+
+- When: an administrator chooses which types are organizational unit, role, person, belongs to, performs role and responsible
+- Then: each part may stay empty; a type of the wrong kind or a connection that cannot reach the part is rejected with 422; deleting a type empties its part
+
+**AC11** (Package fills only empty parts):
+
+- Given: the instance has set its own type "Department" as organizational unit
+- When: `oea-starter-organization` is imported
+- Then: "Department" stays, and the empty parts name the types of the package
+
 ## Verification Method
 
 - [x] Method: test (integration test + Playwright E2E)
@@ -148,3 +159,4 @@ An assignment is a connection without an edge: it is saved with "Save" in the la
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-06-26 | requirements-engineer | Initial draft |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `metamodel` added |

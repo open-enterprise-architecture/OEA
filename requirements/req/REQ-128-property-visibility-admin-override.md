@@ -4,9 +4,9 @@ title: Admin Override for Property Visibility
 type: functional
 priority: should
 status: proposed
-version: 0.5.0
+version: 0.6.0
 created: 2026-06-28
-last_updated: 2026-11-11
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -112,6 +112,23 @@ ADR-034 §3.2: the override does not apply to raw analytics, because the audit r
 - When: it queries that property through raw analytics (REQ-179)
 - Then: the values are masked (`NULL`, redaction marker set) and no `property-override-access` event is written
 
+**AC9** (Limits):
+
+- Given: the list holds 20 roles, built-in or custom
+- When: a 21st is added
+- Then: it is rejected with 400; a repeated role counts once
+
+**AC10** (No writing):
+
+- Given: an override role is held without a write role of the property
+- When: the property is written
+- Then: the answer is 403
+
+**AC11** (One event per query):
+
+- When: a page returns values of three entities only through the override
+- Then: one `property-override-access` names the property and these three; values readable anyway do not count
+
 ## Verification Method
 
 - [ ] Method: test (automated)
@@ -147,3 +164,4 @@ ADR-034 §3.2: the override does not apply to raw analytics, because the audit r
 | 0.3.0 | 2026-10-13 | requirements-engineer | ADR-032 / owner decision Q14: override role list empty by default (no implicit `system-admin` override); restricted properties readable only via `readRoles` unless a role is explicitly added; override grants no object access; AC1 rewritten, AC6–AC7 and verification method added |
 | 0.4.0 | 2026-10-13 | requirements-engineer | ADR-034 §3.2: override does not apply to raw analytics (statement, processing, AC8) |
 | 0.5.0 | 2026-11-11 | Change us-128-override-role-list | Implementation notes; AC2 realigned to one event per query (owner decision) |
+| 0.6.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `metamodel` added |

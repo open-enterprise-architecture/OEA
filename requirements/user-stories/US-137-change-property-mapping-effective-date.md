@@ -30,6 +30,12 @@ As a metamodel administrator, I want to change the necessity of a property assig
 - When: admin tries to create the same valid_from again
 - Then: 409 Conflict; no duplicate
 
+**AC3** (Marked entities):
+
+- Given: an entry makes a property mandatory, and 5 entities have no value
+- When: it takes effect
+- Then: the 5 entities are marked as incomplete, and the number is named
+
 ## Technical Notes
 
 - Affected table: `metatype_property_mappings`

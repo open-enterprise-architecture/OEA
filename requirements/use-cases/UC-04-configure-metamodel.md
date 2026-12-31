@@ -5,9 +5,9 @@ status: draft
 priority: must
 target_release: v1.0
 complexity: large
-version: 0.3.0
+version: 0.4.0
 created: 2026-06-25
-last_updated: 2026-11-17
+last_updated: 2026-12-31
 primary_actor: SH-03
 secondary_actors:
   - SH-02
@@ -125,9 +125,9 @@ If Kurt has an existing metamodel definition as a file:
 2. System shows an import dialog with format selection (YAML, JSON)
 3. Kurt uploads the file
 4. System parses and validates the file: checks schema conformity, name conflicts with existing types, referential integrity (every `extends` value must be a valid type)
-5. System shows a preview: newly added types (green), conflicts (red)
-6. Kurt confirms or cancels
-7. On confirmation: System imports all conflict-free types; audit log entry for each imported entry
+5. System shows a preview: new, changed, unchanged and not importable entries with the reason, and what a changed package deletes
+6. Kurt chooses the entries to import (new ones are preselected, changed own ones not) and confirms or cancels
+7. On confirmation: System imports the chosen entries in one transaction; audit log entry for each imported entry
 
 **A2 – Add stereotype**:
 
@@ -157,11 +157,19 @@ Lukas (SH-02) also has the Metamodel Editor role:
 - All changes are attributed to Lukas in the audit log
 - Simultaneous editing of the same EntityType: last-write-wins with a warning on collision (optimistic locking). Each EntityType, property and category carries a version; a save based on an older version is not applied, the form warns with the current state, and the architect overwrites it with the own input or discards the input
 
+**A7 – Import a starter package** (REQ-233):
+
+1. Kurt opens "Starter packages" of the metamodel configuration, or the card on the start page while the instance has no type
+2. System lists the shipped packages with their content and the imported version
+3. Kurt chooses "Import" or "Update to <version>"; System imports the package read-only and shows the result or the conflicts
+
+**A8 – Maintain architecture layers** (REQ-232): Kurt creates, renames, orders and deletes layers and assigns each EntityType at most one.
+
 **A6 – Change that removes values active solutions use** (US-154; owner decision 2026-11-17):
 When Kurt removes a property from an EntityType, deletes a value of a selection list or changes a base type so that properties are no longer inherited, and active solutions have deltas with these values or extension types based on the changed type:
 
 1. System lists the affected solutions and asks for each whether the change applies there too
-2. Kurt decides per solution: "Apply" removes the values from its deltas, "Keep as snapshot" keeps the property in the solution until its go-live
+2. Kurt decides per solution, and once per plateau for all its solutions (US-156): "Apply" removes the values from its deltas, "Keep as snapshot" keeps the property in the solution until its go-live
 3. System makes the change with the decisions and records them in the audit log; at the go-live, kept values the architect does not discard become open issues of the solution
 
 ## Exception Flows
@@ -197,7 +205,7 @@ When Kurt removes a property from an EntityType, deletes a value of a selection 
 | 2 | EntityType list (built-in + custom) | System → Kurt | Built-in marked as read-only |
 | 5–6 | EntityType definition (name, properties, relations) | Kurt → System | |
 | 8 | Validation result, persisted configuration | System internal | |
-| A1.3 | YAML/JSON file | Kurt → System | Max. file size TBD |
+| A1.3 | YAML/JSON file | Kurt → System | At most 10 MB by default (REQ-184) |
 | A1.5 | Import preview (diff) | System → Kurt | |
 
 ## Involved Business Objects
@@ -242,6 +250,7 @@ When Kurt removes a property from an EntityType, deletes a value of a selection 
 - Optimistic locking: increment `MetamodelConfiguration.schemaVersion` on every change; conflict detected if the version differs on save
 - Import validation: separate function (input: file content → output: diff list + error list); transactional import (all or nothing, or partial with explicit user choice)
 - Rule expression for ConstraintRules: initially simple property null checks (MVP); more complex expressions (cross-entity) as an extension
+- Stereotypes (A2) and constraint rules (A3) are not implemented; no user story of the sprint plan covers them.
 
 ## Realizing Components
 
@@ -268,3 +277,4 @@ UC-04 is deliberately set to `target_release: v1.0` (not walking skeleton), sinc
 | 0.1.0 | 2026-06-25 | Requirements Engineer | Initial draft |
 | 0.2.0 | 2026-11-04 | Requirements Engineer | A5 refined: version per element, warning with the current state, overwrite or discard (change `scr-030-metamodel-configuration`) |
 | 0.3.0 | 2026-11-17 | Change us-153-open-issues | A6: the question per affected active solution (US-154) |
+| 0.4.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `metamodel` added; A7 (starter packages) and A8 (layers) added; state of A2 and A3 noted |

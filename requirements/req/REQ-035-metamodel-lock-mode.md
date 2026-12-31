@@ -4,9 +4,9 @@ title: Metamodel lock mode (import-only)
 type: functional
 priority: should
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-25
-last_updated: 2026-06-25
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -54,12 +54,12 @@ The `editMode` is an operator setting (not changeable by architects) in the `Met
 - Import endpoint (`POST /metamodel/import`) remains fully active
 - GUI: create/edit/delete actions for EntityTypes, Stereotypes, and Constraints are hidden or disabled; notice text "Metamodel in lock mode – changes only via import" appears
 - Read operations (GET) remain possible without restriction
-- `editMode` switch: exclusively via `PUT /admin/config/metamodel-edit-mode` (operator endpoint, separate RBAC level)
+- `editMode` switch: `PUT /metamodel/configurations/{id}` with `metamodel:write`, for an extension `solution-metamodel:write`; every switch is audited as `metamodel.edit-mode-changed`
 
 **Error Cases**:
 
 - Attempt to make a GUI change in lock mode → 403 with a clear message (not 404 or 500)
-- Attempt to change `editMode` via the regular metamodel API → 400 Bad Request
+- Switching the mode without `metamodel:write` (for an extension `solution-metamodel:write`) → 403
 
 ## Acceptance Criteria
 
@@ -93,6 +93,11 @@ The `editMode` is an operator setting (not changeable by architects) in the `Met
 - When: Kurt subsequently creates an EntityType via the GUI
 - Then: this is possible again; no restart needed (configuration is evaluated at runtime)
 
+**AC6** (What stays possible):
+
+- When: `editMode=import-only`
+- Then: imports, exports, viewpoints, the re-import settings, "Show parallel changes in the baseline" and the mode itself can still be changed; types, properties, values, categories, layers, labels, document collections and the organization model cannot
+
 ## Verification Method
 
 - [x] Method: test (automated)
@@ -117,7 +122,6 @@ The `editMode` is an operator setting (not changeable by architects) in the `Met
 ## Implementation Notes
 
 - Middleware/guard: on every writing metamodel API request read `editMode` from `MetamodelConfiguration`; with `import-only` → 403; no pass-through to the service layer
-- `editMode` switch: dedicated admin endpoint with its own RBAC check (operator role, not metamodel editor role)
 - Frontend: `editMode` as a global UI state variable; components render conditionally based on this flag
 
 ## Implementation
@@ -134,3 +138,4 @@ The `editMode` is an operator setting (not changeable by architects) in the `Met
 |---|---|---|---|
 | 0.1.0 | 2026-06-25 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-11-05 | requirements-engineer | Implementation note (change `us-037-solution-extensions-and-lock-mode`) |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `metamodel` added; switch of the mode realigned with the implementation |

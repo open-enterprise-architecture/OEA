@@ -4,9 +4,9 @@ title: Solution-specific metamodel extension
 type: functional
 priority: should
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-25
-last_updated: 2026-06-25
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -122,6 +122,21 @@ A [Solution](../../business-objects/solution.md) describes the delta between a b
 - When: Kurt updates the solution extension via a YAML file (REQ-033)
 - Then: the import is possible; GUI editing of this extension is blocked
 
+**AC7** (Existing solution):
+
+- When: an extension is created for an unknown solution
+- Then: it is rejected with 422; an extension with types cannot be deleted (409)
+
+**AC8** (Names in both directions):
+
+- When: an extension uses a name
+- Then: the instance cannot create a type of this name either (409)
+
+**AC9** (Kept properties):
+
+- When: a metamodel change was not applied to the solution (US-154)
+- Then: the metamodel of the solution still has the property or value, marked as snapshot
+
 ## Verification Method
 
 - [x] Method: test (automated)
@@ -166,3 +181,4 @@ A [Solution](../../business-objects/solution.md) describes the delta between a b
 |---|---|---|---|
 | 0.1.0 | 2026-06-25 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-11-05 | requirements-engineer | Implementation note (change `us-037-solution-extensions-and-lock-mode`) |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `metamodel` added |

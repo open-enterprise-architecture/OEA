@@ -4,9 +4,9 @@ title: BPMN process elements and OrganizationalUnit in the metamodel
 type: functional
 priority: must
 status: proposed
-version: 0.3.0
+version: 0.4.0
 created: 2026-06-26
-last_updated: 2026-11-27
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -133,7 +133,7 @@ Elements beyond Descriptive (send/receive/business-rule/script tasks, intermedia
 **AC1** (Built-in BPMN types present):
 
 - When: OEA instance started; admin opens MetamodelConfiguration
-- Then: The package `oea-starter-bpmn` brings 26 element types and the connection types of BPMN (sequence flow, message flow, association, calls, references process; `organizational-unit` with its connections follows with REQ-077); they are imported types, read-only in their base properties. *Done in `us-074-bpmn-process-diagrams` without data and organizational units.*
+- Then: The package `oea-starter-bpmn` (1.2.0) brings 28 element types, "BPMN Data Object" and "BPMN Data Store" included, and the connection types of BPMN (sequence flow, message flow, association, calls, references process; `organizational-unit` with its connections follows with REQ-077); they are imported types, read-only in their base properties. *Done in `us-074-bpmn-process-diagrams` without data and organizational units.*
 
 **AC2** (Extensibility):
 
@@ -143,7 +143,7 @@ Elements beyond Descriptive (send/receive/business-rule/script tasks, intermedia
 **AC3** (OrganizationalUnit type):
 
 - When: Admin opens MetamodelConfiguration
-- Then: `organizational-unit` visible as a built-in EntityType; extensible via `extends` to `department`, `team`, `business-unit`, etc.
+- Then: `organizational-unit` visible as an imported type of the package `oea-starter-organization`; extensible via `extends` to `department`, `team`, `business-unit`, etc.
 
 **AC4** (Pool/lane nested layout):
 
@@ -195,3 +195,4 @@ Elements beyond Descriptive (send/receive/business-rule/script tasks, intermedia
 | 0.1.0 | 2026-06-26 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-10-13 | Lukas Mathis | Scope set to full BPMN 2.0.2 Descriptive conformance: call activity, message/timer start events, message/terminate end events, text annotation, group, association, nested lanes, pool processRef; conformance mapping table added |
 | 0.3.0 | 2026-11-27 | Lukas Mathis | Realigned with owner decisions of 2026-11-27: the types come in the starter package `oea-starter-bpmn` instead of being built in, containment is the entity hierarchy instead of the connections `bpmn-contained-in`, `bpmn-lane-in-pool` and `bpmn-lane-in-lane`, base types for the variants, sequence and message flows break the pool rules with a warning only |
+| 0.4.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `metamodel` added; number of types and origin of the organizational unit corrected |

@@ -4,9 +4,9 @@ title: Property Mapping Effective Date Changeable
 type: functional
 priority: should
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-29
-last_updated: 2026-11-04
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -66,6 +66,26 @@ Metamodels evolve. A property that is optional today can become mandatory from a
 - When: an admin tries to enter the same valid_from again
 - Then: 409 Conflict
 
+**AC3** (Taking effect):
+
+- When: an entry is dated tomorrow
+- Then: it takes effect at the latest ten minutes after the start of the day (UTC), sets or clears the marks of the entities, and is audited with their number
+
+**AC4** (Remove an entry):
+
+- When: one of several entries is removed
+- Then: the values stay and the remaining entry applies
+
+**AC5** (Remove the last entry):
+
+- When: the type no longer has the property
+- Then: the values are deleted from the entities, each with a new version
+
+**AC6** (Mappings of a package):
+
+- When: an organization adds a dated entry to a mapping of a package
+- Then: it overrides the necessity; the entry of the package cannot be changed or removed
+
 ## Verification Method
 
 - [ ] Method: test (automated)
@@ -89,3 +109,4 @@ Metamodels evolve. A property that is optional today can become mandatory from a
 |---|---|---|---|
 | 0.1.0 | 2026-06-29 | requirements-engineer | Initial draft from ADR-022 |
 | 0.2.0 | 2026-11-04 | requirements-engineer | Implementation note (change `us-137-mapping-effective-date`) |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `metamodel` added |

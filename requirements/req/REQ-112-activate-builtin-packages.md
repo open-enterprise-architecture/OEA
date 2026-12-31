@@ -4,7 +4,7 @@ title: Activate Embedded Continuum Packages
 type: functional
 priority: should
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-28
 last_updated: 2026-12-31
 author: requirements-engineer
@@ -71,6 +71,7 @@ Manually recreating the TOGAF TRM would be prohibitively laborious for operators
 
 - Built-in packages embedded as JSON files in the server code (no external download)
 - Import log: number of imported building blocks per type + any skipped conflicts
+- The starter packages of the metamodel are a different kind of package: see [REQ-233](REQ-233-starter-packages.md).
 
 ## Change History
 
@@ -79,3 +80,4 @@ Manually recreating the TOGAF TRM would be prohibitively laborious for operators
 | 0.1.0 | 2026-06-28 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-12-16 | fullstack-engineer | Realized by change us-112-continuum-content-import: the shipped package is "OEA Technical Reference Model" (`oea-trm`) with OEA's own TRM categories and generic ABBs (continuum level `foundation`, governance status `proposed`), the operations are under `/continuum/packages`, imported building blocks carry the origin of the content import instead of a `scope` field. |
 | 0.2.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `continuum` added; shipped package named |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `metamodel` added |

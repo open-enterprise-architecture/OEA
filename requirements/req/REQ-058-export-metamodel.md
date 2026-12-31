@@ -4,9 +4,9 @@ title: Export metamodel configuration
 type: functional
 priority: should
 status: proposed
-version: 0.3.0
+version: 0.4.0
 created: 2026-06-26
-last_updated: 2026-12-29
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -109,6 +109,22 @@ The person chooses the content: `all` (default; every element with its scope and
 - When: Kurt exports with `content=organization`
 - Then: The file contains only own elements, the additions to packages, the model assignments, the document collections and the organization labels; no element of a package or built-in; `packages` lists the packages it refers to
 
+**AC6** (Locked metamodel):
+
+- Given: the instance is `import-only`
+- When: the metamodel is exported
+- Then: the file is downloaded
+
+**AC7** (One state):
+
+- When: the metamodel changes during the export
+- Then: the file shows the state before or after the change, never a part of it
+
+**AC8** (Audit):
+
+- When: an export is made
+- Then: `metamodel.exported` names format, content and the numbers of the elements
+
 ## Verification Method
 
 - [x] Method: test (automated)
@@ -148,3 +164,4 @@ The person chooses the content: `all` (default; every element with its scope and
 | 0.1.0 | 2026-06-26 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-12-29 | fullstack-engineer | Own format with the origin of every element instead of the package format; `content=all\|organization` instead of `includeBuiltins`; fixed order of lists and keys; instance slug in the file name; document collections, additions to packages, viewpoints; settings of the instance left out (owner decisions of 2026-12-29) |
 | 0.3.0 | 2026-12-29 | fullstack-engineer | AC3 verified by the round-trip test of the import (change us-033-metamodel-file-import); the publisher of every package is part of the file (`publisher`, at most 200 characters) |
+| 0.4.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `metamodel` added |

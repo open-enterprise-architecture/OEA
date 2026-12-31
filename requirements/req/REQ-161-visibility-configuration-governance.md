@@ -4,7 +4,7 @@ title: Governance of visibility configuration and scoping connections
 type: business-rule
 priority: must
 status: proposed
-version: 0.4.0
+version: 0.5.0
 created: 2026-10-13
 last_updated: 2026-12-31
 author: requirements-engineer
@@ -84,6 +84,20 @@ every such change -> audit event; if the change benefits the actor -> flag selfB
 - When: it creates a connection of a scoping type in a batch
 - Then: the whole batch is rejected with 403, and nothing is written
 
+**AC5** (Restricted fields in the history):
+
+- When: a principal with `visibility:configure` chooses per role and entity type whether a restricted field is shown as "Restricted" (default) or left out of the history
+- Then: the value is never shown; it is left out only when all roles of the reader say so; subtypes have their own setting
+
+**AC6** (Size of a change):
+
+- When: a change of these settings holds 1 to 500 entries
+- Then: 501 or none is rejected; one invalid entry changes nothing
+
+**AC7** (Audit):
+
+- Then: each changed property or setting writes one event with old and new value; an entry without a difference writes none; adding a role the person holds is flagged as self-benefiting
+
 ## Verification Method
 
 - [ ] Method: test (automated)
@@ -114,3 +128,4 @@ every such change -> audit event; if the change benefits the actor -> flag selfB
 | 0.2.0 | 2026-11-07 | Change us-124-property-visibility | Implementation notes (AC1, AC2, AC4) |
 | 0.3.0 | 2026-11-11 | Change us-128-override-role-list | Implementation note (AC3) |
 | 0.4.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `repository` added; AC4 corrected: the whole batch is rejected |
+| 0.5.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `metamodel` added |

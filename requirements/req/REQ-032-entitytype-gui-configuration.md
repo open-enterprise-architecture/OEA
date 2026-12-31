@@ -4,9 +4,9 @@ title: Configure custom EntityTypes via GUI
 type: functional
 priority: must
 status: proposed
-version: 0.1.0
+version: 0.2.0
 created: 2026-06-25
-last_updated: 2026-11-04
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -118,6 +118,54 @@ GUI configuration is the primary path for organization-specific metamodel extens
 - When: Kurt clicks on it
 - Then: it is displayed as read-only; no edit or delete buttons
 
+**AC6** (Names):
+
+- When: a name is saved that another type uses, in any case and of any origin
+- Then: it is rejected with 409, and nothing is stored
+
+**AC7** (Base type):
+
+- When: a type gets a base type
+- Then: it inherits the properties of all its base types; a cycle, a base type of the other kind (element or connection) or a property mapped twice in the chain is rejected
+
+**AC8** (Base type changed):
+
+- When: a new base type no longer provides an inherited property
+- Then: its values are removed from the entities, and affected active solutions are decided first (US-154)
+
+**AC9** (In use):
+
+- Given: a type has entities (deleted ones count too), subtypes, catalogs, or is the scoping type of a property
+- When: it is to be deleted
+- Then: this is rejected with 409 and the reason or number
+
+**AC10** (Properties):
+
+- Then: a property has the data type text, long text, integer, boolean, date, URL or enumeration; while values exist, in the history too, its data type is fixed; a mapped property and a category with properties cannot be deleted
+
+**AC11** (Value of an enumeration deleted):
+
+- Given: 2 entities use the value
+- When: it is deleted
+- Then: both entities get a new version without it, and the audit event names the number
+
+**AC12** (Changed by another person):
+
+- Given: two persons edit the same type, property or category
+- When: the second one saves
+- Then: nothing is stored; the form shows the current state and offers to overwrite or to discard the own input
+
+**AC13** (Settings of a type):
+
+- When: an administrator sets "Show parallel changes in the baseline" or, for element types, "Mentionable before go-live"
+- Then: this is possible for every type, built-in and imported ones included; both are off by default, not inherited and kept by a re-import
+
+**AC14** (Readers):
+
+- Given: a person with `entity:read` only
+- When: they open the configuration
+- Then: everything is shown without actions to change it
+
 ## Verification Method
 
 - [x] Method: test (automated) + exploration (UI-Test)
@@ -162,3 +210,4 @@ GUI configuration is the primary path for organization-specific metamodel extens
 | 0.1.0 | 2026-06-25 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-10-31 | requirements-engineer | Implementation note (change `us-032-metatype-editing`) |
 | 0.3.0 | 2026-11-04 | requirements-engineer | Implementation note (change `scr-030-metamodel-configuration`): form SCR-030 and optimistic locking |
+| 0.2.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `metamodel` added |

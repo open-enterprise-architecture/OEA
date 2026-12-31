@@ -36,6 +36,11 @@ As Kurt – Lead Enterprise Architect, I want to be asked once per target platea
 - When: a client sends a decision for "CRM Replacement" alone
 - Then: the change is rejected with 422 naming the solution; nothing changes
 
+**AC4** (Decision naming both):
+
+- When: a decision names a solution and a plateau, or a plateau without affected solutions
+- Then: it is rejected, and nothing changes
+
 ## Technical Notes
 
 - Owner decision 2026-11-17: the question of US-154 is asked per plateau for solutions that target a plateau

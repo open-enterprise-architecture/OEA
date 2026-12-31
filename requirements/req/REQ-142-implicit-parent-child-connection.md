@@ -4,7 +4,7 @@ title: Implicit Composition Connection When Nesting Instantiated Components
 type: functional
 priority: should
 status: proposed
-version: 0.3.0
+version: 0.4.0
 created: 2026-06-28
 last_updated: 2026-12-31
 author: requirements-engineer
@@ -90,6 +90,11 @@ The hierarchy of components has semantic meaning in ArchiMate: a parent-child re
 - When: the automatic connection is to be deleted by itself
 - Then: this is rejected with 422; detaching the child removes it
 
+**AC7** (Composition type):
+
+- When: an administrator marks a connection type as composition
+- Then: at most one type of the instance can be marked, never an element type or a type of a solution extension (422); the TOGAF starter package brings "Composition"
+
 ## Verification Method
 
 - [ ] Method: test (automated)
@@ -111,3 +116,4 @@ The hierarchy of components has semantic meaning in ArchiMate: a parent-child re
 | 0.1.0 | 2026-06-28 | requirements-engineer | Initial draft; derived from ADR-021 |
 | 0.2.0 | 2026-11-18 | fullstack-engineer | Implementation note and realignment (change `us-135-component-hierarchy`) |
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `repository` added; a connection type cannot be changed (AC4) |
+| 0.4.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `metamodel` added |

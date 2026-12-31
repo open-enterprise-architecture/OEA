@@ -4,9 +4,9 @@ title: Configure and validate PropertyAggregation DataSource
 type: functional
 priority: should
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-26
-last_updated: 2026-11-19
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -42,6 +42,8 @@ PropertyAggregation is the core DataSource for C-level KPIs such as "Total inves
 ## Context
 
 `propertyDefId` references a [PropertyDefinition](../../business-objects/metamodel-configuration.md) with data type `integer`, `string`, `boolean`, `enum`, `reference` and others. The aggregation functions `sum`, `avg`, `min`, `max` are only valid for `integer`. `count` counts the entities, or, with a property, the entities that have a value of it.
+
+- The layers used for `groupBy` are maintained according to [REQ-232](REQ-232-architecture-layers.md).
 
 ## Type-Specific Fields
 
@@ -142,3 +144,4 @@ PropertyAggregation is the core DataSource for C-level KPIs such as "Total inves
 |---|---|---|---|
 | 0.1.0 | 2026-06-26 | Requirements Engineer | Initial draft; BR-01–05, output format with/without groupBy, groupBy special values |
 | 0.2.0 | 2026-11-19 | Fullstack Engineer | us-056-kpi-and-chart-widgets: realigned to the implementation: metamodel IDs, groupBy kinds, limit of 50 groups, `restricted` and `invalid-configuration`; no domains and no filters yet |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `metamodel` added |

@@ -4,9 +4,9 @@ title: Viewpoint notation mapping consistency
 type: functional
 priority: must
 status: proposed
-version: 0.3.0
+version: 0.4.0
 created: 2026-06-28
-last_updated: 2026-11-19
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -25,7 +25,7 @@ superseded_by: []
 
 ## Statement
 
-The `notationElement` dropdown in the viewpoint editor MUST display exclusively elements of the selected notation (prefix filter: `archimate3:*`, `uml:*`, `bpmn:*`). Selecting an element with the wrong prefix MUST be rejected with HTTP 422 on saving.
+The `notationElement` dropdown in the viewpoint editor MUST display exclusively elements of the selected notation (prefix filter: `archimate:*`, `uml:*`, `bpmn:*`) and the generic ones. Selecting an element with the wrong prefix MUST be rejected with HTTP 422 on saving.
 
 ## Rationale
 
@@ -36,7 +36,7 @@ An ArchiMate viewpoint with UML elements would lead to inconsistent diagrams tha
 **AC1** (Dropdown filter by notation):
 
 - When: `notation=archimate3` is selected
-- Then: the dropdown shows only `archimate3:*` elements
+- Then: the dropdown shows only `archimate:*` elements and the generic ones
 
 **AC2** (API validation):
 
@@ -47,6 +47,20 @@ An ArchiMate viewpoint with UML elements would lead to inconsistent diagrams tha
 
 - When: the notation is changed in the form
 - Then: the dropdown contents update immediately; already selected incompatible elements are reset
+
+**AC4** (Kind of the element):
+
+- When: an element shape is chosen for a connection type, or a line for an element type
+- Then: it is rejected with 422
+
+**AC5** (Without a mapping):
+
+- When: a type has no mapping
+- Then: it is drawn as a box, a connection as an arrow
+
+**AC6** (Limits):
+
+- Then: at most one mapping and one size per type and 1,000 of each; a colour has the form `#rrggbb`; sizes are 1 to 2,000 pt; anything beyond is rejected and changes nothing
 
 ## Dependencies
 
@@ -68,3 +82,4 @@ An ArchiMate viewpoint with UML elements would lead to inconsistent diagrams tha
 | 0.1.0 | 2026-06-28 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-11-17 | Change us-091-viewpoint-notations | Implemented; prefixes, generic elements and limits realigned |
 | 0.3.0 | 2026-11-19 | Change s17-viewpoint-default-sizes | Default sizes in pt stored per metatype apart from the mapping; defaults 90 × 30 pt and 90 pt |
+| 0.4.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `metamodel` added; prefix of ArchiMate corrected |

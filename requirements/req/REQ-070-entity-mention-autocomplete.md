@@ -4,9 +4,9 @@ title: Entity mention via [[ in the WYSIWYG editor (autocomplete + linking)
 type: functional
 priority: should
 status: accepted
-version: 0.5.0
+version: 0.6.0
 created: 2026-06-26
-last_updated: 2026-12-26
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -170,6 +170,11 @@ A plugin of OEA in the shipped Draw.io container (`deploy/drawio/oea-entity-sear
 - When: Michael views it, the solution goes live, and a reader opens the chapter in the web portal
 - Then: the solution shows "CRM Cloud" and the repository "CRM-System"; the label of the proposed entity belongs to the new entity after the go-live and follows its renames; the portal shows the current names
 
+**AC15** (Setting per entity type):
+
+- When: "Mentionable before go-live" is off for the type of a proposed entity
+- Then: it is not offered in the documentation of the solution; the setting is off by default and changed with `metamodel:write`
+
 ## Dependencies
 
 - **Prerequisites**: REQ-068 (WYSIWYG editor exists); REQ-069 (Arc42 tab)
@@ -198,3 +203,4 @@ A plugin of OEA in the shipped Draw.io container (`deploy/drawio/oea-entity-sear
 | 0.3.0 | 2026-12-07 | change us-073-entity-mentions | Realigned to the implementation: format `[[name#entity:id]]` and `[[name#delta:uuid]]`, order by name, element entities only, `resolveEntityNames`, solution mentions, code behavior and the closing on `]`; the Draw.io label search moved to change us-077-drawio-entity-search |
 | 0.4.0 | 2026-12-10 | change us-077-drawio-entity-search | Draw.io context (plugin of the shipped container, setting, bridge) and AC10 |
 | 0.5.0 | 2026-12-26 | change us-180-drawio-label-names | Names in Draw.io labels follow renames: the mention stored with the shape, current names in the preview and the editor, deleted entities marked, solution, go-live and portal (AC11 to AC14) |
+| 0.6.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `metamodel` added |
