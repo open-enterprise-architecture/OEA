@@ -5,9 +5,9 @@ status: draft
 priority: should
 target_release: v1.0
 complexity: medium
-version: 0.1.0
+version: 0.2.0
 created: 2026-06-28
-last_updated: 2026-06-28
+last_updated: 2026-12-31
 primary_actor: SH-03
 secondary_actors:
   - SH-05
@@ -102,7 +102,7 @@ UC-20 is a pure analysis UC — it changes no data, but makes conformance gaps a
 
 *Default case: Kurt opens the conformance dashboard and analyzes the current situation.*
 
-1. **Kurt**: opens the section "Continuum Conformance" in the EA dashboard
+1. **Kurt**: opens the tab "Conformance analysis" of the Enterprise Continuum
 2. **System**: shows three analysis sections with summaries:
 
    **Section 1 – ABB Coverage**
@@ -112,16 +112,17 @@ UC-20 is a pure analysis UC — it changes no data, but makes conformance gaps a
    **Section 2 – Standards Drift (SBB Governance)**
    - Entities with `instanceOfSBBId=prohibited`: 3
    - Entities with `instanceOfSBBId=deprecated`: 7
+   - Entities deviating from the TRM standard: 5
    - Entities without SBB reference, but TRM category set: 21
    - Table: Entity | Entity type | SBB used | Governance status | TRM category | Preferred standard
 
    **Section 3 – Technology Diversity (TRM)**
-   - TRM categories with > 1 `approved` SBB: 4 → standardization potential
+   - TRM categories without subcategories with > 1 SBB in use: 4 → standardization potential
    - TRM categories without `preferredStandard`: 9
    - Table: TRM category | Number of SBBs used | Preferred standard | Entity count
 
 3. **Kurt**: clicks "Entities with prohibited SBB" in section 2 (3 entries)
-4. **System**: shows the 3 entities with details: name, entity type, SBB used ("Oracle Database 11g – prohibited"), TRM category, last changed by whom and when
+4. **System**: shows the 3 entities with details: name, entity type, SBB used ("Oracle Database 11g – prohibited"), TRM category
 5. **Kurt**: clicks an entity → jump to the entity detail view (UC-05)
 6. **Kurt**: returns to the conformance dashboard and exports the report
 
@@ -138,9 +139,9 @@ UC-20 is a pure analysis UC — it changes no data, but makes conformance gaps a
 
 ### A2 – Export report for CIO
 
-1. **Kurt**: clicks "Export report" → selects format (PDF, CSV)
+1. **Kurt**: clicks "Export report" → selects the PDF report or the CSV of a section, in the chosen scope
 2. **System**: generates a report with executive summary (gap rate, drift count, top 3 risks) and detail tables
-3. **CIO**: receives the report via download or email link
+3. **CIO**: receives the downloaded report
 
 ### A3 – Derive technology diversity measure
 
@@ -151,7 +152,7 @@ UC-20 is a pure analysis UC — it changes no data, but makes conformance gaps a
 ### A4 – Filter by plateau or solution
 
 1. **Kurt**: activates the filter "Only entities in plateau P1 (Target 2027)"
-2. **System**: shows conformance analysis filtered to entities of the selected plateau
+2. **System**: shows the analysis for the planned state: what the solutions retire does not count, planned statuses count; realized plateaus and finished solutions are not offered
 3. **Kurt**: checks whether the planned target plateau is already standards-conformant
 
 ## Data Flow
@@ -178,7 +179,8 @@ UC-20 is a pure analysis UC — it changes no data, but makes conformance gaps a
 | Rule ID | Statement | Trigger |
 |---|---|---|
 | BR-01 | UC-20 is purely read-only — no write access to repository data | always |
-| BR-02 | Conformance metrics are calculated on demand (no cached snapshot); exception: the export report may be cached (max. 1 hour) | onRead |
+| BR-02 | Conformance metrics are calculated on demand (no cached snapshot), also for the export | onRead |
+| BR-03 | Statuses the reader may not read, or only through an override role, do not count; `entity:read` is enough for every scope; the export is audited | onRead, onExport |
 
 ## Acceptance Criteria
 

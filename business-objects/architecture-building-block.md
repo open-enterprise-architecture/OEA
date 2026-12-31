@@ -49,7 +49,7 @@ ABBs can refine each other: a specialized ABB `MFA-capable Identity Provider` re
 | Attribute | Type | Optional | Default | Constraints | Description |
 |---|---|---|---|---|---|
 | id | UUID | required | | v4, globally unique | Primary key |
-| name | string | required | | max. 255 characters; unique per `continuumLevel` | Readable name (e.g. "Identity Provider") |
+| name | string | required | | max. 255 characters; not unique (owner decision 2026-12-10) | Readable name (e.g. "Identity Provider") |
 | description | string | optional | null | max. 5000 characters; Markdown | Purpose and business positioning |
 | continuumLevel | enum | required | `organization` | `[foundation, common-systems, industry, organization]` | Placement in the Architecture Continuum |
 | industry | string | optional | null | max. 100 characters; only relevant if `continuumLevel=industry` | Industry (e.g. "Banking", "Telecommunications", "TM Forum") |

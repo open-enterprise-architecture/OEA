@@ -4,9 +4,9 @@ title: Technology Diversity Analysis with Executive Summary Export
 type: functional
 priority: should
 status: proposed
-version: 0.1.0
+version: 0.2.0
 created: 2026-06-28
-last_updated: 2026-06-28
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -27,7 +27,7 @@ superseded_by: []
 
 ## Statement
 
-The system MUST offer a technology diversity analysis that reports, per TRM category, the number of distinct SBBs actually in use (via `entity.instanceOfSBBId`). TRM categories with more than one SBB in use MUST be highlighted as "Standardization potential". TRM categories without a configured `preferredStandard` MUST be listed separately. The analysis MUST be exportable as PDF or CSV and MUST contain an executive summary section (top 3 risks: prohibited entities, gap ratio, diversity hotspots).
+The system MUST offer a technology diversity analysis that reports, per TRM category, the number of distinct SBBs actually in use (by "Instance Of") by the entities classified in it or in a subcategory. TRM categories without subcategories with more than one SBB in use MUST be highlighted as "Standardization potential". TRM categories without a configured `preferredStandard` MUST be listed separately. The analysis MUST be exportable as PDF or CSV and MUST contain an executive summary section (top 3 risks: prohibited entities, gap ratio, diversity hotspots).
 
 ## Rationale
 
@@ -50,6 +50,41 @@ Technology diversity is a frequent cost driver. Visibility of categories with ma
 - When: the export as PDF is triggered
 - Then: the document contains an executive summary section with the top 3 risks (prohibited entities, gap ratio, diversity hotspots) and detail tables per analysis section
 
+**AC4** (Boundary of the potential):
+
+- When: one category without subcategories has 1, another 2 SBBs in use
+- Then: only the second is highlighted; a category with subcategories shows its sum without highlight (owner decision 2026-12-16)
+
+**AC5** (Missing standards in use):
+
+- When: the list "Missing standards" is opened
+- Then: it shows the categories with classified entities, and with "All" also the others
+
+**AC6** (Detail of a category):
+
+- When: a category is opened
+- Then: the SBBs in use are listed with their role (preferred, accepted, deprecated, not listed), at most 50 with at most 200 entities each and their numbers, and the classified entities without product
+
+**AC7** (CSV export):
+
+- When: a section is exported as CSV
+- Then: the file has the rows of the chosen scope, at most 10000 followed by a note, a header in the language of the reader, and values that look like formulas are defused
+
+**AC8** (Limit of the PDF tables):
+
+- When: a section has 500, and then 501 rows
+- Then: the PDF shows 500, and then 500 with a note pointing to the CSV export
+
+**AC9** (Rules of the export):
+
+- When: a report is exported
+- Then: it shows only what the reader sees on the screen, and the export is audited with format, section, scope and number of rows
+
+**AC10** (Font of the PDF):
+
+- When: the operator configures a font file that is missing or no TrueType font
+- Then: the backend does not start and names the setting; a character missing in the font does not fail the export
+
 ## Dependencies
 
 - **Prerequisites**: REQ-118 (gap ratio for executive summary), REQ-119 (prohibited entities for executive summary), REQ-116 (preferredStandard)
@@ -67,3 +102,4 @@ Technology diversity is a frequent cost driver. Visibility of categories with ma
 |---|---|---|---|
 | 0.1.0 | 2026-06-28 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-12-16 | fullstack-engineer | Realized by `us-120-technology-diversity`: subtree rule, leaf-only badge and hotspots, "Missing standards" filter, server-side PDF with the bundled Ubuntu font, CSV per section |
+| 0.2.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `continuum` added |

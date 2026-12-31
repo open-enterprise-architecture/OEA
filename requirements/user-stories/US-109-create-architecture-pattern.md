@@ -19,13 +19,13 @@ As Kurt – Lead Enterprise Architect, I want to create `ArchitecturePattern` en
 
 **AC1** (Create pattern):
 
-- When: I create a pattern with `problem` and `solution`
+- When: I create a pattern with `problem`, with or without `solution`
 - Then: the system saves it with HTTP 201; it is visible in the library
 
 **AC2** (Mandatory field problem):
 
 - When: I try to save a pattern without the `problem` field
-- Then: I receive HTTP 422 "problem is a mandatory field"
+- Then: I receive HTTP 422 "Pattern Problem is a mandatory field."
 
 **AC3** (Link relatedPatterns):
 

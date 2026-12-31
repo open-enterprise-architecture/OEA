@@ -32,8 +32,18 @@ As Kurt – Lead Enterprise Architect, I want to see per TRM category how many d
 - When: I trigger the export as PDF
 - Then: the document contains an executive summary section with the top 3 risks (prohibited entities, gap rate, diversity hotspots) and detail tables per analysis section
 
+**AC4** (Leaf categories only):
+
+- When: a category with subcategories has several SBBs in use
+- Then: it shows the number without the highlight (owner decision 2026-12-16)
+
+**AC5** (CSV per section):
+
+- When: I export coverage, drift or diversity as CSV
+- Then: I get the rows of the chosen scope, at most 10000
+
 ## Definition of Done
 
-- [ ] AC1–AC3 fulfilled
+- [ ] AC1–AC5 fulfilled
 - [ ] Tests present
 - [ ] Code review; linter green; entered in trace matrix

@@ -32,8 +32,23 @@ As Kurt – Lead Enterprise Architect, I want to create and edit `ArchitectureBu
 - When: I save an ABB with `continuumLevel=industry` without the `industry` field
 - Then: I receive HTTP 422
 
+**AC4** (Several refinements):
+
+- When: I let an ABB refine a second ABB
+- Then: both refinements exist (owner decision 2026-12-11)
+
+**AC5** (Same name):
+
+- When: I create an ABB with a name that exists already, also on another level
+- Then: it is saved (owner decision 2026-12-10)
+
+**AC6** (Library):
+
+- When: I open the library
+- Then: I see the building blocks in columns per continuum level and "No level" and filter them by kind and name
+
 ## Definition of Done
 
-- [ ] AC1–AC3 fulfilled
+- [ ] AC1–AC6 fulfilled
 - [ ] Tests present
 - [ ] Code review; linter green; entered in trace matrix

@@ -20,7 +20,7 @@ As Kurt – Lead Enterprise Architect, I want to import embedded continuum packa
 **AC1** (Package preview):
 
 - When: I open the package list
-- Then: I see "TOGAF 10 TRM" with a preview (47 ABBs, 38 TRM categories, 12 patterns)
+- Then: I see "OEA Technical Reference Model" with a preview (source, version, numbers per kind, main categories; owner decisions 2026-12-14 and 2026-12-16)
 
 **AC2** (Import with one click):
 

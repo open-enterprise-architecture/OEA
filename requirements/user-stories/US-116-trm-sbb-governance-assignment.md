@@ -20,7 +20,7 @@ As Kurt – Lead Enterprise Architect, I want to set a `preferredStandard`, `acc
 **AC1** (preferredStandard and deviation note):
 
 - When: I set `preferredStandard=PostgreSQL 17` in the category "Database Management"
-- Then: all entities in this category with a different SBB show the note "Deviation from TRM standard"
+- Then: all entities in this category with an SBB that is neither the preferred standard nor an accepted alternative show the note "Deviation from TRM standard"
 
 **AC2** (Mutually exclusive):
 
