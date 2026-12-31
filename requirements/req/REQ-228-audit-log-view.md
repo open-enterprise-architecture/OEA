@@ -4,7 +4,7 @@ title: Audit log view
 type: functional
 priority: should
 status: accepted
-version: 0.1.0
+version: 0.2.0
 created: 2026-12-26
 last_updated: 2026-12-31
 author: requirements-engineer
@@ -47,11 +47,11 @@ The operations `listAuditEvents`, `getAuditEventChanges` and `searchAuditActors`
 
 **Trigger**: the page "Audit log" is opened
 
-**Input**: filters and page
+**Input**: filters (period, at most 20 event types, category, severity, outcome, one actor) and the position in the list; pages of 1 to 100 events, 50 by default, without a total number
 
 **Output / Behavior**: the matching events with time, actor, event, object and outcome; on request the changed values
 
-**Error cases**: without `audit:read` 403; an invalid period 400
+**Error cases**: without `audit:read` 403; a start after the end, a page size outside 1 to 100, more than 20 event types or a position that belongs to other filters 400; an unknown event 404
 
 ## Acceptance Criteria
 
@@ -77,6 +77,38 @@ The operations `listAuditEvents`, `getAuditEventChanges` and `searchAuditActors`
 
 - When: an event is shown
 - Then: no operation changes or deletes it
+
+**AC5** (Values of an auditor):
+
+- Given: a person who holds only the role `auditor`
+- When: they open an event that changed a public property
+- Then: the old and the new value are shown, without any permission to read entities
+
+**AC6** (Current visibility):
+
+- Given: a property was public when it was changed and is restricted now, or was restricted and its definition is deleted
+- When: a reader without the right to read it opens the event
+- Then: "Restricted" is shown, no value; a value whose key was destroyed is shown as no longer readable; values read only through an override role are recorded as `property-override-access` (REQ-128)
+
+**AC7** (IP address):
+
+- When: events are listed, and one of them is opened
+- Then: the list contains no IP address, the details show it
+
+**AC8** (Reading is recorded):
+
+- When: a person reads the audit log several times in one session
+- Then: one event `audit.read` names the reader; a new session, and for a service account a new access token, gives a new event; if it cannot be recorded, no event is returned
+
+**AC9** (Search for an actor):
+
+- When: a text of 2 to 100 characters is searched, optionally in one kind of actor
+- Then: at most 20 persons, service accounts or local administrators who caused an event are offered by name, without e-mail addresses
+
+**AC10** (Client and portal):
+
+- When: a holder of `audit:read` opens the audit log in the client or in the web portal
+- Then: both offer the same list, filters and details; `portal:read` and `entity:read` are not needed
 
 ## Verification Method
 
@@ -107,3 +139,4 @@ Planned for S27 (owner decision 2026-12-26).
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-12-26 | requirements-engineer | Initial draft |
+| 0.2.0 | 2026-12-31 | Comparison with the specifications | Details of the specification `audit/audit-log-view` added: limits, AC5 to AC10 (owner decisions of 2026-12-31) |

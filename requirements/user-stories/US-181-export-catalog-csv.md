@@ -47,6 +47,27 @@ As Lukas – Senior Data Architect, I want to export what a catalog shows as a C
 - When: the exported file is opened in a spreadsheet program
 - Then: the name is shown as text and not evaluated
 
+**AC6** (language):
+
+- Given: the interface is German
+- When: Lukas exports the catalog
+- Then: headers and values of enumerations are German, as on the page
+
+**AC7** (joins):
+
+- When: a join lists several interfaces in one cell
+- Then: the cell of the file holds them separated by a semicolon and a space; in mode "Rows" every interface is a row
+
+**AC8** (cut file):
+
+- When: the result has more than 50,000 rows
+- Then: the file holds the first 50,000, its last line names the cut, and the page says so
+
+**AC9** (web portal):
+
+- When: a reader of the portal opens a shared catalog
+- Then: they can export it with the rows and columns they see
+
 ## Technical Notes
 
 - Takes over AC3 and AC4 of [US-068](US-068-gdpr-catalog-filter.md), which left S18 (owner decision 2026-11-28)

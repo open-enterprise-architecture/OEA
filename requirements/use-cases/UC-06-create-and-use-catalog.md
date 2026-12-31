@@ -5,9 +5,9 @@ status: draft
 priority: must
 target_release: v1.0
 complexity: large
-version: 0.1.2
+version: 0.2.0
 created: 2026-06-26
-last_updated: 2026-12-30
+last_updated: 2026-12-31
 primary_actor: SH-03
 secondary_actors:
   - SH-01
@@ -172,11 +172,11 @@ As a user of the architecture repository, I want to open an existing catalog, fi
 8. **Franz**: switches the mode for the join "Interfaces" from `aggregate` to `rows`
 9. **System**: converts the table to one row per interface; the main entity repeats for each interface
 
-**A2 – Save ad-hoc filter (all actors)**:
+**A2 – Save ad-hoc filter (Catalog Manager, or the creator of a personal catalog)**:
 
 1. Visitor has set an ad-hoc filter (as in A1, step 6)
 2. Visitor clicks "Save filter"
-3. **System**: asks for a name and whether the filter is `scope=personal` (only for me) or, if the visitor has Catalog Manager permission, `scope=instance` (for everyone)
+3. **System**: asks for a name and an optional description; only persons who may configure the catalog see "Save filter" (`catalog:manage`, or the creator of a personal catalog)
 4. Visitor confirms; the filter appears from now on in the quick selection
 
 **A3 – Edit existing catalog (Catalog Manager)**:
@@ -185,7 +185,7 @@ As a user of the architecture repository, I want to open an existing catalog, fi
 2. **System**: opens the configuration editor (identical to the creation form, prefilled)
 3. Kurt changes columns, adds another join or removes one
 4. Kurt saves; **System** applies the changes immediately to all visitor views
-5. All existing SavedViews are retained; column references that no longer exist are removed from SavedViews and the manager is informed
+5. All existing SavedViews are retained; a view that names a removed column is offered as not available
 
 **A4 – Create personal catalog (all actors)**:
 
@@ -193,13 +193,24 @@ Every actor with read permission on the repository (`entity:read`) can create pe
 
 1. Actor creates a new catalog (as basic flow steps 3–11); selects `scope=personal`
 2. **System**: creates the catalog; it is visible only to the actor themselves
-3. Actor can later promote the personal catalog to `scope=instance` (if they have the permission)
+3. Changing the scope of a catalog later is not implemented
 
 **A5 – Configure columns of a join (detail)**:
 
 1. When configuring a join (basic flow steps 9–10), Kurt selects which attributes of the target entity should appear as columns
 2. In `aggregate` mode: the target attributes are shown comma-separated or as a sub-table in a cell
 3. In `rows` mode: each target attribute becomes its own column; the primary entity repeats per result row
+
+**A6 – Export the catalog as CSV (all actors, also in the web portal)**:
+
+1. Visitor has set view, filters, join modes and sorting and chooses "Export as CSV"
+2. **System**: builds a file with the shown columns and the rows of all pages, at most 50,000 ([REQ-227](../req/REQ-227-catalog-csv-export.md)), records the export and offers the file
+
+**A7 – Show and restore deleted entities (`entity:restore`)**:
+
+1. Actor switches on "Show deleted"
+2. **System**: also lists the deleted entities with their deletion time
+3. Actor chooses "Restore"; the entity is active again
 
 ## Exception Flows
 
@@ -234,7 +245,7 @@ Every actor with read permission on the repository (`entity:read`) can create pe
 | 4–11 | Catalog configuration (name, primaryEntityType, columns, joinDefinitions, defaultJoinMode, scope) | Manager → System | Persisted as Catalog object |
 | 12 | Entity list with attribute values and join results | System → Actor | Live query on repository; not persisted |
 | 13 | SavedFilter (name, expressions) | Manager → System | Persisted in the Catalog object |
-| 14 | SavedView (name, columnOrder, activeFilterIds, joinModeOverrides, isDefault) | Manager → System | Persisted in the Catalog object |
+| 14 | SavedView (name, columnOrder, filters, filterMode, joinModeOverrides, sort, isDefault) | Manager → System | Persisted in the Catalog object |
 | 15–16 | TreeNodeItem (catalogId, parentNodeId, sortOrder) | Manager → System | Persisted in the TreeNode |
 | A1 step 8 | Join mode override (rows/aggregate) | Visitor → System | Runtime override; optionally persistent as SavedView |
 
@@ -264,7 +275,7 @@ Every actor with read permission on the repository (`entity:read`) can create pe
 - [ ] SavedFilters can be combined (AND / OR)
 - [ ] SavedViews store column order + active filters + join mode overrides
 - [ ] A SavedView can be marked as default (isDefault=true); only one per catalog
-- [ ] Visitors without manager permission can create personal SavedFilters and SavedViews
+- [ ] Visitors without manager permission save filters and views in their own personal catalogs only (owner decision 2026-11-05)
 
 ### Visit catalog
 
@@ -337,3 +348,4 @@ The join logic (rows vs. aggregate) is the central differentiating feature compa
 | 0.1.0 | 2026-06-26 | Requirements Engineer | Initial draft; basic flow Catalog Manager, A1–A5 visitor flows, all 7 stakeholders as actors |
 | 0.1.1 | 2026-10-19 | Change us-046-create-catalog | A4: permission rule of ADR-032 for personal and shared catalogs |
 | 0.1.2 | 2026-12-30 | Change us-181-catalog-csv-export | Export of the shown result as CSV (at most 50,000 rows; also for readers of the web portal); the open question on unlimited exports is answered |
+| 0.2.0 | 2026-12-31 | Comparison with the specifications | A2, A3 and A4 as decided and implemented; A6 (CSV export) and A7 (deleted entities) added |

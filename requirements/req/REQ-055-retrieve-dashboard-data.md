@@ -4,9 +4,9 @@ title: Calculate and retrieve dashboard data live
 type: functional
 priority: should
 status: proposed
-version: 0.4.0
+version: 0.5.0
 created: 2026-06-26
-last_updated: 2026-11-19
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -43,7 +43,7 @@ Live calculation ensures that C-level dashboards always show the current reposit
 
 ## Context
 
-`text` widgets have no DataSource and return no calculated data; they appear in the response with `status=static`. The dashboard's `globalFilters` are combined with all PropertyAggregation DataSources using AND; CatalogQuery DataSources ignore `globalFilters` (they use their own catalog filters plus the widget's `additionalFilters` instead).
+`text` widgets have no DataSource and return no calculated data; they appear in the response with `status=static`. The dashboard's `globalFilters` (planned, not implemented yet) are combined with all PropertyAggregation DataSources using AND; CatalogQuery DataSources ignore `globalFilters` (they use their own catalog filters plus the widget's `additionalFilters` instead).
 
 ## Type-Specific Fields
 
@@ -53,12 +53,12 @@ Live calculation ensures that C-level dashboards always show the current reposit
 
 The web portal reads the same data with `GET /api/v1/portal/dashboards/{id}/data` and `GET /api/v1/portal/dashboards/{id}/widgets/{widgetId}/data?page=` (change us-061-portal-dashboards, permission `portal:read`): the computation is the same, with the reader's permissions and property visibility; a table widget is measured with the metrics channel `portal`; the configuration is read with `GET /api/v1/portal/dashboards/{id}` (always `canEdit: false`).
 
-**Response structure (HTTP 200)**:
+**Response structure (HTTP 200)** (first draft; the binding structure with `widgets` as a list is `DashboardData` in `api/openapi.yaml`):
 
 ```json
 {
   "dashboardId": "uuid",
-  "calculatedAt": "2026-06-26T10:00:00Z",
+  "generatedAt": "2026-06-26T10:00:00Z",
   "widgets": {
     "<widgetId-kpi>": {
       "status": "ok",
@@ -112,7 +112,7 @@ The web portal reads the same data with `GET /api/v1/portal/dashboards/{id}/data
 | Rule-ID | Statement | Trigger |
 |---|---|---|
 | BR-01 | Each widget is calculated independently; an error in widget N does not block widget N+1 | onQuery |
-| BR-02 | The dashboard's `globalFilters` are applied to PropertyAggregation DataSources; CatalogQuery widgets ignore `globalFilters` | onQuery |
+| BR-02 | (Not implemented yet) The dashboard's `globalFilters` are applied to PropertyAggregation DataSources; CatalogQuery widgets ignore `globalFilters` | onQuery |
 | BR-03 | No caching layer in v1.0; every call calculates live data | onQuery |
 | BR-04 | `text` widgets always return `status=static`; no database access | onQuery |
 
@@ -122,7 +122,7 @@ The web portal reads the same data with `GET /api/v1/portal/dashboards/{id}/data
 
 - Given: Dashboard with KPI, chart and table widget (all valid DataSources)
 - When: GET /api/v1/dashboards/{id}/data
-- Then: HTTP 200; all 3 widgets with `status=ok`; `calculatedAt` contains the current timestamp
+- Then: HTTP 200; all 3 widgets with `status=ok`; `generatedAt` contains the current timestamp
 
 **AC2** (Error isolation):
 
@@ -136,7 +136,7 @@ The web portal reads the same data with `GET /api/v1/portal/dashboards/{id}/data
 - When: Retrieve data
 - Then: `{ "status": "ok", "data": { "value": null } }`; no error
 
-**AC4** (Apply globalFilter):
+**AC4** (Apply globalFilter; not implemented yet, without a user story):
 
 - Given: Dashboard with globalFilter `status eq 'active'`; KPI widget aggregates over `plateau`
 - When: GET /api/v1/dashboards/{id}/data
@@ -154,6 +154,18 @@ The web portal reads the same data with `GET /api/v1/portal/dashboards/{id}/data
 - When: GET /api/v1/dashboards/{id}/data immediately afterwards
 - Then: KPI value reflects the new value (no stale cache)
 
+**AC7** (Reader decides):
+
+- Given: a dashboard shows data a reader may not read
+- When: the reader opens it
+- Then: every widget is calculated with the permissions and the visibility of the reader; an aggregation over a property they may not read for every entity shows the error `restricted`
+
+**AC8** (Further pages of a table):
+
+- Given: a table widget over 47 entities shows 10 rows per page
+- When: page 2 is chosen
+- Then: the entities 11 to 20 and "page 2 of 5" are shown, without calculating the other widgets again
+
 ## Dependencies
 
 - Blocked by: REQ-051 (dashboard), REQ-052 (widgets), REQ-053 (PropertyAggregation), REQ-054 (CatalogQuery)
@@ -167,3 +179,4 @@ The web portal reads the same data with `GET /api/v1/portal/dashboards/{id}/data
 | 0.2.0 | 2026-11-18 | Fullstack Engineer | us-055-dashboards: path and response of the first implementation |
 | 0.3.0 | 2026-11-19 | Fullstack Engineer | us-056-kpi-and-chart-widgets: data of KPI and chart widgets, error codes `restricted` and `invalid-configuration` |
 | 0.4.0 | 2026-11-19 | Fullstack Engineer | us-061-portal-dashboards: the same data in the web portal through the portal operations |
+| 0.5.0 | 2026-12-31 | Comparison with the specifications | AC7 and AC8 from the specification `dashboard/widgets`; `globalFilters` marked as not implemented; `generatedAt` as in the contract |

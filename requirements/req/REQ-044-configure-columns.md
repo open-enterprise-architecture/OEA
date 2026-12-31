@@ -4,9 +4,9 @@ title: Configure the columns of a catalog
 type: functional
 priority: must
 status: proposed
-version: 0.3.0
+version: 0.4.0
 created: 2026-06-26
-last_updated: 2026-11-05
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -39,7 +39,7 @@ Without column configuration, a catalog delivers either all or no attributes. Bo
 
 Attributes of the `primaryEntityType` come from two sources: (a) built-in attributes of all EntityTypes (e.g., `id`, `name`, `createdAt`, `status`) and (b) custom attributes from the EntityTypeDefinition in the MetamodelConfiguration (e.g., `vendor`, `supportEndDate`). Both can be used in the column configuration.
 
-The column configuration can be replaced completely (PUT) or supplemented/changed individually (PATCH). On update, existing SavedViews that refer to deleted columns must be cleaned up (remove the affected columns from the `columnOrder` lists of the SavedViews).
+The column configuration can be replaced completely (PUT) or supplemented/changed individually (PATCH). On update, existing SavedViews that refer to deleted columns become unavailable until the column is back or the view is saved again.
 
 ## Type-Specific Fields
 
@@ -62,11 +62,11 @@ The column configuration can be replaced completely (PUT) or supplemented/change
 1. Validate each `attributeName` against the EntityType in the MetamodelConfiguration; 422 on unknown attribute
 2. Check: at least one entry with `visible=true`; otherwise 422
 3. The order of the list is the display order (realigned 2026-11-05; replaces `sortOrder`)
-4. Inspect existing SavedViews (follows with the saved views): remove `columnOrder` entries that refer to now-missing attribute names; inform the manager in the response with a warning list
+4. Saved views that name a removed column are kept and marked as not available (REQ-048)
 
 **Outputs**:
 
-- HTTP 200 OK with the updated catalog object; optional field `warnings: [{type: "savedViewColumnRemoved", savedViewId, removedColumns: [...]}]`
+- HTTP 200 OK with the updated catalog object
 - HTTP 422 Unprocessable Entity on validation errors
 - HTTP 403 Forbidden on missing write permission
 
@@ -89,16 +89,32 @@ The column configuration can be replaced completely (PUT) or supplemented/change
 - When: PUT with `visible: false` entries only
 - Then: HTTP 422 "At least one column must be visible"
 
-**AC4** (SavedView cleanup):
+**AC4** (SavedView with a removed column):
 
-- Given: SavedView "Compact view" contains `columnOrder: ["name", "vendor"]`; column "vendor" is removed from columns
-- When: PUT without the `vendor` column
-- Then: HTTP 200; response contains `warnings: [{type: "savedViewColumnRemoved", savedViewId: "...", removedColumns: ["vendor"]}]`; SavedView `columnOrder` is cleaned up to `["name"]`
+- Given: SavedView "Compact view" shows name and vendor
+- When: the column "vendor" is removed from the catalog
+- Then: HTTP 200; "Compact view" is kept and offered as not available; the query rejects it with 400
 
 **AC5** (Order):
 
 - When: columns are sent in the order status, name, description
 - Then: the catalog shows them in this order; the first displayed column is the first of the list
+
+**AC6** (Default sort):
+
+- When: two columns carry a default sort direction
+- Then: HTTP 422; with one, the catalog is sorted by it unless the reader chooses another sort
+
+**AC7** (Restricted property as a column):
+
+- Given: a mapped property is `role-restricted`
+- When: it is configured as a column
+- Then: the column is saved; readers without the right see it empty (REQ-160)
+
+**AC8** (Permission and audit):
+
+- When: the columns of an instance catalog are changed without `catalog:manage`, or those of a personal catalog by someone else
+- Then: HTTP 403; a successful change is recorded with the person
 
 ## Dependencies
 
@@ -110,7 +126,7 @@ The column configuration can be replaced completely (PUT) or supplemented/change
 - Endpoint: `PUT /api/v1/catalogs/{id}/columns` (`updateCatalogColumns`)
 - Attribute validation: the properties mapped to the EntityType (also inherited), not retired, visibility `public`; the system fields are always available
 - Endpoint columns (change us-080-connection-catalogs, commit 1db957d, #187, REQ-065): a catalog of a connection metatype may name `endpoint` `source` or `target` with a system field or a property of an allowed endpoint metatype of that side (catalog BR-11)
-- SavedView cleanup (AC4) and PATCH follow with the saved views
+- AC4 as decided in the change `us-053-saved-views`: no automatic repair of views; a PATCH of single columns does not exist
 - Realized by OpenSpec change `us-047-configure-columns` (commit bd6ef07, #180): columns by system field or property ID, labels, visibility, sortability, one default sort; the dialog "Configure columns" in SCR-020; audit event `catalog.columns-changed`. Tests: `CatalogColumnsTests`, `CatalogPage.spec.ts`, `features/catalog/catalog-columns.feature`
 
 ## Change History
@@ -120,3 +136,4 @@ The column configuration can be replaced completely (PUT) or supplemented/change
 | 0.1.0 | 2026-06-26 | Requirements Engineer | Initial draft |
 | 0.2.0 | 2026-11-05 | Change us-047-configure-columns | Columns by `field` or `propertyDefId` instead of `attributeName`, list order instead of `sortOrder`; AC4 and PATCH follow with saved views; implementation note |
 | 0.3.0 | 2026-11-05 | Change us-080-connection-catalogs | Implementation note on endpoint columns |
+| 0.4.0 | 2026-12-31 | Comparison with the specifications | AC4 as decided (a view with a removed column is not available, no automatic cleanup); AC6 to AC8 from the specification `catalog/catalog-columns` |

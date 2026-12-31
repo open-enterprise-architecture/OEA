@@ -4,9 +4,9 @@ title: Data subject rights and minimization for persons
 type: compliance
 priority: must
 status: proposed
-version: 0.3.0
+version: 0.4.0
 created: 2026-10-13
-last_updated: 2026-10-13
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -71,7 +71,7 @@ Source: security review SEC-28 (proposal PR-33). ADR-024 stored `actor_name` and
 
 - Given: audit events created by a person, a service account and the local system admin account, and an audit event for a change of a modeled person entity
 - When: the columns of `audit.events` and `audit.event_changes` and the SIEM export are inspected
-- Then: they contain actor type and surrogate keys only, no actor name or e-mail address, and the event of the modeled person has no `entity_name`
+- Then: they contain actor type and surrogate keys only, no actor name or e-mail address, the event of the modeled person has no `entity_name`, and no name of the modeled person occurs in old or new values or in the details, also not for a proposed person of a solution; a change of the name is recorded as a change without values
 
 **AC3**:
 
@@ -112,3 +112,4 @@ Source: security review SEC-28 (proposal PR-33). ADR-024 stored `actor_name` and
 | 0.1.0 | 2026-10-13 | requirements-engineer | Initial draft from security review SEC-28 (PR-33) |
 | 0.2.0 | 2026-10-13 | Lukas Mathis | AC4: retention of ended sessions (owner decision Q20) |
 | 0.3.0 | 2026-10-13 | requirements-engineer | ADR-033 §3: pseudonymous actor (actor type + surrogate key), identity resolved only for `audit:read`, no names of modeled persons in audit records; AC2 clarified, AC5 added; ADR-024 conflict resolved |
+| 0.4.0 | 2026-12-31 | Comparison with the specifications | AC5 covers the changed values and the details of events about modeled persons (specification `platform/audit-value-encryption`, owner decision 2026-12-31) |

@@ -4,9 +4,9 @@ title: Execute a catalog query (live data)
 type: functional
 priority: must
 status: proposed
-version: 0.7.0
+version: 0.8.0
 created: 2026-06-26
-last_updated: 2026-11-07
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -60,13 +60,15 @@ The query logic is a **read-only** operation on the entity repository. The catal
 | pageSize | integer | optional | Entries per page, default: 50, max: 200 |
 | sort | string | optional | Exactly one `{column}:{asc\|desc}` pair; the column is a key of the returned `columns`; default: `name` ascending. Rows without a value in the sort column come last |
 | joinMode | object | optional | `{ joinDefinitionId: "rows" \| "aggregate", ... }` – overrides catalog/JoinDefinition defaults for this call |
-| filter | object | optional | Ad hoc FilterExpressions as JSON; in addition to active SavedFilters |
-| savedFilterIds | string[] | optional | IDs of SavedFilters to be applied additionally |
+| filter, filterMode | string[], enum | optional | At most 20 filters `{key}:{operator}[:{value}]`, combined with `and` (default) or `or` (REQ-047) |
+| view | UUID | optional | Shows the columns of a saved view (REQ-048) |
+| cursor | string | optional | Continues after the previous page, together with `page` |
+| includeDeleted | boolean | optional | Also returns deleted entities; needs `entity:restore` |
 
 **Processing**:
 
 1. Load all entities of the `primaryEntityType` from the repository
-2. Apply active filters (savedFilterIds + ad hoc `filter`) as an AND combination (AND between filter sets; within a SavedFilter according to its `logicalOperator`)
+2. Apply the filters, combined by `filterMode`
 3. For each filtered entity: resolve the configured `columns` attributes; return unknown or missing attribute values as `null`. As long as a catalog has no configured columns (REQ-044), the columns are `name` and, if the primary entity type maps a property named `Status` with visibility `public`, that property
 4. For each JoinDefinition: traverse the connection graph; structure results according to the active joinMode:
    - `rows`: each combination (primary entity × join result) is delivered as its own row; the primary entity with attributes repeats
@@ -148,6 +150,44 @@ In `rows` mode for the same catalog:
 - When: query
 - Then: HTTP 200 with `page.totalElements=0`, `rows=[]`; no error
 
+**AC7** (Missing values and enumerations):
+
+- Given: some entities have no value in the sort column
+- When: the catalog is sorted, in either direction
+- Then: entities without a value come last; values of an enumeration follow its order, not the alphabet
+
+**AC8** (Columns the reader may not read):
+
+- Given: a column shows a property the reader may not read
+- When: the reader queries, sorts or filters the catalog
+- Then: the column is empty and cannot be sorted or filtered (400); the total does not change
+
+**AC9** (Values depending on a connection):
+
+- When: a property is `connection-scoped`, and the account of the reader is linked to an element
+- Then: only the rows connected to this element show the value; sort and filter treat the others as empty (REQ-127)
+
+**AC10** (Deleted entities):
+
+- Given: "Legacy CRM" is deleted
+- When: a holder of `entity:restore` switches on "Show deleted"
+- Then: the row is shown with its deletion time and can be restored; without the permission the request gives 403; the switch is not saved in a view
+
+**AC11** (Paging through a cursor):
+
+- When: every page is loaded through the cursor of the previous one
+- Then: every row appears exactly once, also with equal or missing sort values; a cursor of another query or a changed one gives 400
+
+**AC12** (Open issues):
+
+- When: an entity has an open issue of a solution
+- Then: its row is marked, and the mark leads to its history with the open issues
+
+**AC13** (Time limit):
+
+- When: a query takes longer than the configured limit (10 seconds by default)
+- Then: it is cancelled, answered with 503 `query-timeout` and recorded as `catalog.query-timeout`
+
 ## Dependencies
 
 - Blocked by: REQ-043 (the catalog must exist), REQ-044 (columns configured), REQ-039 (repository data basis in project mode)
@@ -178,3 +218,4 @@ In `rows` mode for the same catalog:
 | 0.5.0 | 2026-11-05 | Change us-080-connection-catalogs | Implementation note on connection catalogs |
 | 0.6.0 | 2026-11-05 | Change us-051-catalog-filters | AC3 with the parameter `filter`; implementation note on filters |
 | 0.7.0 | 2026-11-07 | Change s9-catalog-query-performance | Implementation notes on the cursor, the time limit and the latency measurement |
+| 0.8.0 | 2026-12-31 | Comparison with the specifications | Parameters as implemented (`filter`, `filterMode`, `view`, `cursor`, `includeDeleted` instead of `savedFilterIds`); AC7 to AC13 from the specification `catalog/catalog-query` |

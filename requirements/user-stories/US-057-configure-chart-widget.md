@@ -51,6 +51,12 @@ As a Lead Enterprise Architect, I want to add chart widgets (bar, line, pie, don
 - When: groupBy names a property that is not mapped to the element type, or of a data type other than enum, string, boolean or reference
 - Then: HTTP 422 naming `groupBy`
 
+**AC7** (many groups):
+
+- Given: the grouping property has 60 different values
+- When: Franz opens the chart
+- Then: the 50 largest groups and "Other" with the rest are shown; entities without a value form "(none)"
+
 ## Technical Notes
 
 - Chart types: bar, line, pie, donut, area, treemap (all the same widget configuration; only chartType changes)

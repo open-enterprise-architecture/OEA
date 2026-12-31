@@ -4,9 +4,9 @@ title: Configure and validate CatalogQuery DataSource
 type: functional
 priority: should
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-26
-last_updated: 2026-11-18
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -29,7 +29,7 @@ superseded_by: []
 
 ## Statement
 
-The system MUST validate a `CatalogQueryDataSource` configuration for `table` widgets and delegate to the catalog query API (REQ-046) during data calculation (REQ-055). The DataSource MUST require `catalogId` as a mandatory field and MUST check at write time whether the referenced [catalog](../../business-objects/catalog.md) is visible to the requesting user. Optional `savedViewId` and `additionalFilters` supplement the base query.
+The system MUST validate a `CatalogQueryDataSource` configuration for `table` widgets and delegate to the catalog query API (REQ-046) during data calculation (REQ-055). The DataSource MUST require `catalogId` as a mandatory field and MUST check at write time whether the referenced [catalog](../../business-objects/catalog.md) is visible to the requesting user. Optional `savedViewId` and `additionalFilters` (not implemented yet) supplement the base query.
 
 ## Rationale
 
@@ -47,7 +47,7 @@ Embedding catalog data in a dashboard table widget avoids duplicating the query 
 |---|---|---|---|
 | catalogId | string | required | UUID of the referenced catalog; must be visible to the requester |
 | savedViewId | string | optional | UUID of a SavedView in the referenced catalog; null = default view |
-| additionalFilters | FilterExpression[] | optional | Additional filters; combined with the catalog's own filters using AND |
+| additionalFilters | FilterExpression[] | optional | Additional filters; combined with the catalog's own filters using AND. Not implemented yet, and without a user story |
 | pageSize | integer | optional | Rows per page for the table display; default from widget configuration |
 
 ### Validation Rules at Write Time
@@ -55,7 +55,7 @@ Embedding catalog data in a dashboard table widget avoids duplicating the query 
 | Rule-ID | Statement | Trigger |
 |---|---|---|
 | BR-01 | `catalogId` must reference an existing catalog that is visible to the requester | onCreate, onUpdate |
-| BR-02 | `savedViewId` (if set) must be a SavedView in the referenced catalog | onCreate, onUpdate |
+| BR-02 | `savedViewId` (if set) must be a SavedView in the referenced catalog; otherwise 422 | onCreate, onUpdate |
 | BR-03 | If the referenced catalog is deleted, the widget returns an isolated error status on the next data retrieval; the dashboard as a whole remains functional | onCatalogDelete |
 | BR-04 | A `scope=personal` catalog of another user must not be used as a DataSource → 403 | onCreate, onUpdate |
 
@@ -106,6 +106,22 @@ The output corresponds to the catalog query response from REQ-046, restricted to
 - When: GET /api/v1/dashboards/{id}/data
 - Then: this widget returns `{ "status": "error", "error": "Catalog not found" }`; other widgets render normally
 
+**AC6** (Page size):
+
+- When: table widgets with 5, 100, 4 and 101 rows per page are added
+- Then: 5 and 100 are accepted, 4 and 101 are rejected with 422 naming `pageSize`
+
+**AC7** (Shared dashboard):
+
+- When: a widget on a shared dashboard names a personal catalog, also an own one
+- Then: HTTP 422 naming `catalogId`
+
+**AC8** (Restricted columns):
+
+- Given: the reader may not read a column of the catalog
+- When: the widget is shown
+- Then: the column is restricted as in the catalog itself
+
 ## Dependencies
 
 - Delegates query logic to: REQ-046 (catalog query)
@@ -118,3 +134,4 @@ The output corresponds to the catalog query response from REQ-046, restricted to
 |---|---|---|---|
 | 0.1.0 | 2026-06-26 | Requirements Engineer | Initial draft; delegation to catalog API, error isolation, BR-01–04 |
 | 0.2.0 | 2026-11-18 | Fullstack Engineer | us-055-dashboards: a shared dashboard shows shared catalogs only (422 naming `catalogId`); the data runs through the catalog query as the reader (channel `dashboard`); `additionalFilters` and column overrides are not implemented yet |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | AC6 to AC8 and error codes from the specification `dashboard/widgets`; `additionalFilters` marked as not implemented |

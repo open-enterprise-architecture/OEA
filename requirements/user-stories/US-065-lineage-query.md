@@ -47,6 +47,21 @@ As a Data Architect, I want to query via API all source systems (upstream) and a
 - When: Lineage query
 - Then: `nodes=[]`, `edges=[]`, HTTP 200
 
+**AC6** (start at a system):
+
+- When: Lukas queries the lineage of a system instead of a data object
+- Then: the data flows are followed from system to system; a data object can restrict them
+
+**AC7** (open and explore the lineage):
+
+- When: Lukas opens "Data lineage" from the menu, from the details of an entity or by a right click in a diagram
+- Then: the graph shows the chain from left to right; "Show lineage from here" on a node makes it the start; for a connection no lineage is offered
+
+**AC8** (large or incomplete lineage):
+
+- When: the result is cut, or the lineage model is not set up
+- Then: a notice says so instead of showing an apparently complete graph
+
 ## Technical Notes
 
 - BFS traversal via carries-data → data-flow → system; max 50 hops

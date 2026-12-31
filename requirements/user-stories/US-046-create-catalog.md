@@ -42,6 +42,11 @@ As a Lead Enterprise Architect, I want to be able to create a new catalog with n
 - Then: only the scope `personal` can be selected; creating a catalog with scope `instance` is rejected with 403
 - And: a principal without `entity:read` does not see "New catalog"
 
+**AC5** (rename):
+
+- When: Kurt changes the name or the description of the catalog
+- Then: the catalog has the new name; columns, joins, filters and views stay
+
 ## Technical Notes
 
 - Affected components: catalog overview (list + "New" button), creation form, backend `POST /api/v1/catalogs`

@@ -4,9 +4,9 @@ title: Set filters and save them as a SavedFilter
 type: functional
 priority: must
 status: proposed
-version: 0.3.0
+version: 0.4.0
 created: 2026-06-26
-last_updated: 2026-11-06
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -115,6 +115,26 @@ Filters are passed as query parameters to `GET /api/v1/catalogs/{id}/query` (cf.
 
 **AC7** (dropped 2026-11-06, owner decision in us-053-saved-views): a SavedView keeps a snapshot of its filters and references no SavedFilter, so deleting a SavedFilter changes no view.
 
+**AC8** (Boundaries):
+
+- When: a saved filter has a name of 100 and of 101 characters, 20 and 21 expressions, or is the 50th and the 51st of the catalog
+- Then: the first of each is stored, the second is rejected with 422
+
+**AC9** (Column the reader may not read):
+
+- When: a filter names a column whose property the reader cannot read, also through a join or a saved view
+- Then: HTTP 400 naming `filter`; the filter bar does not offer the column
+
+**AC10** (Join removed):
+
+- When: a join is removed from the catalog
+- Then: its expressions disappear from the saved filters, and a saved filter without expressions is removed
+
+**AC11** (Filters in the URL):
+
+- When: a filtered catalog is reloaded or its link is shared
+- Then: the same filters apply; an invalid filter in the URL is dropped
+
 ## Dependencies
 
 - Blocked by: REQ-043 (the catalog must exist)
@@ -133,3 +153,4 @@ Filters are passed as query parameters to `GET /api/v1/catalogs/{id}/query` (cf.
 | 0.1.0 | 2026-06-26 | Requirements Engineer | Initial draft; 12 operators, dot notation for join attributes, scope=personal/instance |
 | 0.3.0 | 2026-11-06 | Change us-053-saved-views | AC7 dropped: views keep their own filter expressions |
 | 0.2.0 | 2026-11-05 | Change us-051-catalog-filters | Column keys instead of dot notation; join filters restrict entries and results; `scope` and AC6 replaced by the permission rule of the columns; runtime parameters `filter` and `filterMode` instead of `savedFilterIds[]`; AC7 follows with saved views |
+| 0.4.0 | 2026-12-31 | Comparison with the specifications | AC8 to AC11 from the specification `catalog/catalog-filters` |

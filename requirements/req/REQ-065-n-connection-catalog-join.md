@@ -4,9 +4,9 @@ title: Catalog join for connection-type primaries and n-connection traversal
 type: functional
 priority: should
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-26
-last_updated: 2026-11-05
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -113,6 +113,17 @@ If `primaryEntityType.isConnection=true` is set, at least one JoinDefinition mus
 - When: Catalog with primaryEntityType=data-flow; columns `sourceEntityName`, `targetEntityName` configured
 - Then: Columns show the names of the source or target entity of each data flow
 
+**AC6** (Catalog of connections without a possible join):
+
+- Given: no connection type starts or ends at the primary type
+- When: the dialog "Joins" is opened
+- Then: it explains that the catalog shows each connection with its source and target; this is a hint, not an error
+
+**AC7** (Deleted end):
+
+- When: the source or target of a connection is deleted
+- Then: its cells are empty
+
 ## Dependencies
 
 - **Extends**: REQ-045 (configure join definition), REQ-046 (catalog query)
@@ -140,5 +151,6 @@ If `primaryEntityType.isConnection=true` is set, at least one JoinDefinition mus
 
 | Version | Date | Author | Change |
 |---|---|---|---|
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | AC6 and AC7 from the specifications `catalog/catalog-joins` and `catalog/catalog-query` |
 | 0.2.0 | 2026-11-05 | Change us-080-connection-catalogs | Endpoint columns instead of virtual fields, allowed endpoints instead of `allowsConnectionAsSource`, BR-04 as hint, query operation; implementation note |
 | 0.1.0 | 2026-06-26 | requirements-engineer | Initial draft |
