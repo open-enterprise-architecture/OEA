@@ -3,7 +3,7 @@
 **ID**: US-066
 **Story Points**: 3
 **Status**: in-progress
-**Sprint**: S18
+**Sprint**: S18, open part S29
 
 ## Story
 

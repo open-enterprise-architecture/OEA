@@ -3,7 +3,7 @@
 **ID**: US-087
 **Story Points**: 2
 **Status**: in-progress
-**Sprint**: S14
+**Sprint**: S14, open part S33
 **Implementation**: OpenSpec change `us-086-plateau-go-live` – warnings that do not block: the solutions not yet approved and the open issues the go-live leaves; no warning section without them (AC1, AC3). AC2 (CEL rule violations) follows with the rule engine (ADR-018)
 
 ## Story

@@ -1,6 +1,6 @@
 # Sprint Plan: OEA Implementation Order
 
-**As of:** 2026-12-26 (S25 to S27 added; 2026-10-28: S3 sliced into changes, UC-24 added as S22; re-baselined on 2026-10-22 after the walking-skeleton retrospective, action A6 of [retrospectives/2026-10-walking-skeleton.md](retrospectives/2026-10-walking-skeleton.md); before: 2026-10-13, walking skeleton moved to the beginning)  
+**As of:** 2026-12-31 (S28 to S33 added; 2026-12-26: S25 to S27 added; 2026-10-28: S3 sliced into changes, UC-24 added as S22; re-baselined on 2026-10-22 after the walking-skeleton retrospective, action A6 of [retrospectives/2026-10-walking-skeleton.md](retrospectives/2026-10-walking-skeleton.md); before: 2026-10-13, walking skeleton moved to the beginning)  
 **Basic assumptions:**
 
 - Sprints are **content packages** of ~30 SP in a fixed order, not time boxes; the plan carries no calendar dates (owner decision 2026-10-22)
@@ -103,9 +103,28 @@ create → capture delta → detect conflict → plateau → history → restore
 | **S26** | UC-04 | Exchanging metamodels between instances: export of the metamodel configuration (US-078), import of an own file, also YAML, with a preview and a choice of the entries (US-033 AC1–AC4), export and import of single viewpoints (US-079). The export has its own format with the origin of every element (change us-078-metamodel-export); the import reads it. Status 2026-12-30: `us-079-viewpoint-exchange` implemented – one viewpoint, own or of a package, is exported as YAML or JSON (own format `oea-viewpoint-export`) and imported with a preview as an own, editable viewpoint (owner decisions 2026-12-30: also from a package viewpoint, no ZIP of all viewpoints) | 11 |
 | **S27** | UC-06, UC-08, UC-23 | Evaluation: export of a catalog as CSV (US-181, completes US-068; realized by the change `us-181-catalog-csv-export`) and reading the audit log (US-182, realized by the change `us-182-read-audit-log`) | 13 |
 
-S25 to S27 were added on 2026-12-26 (owner decision) after a comparison of all user stories not yet `done` with the specifications and the code. Stories left without a sprint: US-037 (interface for the extensions of a solution), US-045, US-066, US-067 and US-076 (web portal), US-069, US-081 (language packages), US-087 (needs the rule engine, ADR-018), US-133, US-138 and US-141 (`dryRun`), US-143 (rejecting changes of built-in roles, together with changing roles), US-145 (linked local administrator account).
+S25 to S27 were added on 2026-12-26 (owner decision) after a comparison of all user stories not yet `done` with the specifications and the code. The stories left without a sprint then follow in S28 to S33 of milestone 6.
 
 UC-24 needs diagrams (UC-10, UC-12, S15–S17) and the version history (UC-14, S12); it can start after milestone 3 if the owner wants it before the SHOULD features of milestone 4.
+
+---
+
+## Milestone 6 — Open Stories and Consolidation
+
+**Goal:** Every user story is `done` or `rejected`, and requirements, use cases, user stories and ADRs say what the specifications say
+
+Added on 2026-12-31 (owner decision). The points are those of the open part, estimated after a comparison of each story with the specifications; the points of the story file cover the whole story. The order is a proposal: S28 comes first because the later sprints build on the corrected documents, S33 last because it needs a rule engine.
+
+| Sprint | UC | Content | SP |
+|--------|----|--------|----|
+| **S28** | – | Consolidation of the documents, in two changes: (1) the link check covers every Markdown document of the repository instead of `concept/` only (`scripts/validate_links.py`, CI job "Link validation"). Measured on 2026-12-31: in the active documents two links are broken (`ADR-044`, `.opencode/commands/new-adr.md`), and templates hold placeholders that the check has to skip; in `openspec/changes/archive/` about 1,550 links are broken, because archiving moves a change one directory deeper – they are corrected once, and the archiving corrects them from then on; (2) every requirement of the specifications is compared with the requirements, use cases, user stories and ADRs; details that only a specification holds are added to the documents they belong to, and contradictions are resolved | ~5 (estimate) |
+| **S29** | UC-08, UC-10 | Diagrams in the web portal, read-only: the view of a diagram as such, which no user story describes yet and which gets one of its own, with the n-connection indicator (US-066 AC4), the connection panel (US-067 AC6) and the avatar of the responsible person (US-076, last criterion). The screen number is settled before: SCR-054 stands for the change history in `SCREENS.md` and for this view in REQ-077 and REQ-081 | ~8 (estimate) |
+| **S30** | UC-05, UC-06, UC-22 | Capturing entities: validation without writing, `dryRun=true` of the batch (US-141 AC3, US-138 AC3; the other criteria of US-138 are implemented by `repository/entity-write`); creation of an entity through configured steps in the catalog and in the diagram (US-069) | ~11 (estimate) |
+| **S31** | UC-04, UC-05, UC-13 | Solutions: the interface for the metamodel extension of a solution (US-037; model, API and enforcement exist since S8); new entities captured in a diagram as delta of the solution, with the suggestions of the landscape (US-045; needs diagrams that belong to a solution, which do not exist yet); the remaining categories of a solution in the browser (US-133 AC1 and AC3), as far as their content belongs to a solution | ~16 (estimate) |
+| **S32** | UC-04, UC-23 | Languages and administration: activating languages, language packages and the default language of the instance (US-081; switching between English and German exists); rejecting changes of built-in roles, together with changing and deleting own roles (US-143 AC3); the local administrator account linked to a person (US-145 AC3; the rejection for the own person is implemented by `identity/access-administration`) | ~11 (estimate) |
+| **S33** | UC-11 | Business rules (CEL, [ADR-018](../adrs/ADR-018-business-rule-engine.md)): the rule engine, for which user stories are still missing, and with it the violations as a warning at the go-live of a plateau (US-087 AC2) | to be estimated |
+
+Before S30 to S33 start, their business questions go to the owner, and stories that no longer fit the product built since are realigned or rejected.
 
 ---
 
@@ -118,6 +137,7 @@ UC-24 needs diagrams (UC-10, UC-12, S15–S17) and the version history (UC-14, S
 | EA views | S15–S18 | Navigation + dashboard + processes | UC-10, UC-12, UC-13 | UC-07, UC-08 |
 | SHOULD features | S19–S21 | Arc42 + continuum + TRM | — | UC-09, UC-17, UC-18, UC-19, UC-20 |
 | v1.x | S22–S27 | Real-time collaboration, Draw.io label synchronization, main window of the client, alignment in diagrams, exchange of metamodels, CSV export and audit log | — | UC-04, UC-05, UC-06, UC-08, UC-09, UC-13, UC-23, UC-24 |
+| Open stories and consolidation | S28–S33 | Link check and comparison of the documents, portal diagrams, capturing entities, extensions and diagrams of solutions, languages, business rules | — | UC-04, UC-05, UC-06, UC-08, UC-10, UC-11, UC-13, UC-22, UC-23 |
 
 ---
 
