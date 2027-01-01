@@ -4,14 +4,15 @@ title: Data subject rights and minimization for persons
 type: compliance
 priority: must
 status: proposed
-version: 0.5.0
+version: 0.6.0
 created: 2026-10-13
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
     - UC-14
     - UC-10
+    - UC-23
   business_objects:
     - person
   business_rules: []
@@ -104,7 +105,7 @@ Source: security review SEC-28 (proposal PR-33). ADR-024 stored `actor_name` and
 ## Implementation Notes
 
 - Person anonymization uses `detailLevel: anonymized` in `person.md`, which has no process yet (follow-up for business engineer)
-- AC5 is implemented (ADR-033 §3). The export of the personal data of a person (AC1) and the anonymization (AC2) are not implemented and have no story.
+- AC5 is implemented (ADR-033 §3). The export of the personal data of a person (AC1) is planned with [US-185](../user-stories/US-185-export-personal-data.md) (S34); the anonymization (AC2) is not implemented and has no story.
 
 ## Change History
 
@@ -115,3 +116,4 @@ Source: security review SEC-28 (proposal PR-33). ADR-024 stored `actor_name` and
 | 0.3.0 | 2026-10-13 | requirements-engineer | ADR-033 §3: pseudonymous actor (actor type + surrogate key), identity resolved only for `audit:read`, no names of modeled persons in audit records; AC2 clarified, AC5 added; ADR-024 conflict resolved |
 | 0.4.0 | 2026-12-31 | Comparison with the specifications | AC5 covers the changed values and the details of events about modeled persons (specification `platform/audit-value-encryption`, owner decision 2026-12-31) |
 | 0.5.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `platform` added; state of AC1 and AC2 noted |
+| 0.6.0 | 2027-01-01 | requirements-engineer | AC1 planned with US-185 (owner decision, S34) |
