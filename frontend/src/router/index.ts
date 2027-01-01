@@ -24,6 +24,7 @@ import PropertyVisibilityPage from '../features/access/pages/PropertyVisibilityP
 import OverrideRolesPage from '../features/access/pages/OverrideRolesPage.vue'
 import ApprovalRequestsPage from '../features/access/pages/ApprovalRequestsPage.vue'
 import AuthorizationRolesPage from '../features/access/pages/AuthorizationRolesPage.vue'
+import PersonsPage from '../features/access/pages/PersonsPage.vue'
 import ServiceAccountsPage from '../features/access/pages/ServiceAccountsPage.vue'
 import AuditLogPage from '../features/audit/pages/AuditLogPage.vue'
 import SolutionDiffPage from '../features/solution/pages/SolutionDiffPage.vue'
@@ -66,6 +67,7 @@ export const ROUTE_TITLES: Record<string, string> = {
   'override-roles': 'override.title',
   'authorization-roles': 'roles.title',
   'approval-requests': 'approvals.title',
+  'persons': 'persons.title',
   'service-accounts': 'serviceAccounts.title',
   'audit-log': 'auditLog.title',
   'system-settings': 'systemSettings.title',
@@ -119,6 +121,8 @@ export const router = createRouter({
     { path: '/admin/override-roles', name: 'override-roles', component: OverrideRolesPage },
     { path: '/admin/roles', name: 'authorization-roles', component: AuthorizationRolesPage },
     { path: '/admin/approval-requests', name: 'approval-requests', component: ApprovalRequestsPage },
+    // the accounts of people and the export of personal data (SCR-075, us-185-export-personal-data)
+    { path: '/admin/persons', name: 'persons', component: PersonsPage },
     { path: '/admin/service-accounts', name: 'service-accounts', component: ServiceAccountsPage },
     // the audit log for readers with audit:read, in the client and in the portal (SCR-074, us-182-read-audit-log)
     { path: '/admin/audit-log', name: 'audit-log', component: AuditLogPage },

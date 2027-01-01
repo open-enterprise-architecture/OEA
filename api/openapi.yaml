@@ -611,6 +611,12 @@ components:
       required: true
       schema: { type: integer }
       description: "`persons.id` of a person or a service account"
+    PersonElementIdParam:
+      name: entityId
+      in: path
+      required: true
+      schema: { type: integer }
+      description: ID of an element of the person metatype
     RoleIdParam:
       name: roleId
       in: path
@@ -10440,6 +10446,65 @@ components:
             - type: 'null'
           description: Set while the mapping value of the account matches several elements or several accounts, so that no link through the mapping exists
 
+    PersonElementList:
+      type: object
+      required: [items, more]
+      properties:
+        items: { type: array, maxItems: 50, items: { $ref: '#/components/schemas/PersonElement' } }
+        more:  { type: boolean, description: "More than 50 persons match" }
+
+    PersonElement:
+      type: object
+      required: [entityId, name, typeName, deleted]
+      properties:
+        entityId: { type: integer }
+        name:     { type: string }
+        typeName: { type: string, description: "Name of the metatype" }
+        deleted:  { type: boolean }
+
+    PersonalDataExport:
+      type: object
+      description: |
+        The file of `exportPersonalData`, `exportOwnPersonalData` and `exportPersonElementData`.
+        Members without a value are left out. Persons other than the exported one are
+        `person-<id>`, elements that stand for them `person-element-<id>`, the exported person
+        `self`, the local system admin account `system-admin`. A withheld property value has
+        `restricted: true` instead of values. Free text is exported as written.
+      required: [format, formatVersion, exportedAt, notes]
+      properties:
+        format:        { type: string, const: oea-personal-data }
+        formatVersion: { type: integer, const: 1 }
+        exportedAt:    { type: string, format: date-time }
+        notes:         { type: array, items: { type: string }, description: "What the reader of the file has to know" }
+        account:                { $ref: '#/components/schemas/PersonalDataRow' }
+        identities:             { type: array, items: { $ref: '#/components/schemas/PersonalDataRow' } }
+        credentials:            { type: array, items: { $ref: '#/components/schemas/PersonalDataRow' } }
+        roleAssignments:        { type: array, items: { $ref: '#/components/schemas/PersonalDataRow' } }
+        approvalRequests:       { type: array, items: { $ref: '#/components/schemas/PersonalDataRow' } }
+        sessions:               { type: array, items: { $ref: '#/components/schemas/PersonalDataRow' } }
+        notifications:          { type: array, items: { $ref: '#/components/schemas/PersonalDataRow' } }
+        architecture:           { $ref: '#/components/schemas/PersonalDataRow' }
+        texts:                  { $ref: '#/components/schemas/PersonalDataRow' }
+        references:             { type: array, items: { $ref: '#/components/schemas/PersonalDataReference' } }
+        auditEvents:            { type: array, items: { $ref: '#/components/schemas/PersonalDataRow' } }
+        auditEventsAboutPerson: { type: array, items: { $ref: '#/components/schemas/PersonalDataRow' } }
+
+    PersonalDataRow:
+      type: object
+      description: Named values of one stored record
+      additionalProperties: true
+
+    PersonalDataReference:
+      type: object
+      description: A record that names the person, e.g. a catalog the person created
+      required: [kind, relation]
+      properties:
+        kind:     { type: string }
+        id:       { type: string }
+        name:     { type: string }
+        relation: { type: string, description: "What the person did or is, e.g. `created`" }
+        at:       { type: string, format: date-time }
+
     PersonMappingConflict:
       type: object
       required: [entityIds, accountCount]
@@ -11427,6 +11492,38 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /me/personal-data:
+    get:
+      operationId: exportOwnPersonalData
+      summary: Export the own personal data (US-185, SCR-005)
+      description: |
+        As `exportPersonalData`, for the person of the session, without a further permission
+        (owner decision 2027-01-01). 403 for the local system admin account and for service
+        accounts, which are no persons.
+      tags: [Personal Data]
+      x-oea-authorization: {"access": "authenticated"}
+      responses:
+        '200':
+          description: The file
+          headers:
+            Content-Disposition:
+              description: "`attachment; filename=\"personal-data-<id>-<yyyy-mm-dd>.json\"` (date in UTC)"
+              schema: { type: string, maxLength: 200 }
+            Cache-Control:
+              description: "`no-store`"
+              schema: { type: string, maxLength: 50 }
+          content:
+            application/json:
+              schema:
+                type: string
+                format: binary
+                contentMediaType: application/json
+                contentSchema: { $ref: '#/components/schemas/PersonalDataExport' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503': { $ref: '#/components/responses/QueryTimeout' }
 
   /me/offline-key:
     get:
@@ -22181,6 +22278,114 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
+  /admin/persons/{personId}/personal-data:
+    get:
+      operationId: exportPersonalData
+      summary: Export the personal data of a person (US-185, SCR-075)
+      description: |
+        Everything OEA stores about the person of a human account as one JSON file
+        (`PersonalDataExport`, REQ-189 AC1, change us-185-export-personal-data), whatever the
+        status of the account. No secrets and no hashes; other persons are pseudonyms; a
+        property value the caller may not read is marked as restricted, one read through an
+        override role is audited as `property-override-access`. The file is never cut and shows
+        one state of the database. Audited as `person.data-exported` before the file is sent.
+        At most 10 exports per principal and minute (`oea.web.rate-limit.personal-data-export-per-minute`,
+        over all three export operations) and 2 at the same time per backend instance, else 429;
+        above 50 seconds 503 without a file. 404 for an unknown ID and for a service account.
+        Needs `person:manage` and `audit:read`.
+      tags: [Personal Data]
+      x-oea-authorization: {"access": "permission", "permissions": ["person:manage", "audit:read"]}
+      parameters:
+        - $ref: '#/components/parameters/PersonIdParam'
+      responses:
+        '200':
+          description: The file
+          headers:
+            Content-Disposition:
+              description: "`attachment; filename=\"personal-data-<id>-<yyyy-mm-dd>.json\"` (date in UTC)"
+              schema: { type: string, maxLength: 200 }
+            Cache-Control:
+              description: "`no-store`"
+              schema: { type: string, maxLength: 50 }
+          content:
+            application/json:
+              schema:
+                type: string
+                format: binary
+                contentMediaType: application/json
+                contentSchema: { $ref: '#/components/schemas/PersonalDataExport' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503': { $ref: '#/components/responses/QueryTimeout' }
+
+  /admin/person-elements:
+    get:
+      operationId: listPersonElements
+      summary: Search persons without an account (US-185, SCR-075)
+      description: |
+        The elements of the person metatype and its subtypes that no account is linked to,
+        deleted ones included, whose name contains `q`, ignoring case (`%`, `_` and `\` are taken
+        literally), ordered by name and ID, at most 50. `q` has 2 to 100 characters after
+        trimming, otherwise 400 naming `q`. Without a person metatype the list is empty. Needs
+        `person:manage` and `audit:read`, as the export it serves.
+      tags: [Personal Data]
+      x-oea-authorization: {"access": "permission", "permissions": ["person:manage", "audit:read"]}
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 120 }
+      responses:
+        '200':
+          description: The persons found
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PersonElementList' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /admin/person-elements/{entityId}/personal-data:
+    get:
+      operationId: exportPersonElementData
+      summary: Export the personal data of a person without an account (US-185, SCR-075)
+      description: |
+        As `exportPersonalData`, for an element of the person metatype or a subtype, deleted
+        ones included: the element with its values, history, documentation and connections and
+        the references to it. 404 for an unknown ID and for an element that is no person.
+        Needs `person:manage` and `audit:read`.
+      tags: [Personal Data]
+      x-oea-authorization: {"access": "permission", "permissions": ["person:manage", "audit:read"]}
+      parameters:
+        - $ref: '#/components/parameters/PersonElementIdParam'
+      responses:
+        '200':
+          description: The file
+          headers:
+            Content-Disposition:
+              description: "`attachment; filename=\"personal-data-<id>-<yyyy-mm-dd>.json\"` (date in UTC)"
+              schema: { type: string, maxLength: 200 }
+            Cache-Control:
+              description: "`no-store`"
+              schema: { type: string, maxLength: 50 }
+          content:
+            application/json:
+              schema:
+                type: string
+                format: binary
+                contentMediaType: application/json
+                contentSchema: { $ref: '#/components/schemas/PersonalDataExport' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503': { $ref: '#/components/responses/QueryTimeout' }
+
   /admin/persons/{personId}/password:
     post:
       operationId: setInitialPassword
@@ -25409,6 +25614,8 @@ paths:
 # TAGS
 # ═════════════════════════════════════════════════════════════════════════════
 tags:
+  - name: Personal Data
+    description: The export of everything OEA stores about a person (US-185, REQ-189)
   - name: Presence
     description: Who has an entity, catalog, dashboard or an entity in the state of a solution open, and the field a person edits in the dialog "Modify entity" – a WebSocket per object (US-168, ADR-047)
   - name: Collaboration

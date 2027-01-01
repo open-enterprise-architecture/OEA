@@ -116,7 +116,9 @@ Die Menüleiste läuft oben über jede Seite. Ihre Links stehen in fünf Menüs;
 | | *Override-Rollen* | die [Override-Rollen](../administration/property-visibility#override-roles) | `visibility:configure` |
 | *Administration* | *Berechtigungsrollen* | [Rollen und Berechtigungen](../administration/roles-and-permissions) | `role:assign` |
 | | *Genehmigungsanfragen* | die [Genehmigungsanfragen](../administration/four-eyes-approval) | `role:assign` |
+| | *Personen* | die [Personen und ihre Personendaten](../administration/persons) | `person:manage` |
 | | *Service-Accounts* | die [Service-Accounts](../administration/service-accounts) | `service-account:manage` |
+| | *Audit-Log* | das [Audit-Log](../administration/audit-log) | `audit:read` |
 | | *Systemeinstellungen* | die [Systemeinstellungen](../administration/diagram-rendering) | `settings:manage` |
 
 Rechts in der Menüleiste stehen die Glocke mit den ungelesenen [Benachrichtigungen](../administration/four-eyes-approval#benachrichtigungen), dein Name, der dein [Profil](./login#your-profile) öffnet, und *Abmelden*, das deine Sitzung beendet und die Anmeldeseite öffnet; ohne Sitzung steht dort *Anmelden*. Öffne ein Menü mit Enter, Leertaste oder Pfeil nach unten und bewege dich mit den Pfeiltasten durch das Menü; die Seite, auf der du bist, ist als aktuell markiert.

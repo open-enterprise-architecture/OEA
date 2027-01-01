@@ -687,6 +687,22 @@ public class ApiExceptionHandler {
 					"The query took longer than its time limit. Narrow the filters or the joins and try again."));
 	}
 
+	/** Two exports of personal data are being built (design D6 of us-185-export-personal-data). */
+	@ExceptionHandler(io.oea.app.personaldata.PersonalDataExportBusyException.class)
+	ResponseEntity<ProblemDetail> personalDataExportBusy(io.oea.app.personaldata.PersonalDataExportBusyException ex) {
+		return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+			.header(HttpHeaders.RETRY_AFTER,
+					Integer.toString(io.oea.app.personaldata.PersonalDataExportBusyException.RETRY_AFTER_SECONDS))
+			.body(problem(HttpStatus.TOO_MANY_REQUESTS, "too-many-requests", "Too many requests",
+					"Too many exports are being built. Try again in a few seconds."));
+	}
+
+	@ExceptionHandler(io.oea.app.personaldata.NoPersonException.class)
+	ResponseEntity<ProblemDetail> noPerson(io.oea.app.personaldata.NoPersonException ex) {
+		return ResponseEntity.status(HttpStatus.FORBIDDEN)
+			.body(problem(HttpStatus.FORBIDDEN, "forbidden", "Forbidden", ex.getMessage()));
+	}
+
 	/** Four catalog exports are being built (design D4 of us-181-catalog-csv-export). */
 	@ExceptionHandler(io.oea.app.catalog.CatalogExportBusyException.class)
 	ResponseEntity<ProblemDetail> catalogExportBusy(io.oea.app.catalog.CatalogExportBusyException ex) {

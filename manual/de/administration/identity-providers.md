@@ -209,4 +209,5 @@ curl "${auth[@]}" -H "If-Match: \"$((VERSION + 1))\"" -d '{"status": "offboarded
 - Andere Änderungen lehnt OEA mit `409` (`invalid-status-transition`) ab: ein unveränderter Status, `invited` → `active` (das macht nur die erste Anmeldung) und jede Änderung einer offboarded Person. Offboarded Personen zu reaktivieren ist noch nicht möglich.
 - Deinen eigenen Status kannst du nicht ändern (`403`). Service-Accounts lehnt OEA mit `422` ab.
 - Ist die Person der letzte Weg, die Instanz zu administrieren (eine unbefristete `system-admin`-Zuweisung), lehnt OEA die Änderung mit `409` ab (`last-admin-path`, siehe [Rollen einer einzelnen Person zuweisen](./roles-and-permissions#assign-roles-to-a-single-person)).
+- Die Daten einer offboarded Person lassen sich weiterhin [exportieren](./persons).
 - Jede Änderung steht im Audit-Trail (`person.status-changed`, `session.revoked` je beendeter Sitzung, `role.revoked` je entzogener Zuweisung).

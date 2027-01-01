@@ -11,8 +11,10 @@ import { applyLanguage, endSession, refreshSession, session } from '../../../sha
 import { confirmLogout } from '../../../shared/offline/logout'
 import { confirmInputsLost } from '../../../shared/workspace/unsaved'
 import { useIds } from '../../../shared/workspace/ids'
+import { exportOwnPersonalData } from '../api/personalData'
+import PersonalDataExportButton from '../components/PersonalDataExportButton.vue'
 
-const ids = useIds(['spell-title'])
+const ids = useIds(['spell-title', 'data-title'])
 // SCR-005 Profile and security settings: GET /me (REQ-003, ADR-032 §7) and the own second factors –
 // authenticator apps and passkeys – with removal (US-029 AC3; design D7 of us-021-person-totp) – and the
 // language of the user interface (US-140; design D6 of us-140-dynamic-labels)
@@ -266,6 +268,13 @@ async function logOut() {
           :label="factors.length ? t('profile.addSecondFactor') : t('profile.setUpSecondFactor')"
           class="self-start"
         />
+      </section>
+
+      <!-- everything OEA stores about the person (US-185 AC7); the system admin account and service accounts are no persons -->
+      <section v-if="me.principal.principalType === 'person'" class="flex flex-col gap-3" data-testid="personal-data-section" :aria-labelledby="ids['data-title']">
+        <h2 :id="ids['data-title']" class="text-lg font-semibold text-highlighted">{{ t('profile.personalData.title') }}</h2>
+        <p class="text-sm text-muted">{{ t('profile.personalData.intro') }}</p>
+        <PersonalDataExportButton :label="t('profile.personalData.button')" :run="() => exportOwnPersonalData(fetchFn)" />
       </section>
 
       <details>

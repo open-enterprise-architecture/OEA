@@ -177,21 +177,22 @@ class BatchRateLimitTests {
 
 	/** the export limits and whether the application starts: 1 is the least, 0 is no limit */
 	@ParameterizedTest
-	@CsvSource({ "1, 10, true", "10, 10, true", "0, 10, false", "-1, 10, false", "10, 1, true", "10, 0, false",
-			"10, -1, false" })
-	void theExportLimitsAreAtLeast1OrTheStartFails(int analysis, int catalog, boolean starts) {
+	@CsvSource({ "1, 10, 10, true", "10, 10, 10, true", "0, 10, 10, false", "-1, 10, 10, false", "10, 1, 10, true",
+			"10, 0, 10, false", "10, -1, 10, false", "10, 10, 1, true", "10, 10, 0, false" })
+	void theExportLimitsAreAtLeast1OrTheStartFails(int analysis, int catalog, int personalData, boolean starts) {
 		RateLimitConfiguration configuration = new RateLimitConfiguration();
 		if (starts) {
 			assertThat(configuration.rateLimitFilter(new RateLimiter(java.time.Clock.systemUTC()), null, 600, 10,
-					analysis, catalog))
+					analysis, catalog, personalData))
 				.isNotNull();
 		}
 		else {
 			assertThatThrownBy(() -> configuration.rateLimitFilter(new RateLimiter(java.time.Clock.systemUTC()), null,
-					600, 10, analysis, catalog))
+					600, 10, analysis, catalog, personalData))
 				.isInstanceOf(IllegalStateException.class)
 				.hasMessageContaining("oea.web.rate-limit.analysis-export-per-minute")
-				.hasMessageContaining("oea.web.rate-limit.catalog-export-per-minute");
+				.hasMessageContaining("oea.web.rate-limit.catalog-export-per-minute")
+				.hasMessageContaining("oea.web.rate-limit.personal-data-export-per-minute");
 		}
 	}
 

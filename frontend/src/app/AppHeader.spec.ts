@@ -229,7 +229,7 @@ describe('AppHeader below 1,024 px', () => {
     await flushPromises()
     expect(document.body.textContent).not.toContain('Repository')
     expect(document.body.textContent).toContain('Administration')
-    expect([...document.querySelectorAll('[role="menuitem"]')].length).toBe(4)
+    expect([...document.querySelectorAll('[role="menuitem"]')].length).toBe(5)
   })
 
   it('offers the buttons of the explorer and the properties panel, and opens one panel at a time', async () => {

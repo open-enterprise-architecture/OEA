@@ -2,7 +2,7 @@
 title: Anmelden
 covers:
   screens: [SCR-001, SCR-003, SCR-004, SCR-005]
-  stories: [US-001, US-003, US-005, US-006, US-009, US-010, US-011, US-021, US-022, US-023, US-024, US-025, US-026, US-027, US-029, US-030, US-031, US-140]
+  stories: [US-001, US-003, US-005, US-006, US-009, US-010, US-011, US-021, US-022, US-023, US-024, US-025, US-026, US-027, US-029, US-030, US-031, US-140, US-185]
 ---
 
 # Anmelden
@@ -63,6 +63,8 @@ Das Kennzeichen neben *Zweiter Faktor* sagt *Sitzung bestätigt* oder *Nicht bes
 Unter *Sprache* wählst du die Sprache der Oberfläche: *Deutsch*, *English*, *Français* oder *Italiano* oder *Sprache des Browsers* (Standard). Die Änderung gilt sofort und für alle deine Sitzungen. Menüs, Buttons und Meldungen gibt es auf Deutsch und Englisch; mit Französisch oder Italienisch erscheinen sie auf Englisch, die Namen von Entitätstypen und Werten aber in deiner Sprache, wo deine Organisation sie übersetzt hat. Vor der Anmeldung gilt die Sprache deines Browsers.
 
 Unter *Rechtschreibprüfung* schaltest du die Prüfung ein und aus, blendest Stilhinweise ein oder aus und wählst die Prüfsprache (*Automatisch*, was der Sprache der Oberfläche folgt, oder eine der sieben Sprachen). Das sind dieselben Einstellungen wie in der Symbolleiste des Kapitel-Editors (siehe [Rechtschreibprüfung](./entity-documentation#rechtschreibpruefung)); sie gelten sofort für den Kapitel-Editor und für die Beschreibungen und Freitext-Eigenschaften von Entitäten und werden für dich gespeichert. Das lokale Systemadministrationskonto hat keine gespeicherten Einstellungen: Seine Änderungen gelten, bis du die Seite neu lädst, und die Seite sagt das.
+
+Unter *Meine Daten* lädst du alles, was OEA über dich speichert, als Datei herunter: Wähle *Meine Daten exportieren*. Du brauchst dafür keine Berechtigung. Was die Datei enthält, steht unter [Personen und Personendaten](../administration/persons#content). Das lokale Systemadministrationskonto hat keine Personendaten, darum fehlt der Abschnitt dort.
 
 ## Zweiten Faktor einrichten {#set-up-a-second-factor}
 

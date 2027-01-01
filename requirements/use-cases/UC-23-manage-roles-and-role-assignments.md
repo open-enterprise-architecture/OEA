@@ -5,7 +5,7 @@ status: draft
 priority: must
 target_release: walking-skeleton
 complexity: large
-version: 0.5.0
+version: 0.6.0
 created: 2026-10-13
 last_updated: 2027-01-01
 primary_actor: SH-06
@@ -169,11 +169,12 @@ Grant a new architect the access she needs.
 
 - Ends here
 
-**A10 – Export the personal data of a person**, planned for S34: At step 1, if a person asks which data OEA stores about them, then:
+**A10 – Export the personal data of a person**: At step 1, if a person asks which data OEA stores about them, then:
 
-1. Max opens the person and exports their data
+1. Max opens the page "Persons", finds the account, or the person who exists only in the architecture, and exports the data; this needs `audit:read` in addition
 2. System builds a machine-readable file without secrets and records the export ([REQ-189](../req/REQ-189-data-subject-rights-persons.md) AC1, [US-185](../user-stories/US-185-export-personal-data.md))
 
+- Every person exports the own data in the profile
 - Ends here
 
 ## Exception Flows
@@ -307,3 +308,4 @@ Created as a follow-up of security review SEC-01 (recommendation 5) and UC-01 "O
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added |
 | 0.4.0 | 2027-01-01 | requirements-engineer | A9 (change or delete a custom role) and A10 (export of personal data) planned for S34 (owner decision) |
 | 0.5.0 | 2027-01-01 | Change us-183-change-delete-custom-role | A9 implemented |
+| 0.6.0 | 2027-01-01 | Change us-185-export-personal-data | A10 implemented |

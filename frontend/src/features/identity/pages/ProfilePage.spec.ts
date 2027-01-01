@@ -211,4 +211,40 @@ describe('ProfilePage', () => {
     expect(wrapper.get('h1').text()).toBe('Profil')
     expect(label('metatype.m1.name', 'Application Component')).toBe('Anwendungskomponente')
   })
+
+  // spec identity/personal-data-export "Own export" (US-185 AC7)
+  it('exports the own data of a person without a role, and offers it to no system admin account', async () => {
+    const person = { ...ME, principal: { principalType: 'person', id: 7, displayName: 'Erika' }, roles: [], permissions: [] }
+    const recorded: RecordedRequest[] = []
+    const original = { create: URL.createObjectURL, revoke: URL.revokeObjectURL, click: HTMLAnchorElement.prototype.click }
+    const saved: string[] = []
+    URL.createObjectURL = () => 'blob:file'
+    URL.revokeObjectURL = () => undefined
+    HTMLAnchorElement.prototype.click = function (this: HTMLAnchorElement) {
+      saved.push(this.download)
+    }
+    try {
+      const { wrapper } = await mountPage(
+        routedFetch(
+          {
+            '/api/v1/me': { body: person },
+            '/api/v1/me/second-factors': { body: [] },
+            '/api/v1/me/personal-data': { body: {}, headers: { 'Content-Disposition': 'attachment; filename="personal-data-7-2027-01-01.json"' } },
+          },
+          recorded,
+        ),
+      )
+      await wrapper.get('[data-testid="personal-data-export-button"]').trigger('click')
+      await flushPromises()
+      expect(recorded.filter((request) => request.path === '/api/v1/me/personal-data')).toHaveLength(1)
+      expect(saved).toEqual(['personal-data-7-2027-01-01.json'])
+      expect(wrapper.get('[data-testid="personal-data-export-message"]').text()).toBe('The file personal-data-7-2027-01-01.json was downloaded.')
+    } finally {
+      URL.createObjectURL = original.create
+      URL.revokeObjectURL = original.revoke
+      HTMLAnchorElement.prototype.click = original.click
+    }
+    const admin = await mountPage(routedFetch({ '/api/v1/me': { body: ME } }))
+    expect(admin.wrapper.find('[data-testid="personal-data-section"]').exists()).toBe(false)
+  })
 })

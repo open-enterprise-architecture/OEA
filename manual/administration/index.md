@@ -7,7 +7,7 @@ covers:
 
 # Administration
 
-Apart from the metamodel configuration, the property visibility, the roles, the service accounts and the system settings (diagram rendering, spell checking), administration has no screens in this version; you administer the instance through the [API](../api/). The examples of this chapter use `curl` and `jq` and keep passwords and secrets out of command lines.
+Apart from the metamodel configuration, the property visibility, the roles, the persons, the service accounts, the audit log and the system settings (diagram rendering, spell checking), administration has no screens in this version; you administer the instance through the [API](../api/). The examples of this chapter use `curl` and `jq` and keep passwords and secrets out of command lines.
 
 - [Identity providers and persons](./identity-providers): connect an OpenID Connect provider and bind persons to their identities
 - [Roles and permissions](./roles-and-permissions): the built-in roles and how you grant them through IdP groups
@@ -16,6 +16,7 @@ Apart from the metamodel configuration, the property visibility, the roles, the 
 - [Importing a metamodel file](./metamodel-import): read an export or a package file with a preview and a choice of the entries
 - [Property visibility](./property-visibility): decide who may see and write the values of each property
 - [Four-eyes approval](./four-eyes-approval): require a second administrator for privileged changes, decide on requests and read the notifications
+- [Persons and personal data](./persons): see the accounts and export everything stored about a person
 - [Service accounts](./service-accounts): give external systems access to the API with a client secret that expires
 - [Reading the audit log](./audit-log): filter the audit events and read what changed, in the client and in the portal
 - [Diagram rendering](./diagram-rendering): switch on the PlantUML and Draw.io services and test them in the system settings

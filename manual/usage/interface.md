@@ -116,7 +116,9 @@ The menu bar runs across the top of every page. Its links stand in five menus; a
 | | *Override roles* | the [override roles](../administration/property-visibility#override-roles) | `visibility:configure` |
 | *Administration* | *Authorization roles* | [roles and permissions](../administration/roles-and-permissions) | `role:assign` |
 | | *Approval requests* | the [approval requests](../administration/four-eyes-approval) | `role:assign` |
+| | *Persons* | the [persons and their personal data](../administration/persons) | `person:manage` |
 | | *Service accounts* | the [service accounts](../administration/service-accounts) | `service-account:manage` |
+| | *Audit log* | the [audit log](../administration/audit-log) | `audit:read` |
 | | *System settings* | the [system settings](../administration/diagram-rendering) | `settings:manage` |
 
 At the right of the menu bar are the bell with the unread [notifications](../administration/four-eyes-approval#notifications), your name, which opens your [profile](./login#your-profile), and *Log out*, which ends your session and opens the login page; without a session it shows *Log in* instead. Open a menu with Enter, Space or the Down key and move through it with the arrow keys; the page you are on is marked as the current one.

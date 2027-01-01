@@ -18,6 +18,7 @@ const TODAY: [string, string, string[]][] = [
   ['header-override', '/admin/override-roles', ['visibility:configure']],
   ['header-roles', '/admin/roles', ['role:assign']],
   ['header-approvals', '/admin/approval-requests', ['role:assign']],
+  ['header-persons', '/admin/persons', ['person:manage']],
   ['header-service-accounts', '/admin/service-accounts', ['service-account:manage']],
   ['header-audit-log', '/admin/audit-log', ['audit:read']],
   ['header-settings', '/admin/settings', ['settings:manage']],
@@ -28,8 +29,8 @@ const shownIds = (permissions: string[]) => visibleGroups(new Set(permissions)).
 const expectedIds = (permissions: string[]) => TODAY.filter(([, , rule]) => rule.some((permission) => permissions.includes(permission))).map(([id]) => id).sort()
 
 describe('menu entries', () => {
-  it('are the 17 links of today with their paths', () => {
-    expect(MENU_ENTRIES).toHaveLength(17)
+  it('are the 18 links of today with their paths', () => {
+    expect(MENU_ENTRIES).toHaveLength(18)
     expect(MENU_ENTRIES.map((entry) => [entry.testId, entry.to]).sort()).toEqual(TODAY.map(([id, path]) => [id, path]).sort())
   })
 
@@ -61,7 +62,7 @@ describe('menu entries', () => {
       solutions: ['solutions', 'plateaus'],
       analysis: ['lineage', 'continuum'],
       metamodel: ['metamodel', 'visibility', 'override'],
-      administration: ['roles', 'approvals', 'service-accounts', 'audit-log', 'settings'],
+      administration: ['roles', 'approvals', 'persons', 'service-accounts', 'audit-log', 'settings'],
     })
     // a reader sees no "Administration" and no "Deleted entities"
     const reader = visibleGroups(new Set(['entity:read']))

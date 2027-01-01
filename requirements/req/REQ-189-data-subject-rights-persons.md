@@ -4,7 +4,7 @@ title: Data subject rights and minimization for persons
 type: compliance
 priority: must
 status: proposed
-version: 0.7.0
+version: 0.8.0
 created: 2026-10-13
 last_updated: 2027-01-01
 author: requirements-engineer
@@ -62,6 +62,20 @@ Source: security review SEC-28 (proposal PR-33). ADR-024 stored `actor_name` and
 - When: the operator runs the data export for that person
 - Then: a JSON file containing all listed data categories is produced and the export is audited
 
+**AC6** (Content of the export):
+
+- Given: a person with an account, a linked element, own comments and records they created
+- When: the data is exported
+- Then: the file holds every stored reference to the person, uncut and from one state of the database: account, identities, credentials (kind and times), role assignments, approval requests, sessions, notifications, audit events caused by or concerning them, the element with values, history and connections, own notes and comments with text, everything else as kind, name, relation and time
+
+**AC7** (Protection of others and of secrets):
+
+- Then: the file contains no hash, secret, key or token; other persons appear as `person-<id>` or `person-element-<id>`; free text is exported as written, and the file says that it can name others; a property value the exporting person may not read is marked as restricted, one read through an override role is audited
+
+**AC8** (Permissions and limits):
+
+- Then: the export of another person needs `person:manage` and `audit:read` (403); every person exports the own data without a further permission, the local system admin account and service accounts do not (403); an unknown ID, a service account and an element that is no person answer 404; above 10 exports per minute or 2 at the same time 429, above 50 seconds 503, without a file
+
 **AC2**:
 
 - Given: the same person anonymized
@@ -89,8 +103,8 @@ Source: security review SEC-28 (proposal PR-33). ADR-024 stored `actor_name` and
 ## Verification Method
 
 - [ ] Method: test (automated) + inspection (record of processing in operator documentation)
-- [ ] Pass criterion: AC1–AC5 green
-- [ ] Integrated in CI: yes (AC1–AC3, AC5)
+- [ ] Pass criterion: AC1–AC8 green
+- [ ] Integrated in CI: yes (AC1, AC3, AC5–AC8)
 
 ## Dependencies
 
@@ -105,7 +119,7 @@ Source: security review SEC-28 (proposal PR-33). ADR-024 stored `actor_name` and
 ## Implementation Notes
 
 - Person anonymization uses `detailLevel: anonymized` in `person.md`, which has no process yet (follow-up for business engineer)
-- AC5 is implemented (ADR-033 §3). The export of the personal data of a person (AC1) is planned with [US-185](../user-stories/US-185-export-personal-data.md) (S34) and the owner decisions of 2027-01-01: it needs `person:manage` and `audit:read`, every person exports the own data without a further permission, and modeled persons without a login are covered; the anonymization (AC2) is not implemented and has no story.
+- AC5 is implemented (ADR-033 §3). The export (AC1, AC6 to AC8) is implemented with [US-185](../user-stories/US-185-export-personal-data.md) (change `us-185-export-personal-data`, owner decisions of 2027-01-01), also for modeled persons without a login. The anonymization (AC2) is not implemented and has no story, so the requirement stays `proposed`.
 
 ## Change History
 
@@ -118,3 +132,4 @@ Source: security review SEC-28 (proposal PR-33). ADR-024 stored `actor_name` and
 | 0.5.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `platform` added; state of AC1 and AC2 noted |
 | 0.6.0 | 2027-01-01 | requirements-engineer | AC1 planned with US-185 (owner decision, S34) |
 | 0.7.0 | 2027-01-01 | requirements-engineer | Permissions, own export and scope of AC1 decided (owner decision) |
+| 0.8.0 | 2027-01-01 | Change us-185-export-personal-data | AC1 implemented; AC6 to AC8 added (content, protection of others and of secrets, permissions and limits) |
