@@ -24,4 +24,4 @@
 
 ## 5. Verification
 
-- [ ] 5.1 All gates of AGENTS.md "Before Pushing", backend `verify`, unit, story and browser tests, `openspec validate us-183-change-delete-custom-role --strict`
+- [x] 5.1 All gates of AGENTS.md "Before Pushing", backend `verify`, unit, story and browser tests, `openspec validate us-183-change-delete-custom-role --strict`
