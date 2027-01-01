@@ -21,7 +21,7 @@ references:
     - trm-category
     - entity
     - person
-    - role
+    - authorization-role
   adrs:
     - adrs/ADR-002-continuum-repository.md
   concept:
@@ -172,7 +172,7 @@ UC-20 is a pure analysis UC — it changes no data, but makes conformance gaps a
 | [trm-category](../../business-objects/trm-category.md) | read | Technology diversity analysis |
 | [entity](../../business-objects/entity.md) | read | `conformsToABBId`, `instanceOfSBBId`, `trmClassificationIds` |
 | [person](../../business-objects/person.md) | read | `changedBy` in entity details |
-| [role](../../business-objects/role.md) | read | Read permission |
+| [authorization-role](../../business-objects/authorization-role.md) | read | Read permission |
 
 ## Business Rules
 

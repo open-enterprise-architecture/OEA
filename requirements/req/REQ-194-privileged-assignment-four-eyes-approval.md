@@ -48,7 +48,7 @@ A role is **privileged** if it contains at least one admin-class permission (ADR
 
 **Trigger**: onCreate of a local role assignment; onUpdate of an approval request (approve, reject); continuous (expiry); onUpdate of the setting `privilegedAssignmentApproval`
 
-**Affected business objects**: [role](../../business-objects/role.md) (authorization role and role assignment, ADR-032 DM-1/DM-4), [person](../../business-objects/person.md)
+**Affected business objects**: [authorization-role](../../business-objects/authorization-role.md), [role-assignment](../../business-objects/role-assignment.md), [person](../../business-objects/person.md)
 
 **Formal statement**:
 

@@ -15,7 +15,7 @@ references:
     - entity
     - entity-version
     - person
-    - role
+    - authorization-role
   adrs:
     - adrs/ADR-016-persistence-strategy.md
   concept:
@@ -249,7 +249,7 @@ As with UC-15, the partial restore is itself a traceable change: the current sta
 | [entity](../../business-objects/entity.md) | read, update | Only selected fields are changed |
 | [entity-version](../../business-objects/entity-version.md) | create, read | Snapshot before change; new entry with restoredFields |
 | [person](../../business-objects/person.md) | read | `changedBy` in the new version entry |
-| [role](../../business-objects/role.md) | read | Check write permission |
+| [authorization-role](../../business-objects/authorization-role.md) | read | Check write permission |
 
 ## Business Rules
 

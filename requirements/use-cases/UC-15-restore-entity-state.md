@@ -14,7 +14,7 @@ references:
   business_objects:
     - entity
     - person
-    - role
+    - authorization-role
   adrs:
     - adrs/ADR-016-persistence-strategy.md
   concept:
@@ -178,7 +178,7 @@ Restorable are: `name`, `description`, `isLogical`, `stereotypeIds`, `properties
 |---|---|---|
 | [entity](../../business-objects/entity.md) | read, update | Core object; snapshot + update in one atomic transaction |
 | [person](../../business-objects/person.md) | read | `changedBy` in the new version entry |
-| [role](../../business-objects/role.md) | read | Check write permission |
+| [authorization-role](../../business-objects/authorization-role.md) | read | Check write permission |
 
 ## Business Rules
 

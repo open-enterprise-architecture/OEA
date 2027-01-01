@@ -16,7 +16,7 @@ references:
     - solution
     - architecture
     - person
-    - role
+    - authorization-role
   concept:
     - concept/20-entities/06-core-entity-types.md
     - concept/30-dynamics/11-temporal-model.md
@@ -202,7 +202,7 @@ If many entities are affected:
 | [solution](../../business-objects/solution.md) | create, update | Core object: name, description, EntityDeltas, status=draft |
 | [architecture](../../business-objects/architecture.md) | read | Domain model overview; entity list for the baseline |
 | [person](../../business-objects/person.md) | read | Authentication; `ownerId` and `createdBy` |
-| [role](../../business-objects/role.md) | read | Permission check: Solution Architect role |
+| [authorization-role](../../business-objects/authorization-role.md) | read | Permission check: Solution Architect role |
 
 ## Acceptance Criteria
 

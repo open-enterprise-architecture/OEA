@@ -16,7 +16,7 @@ references:
   business_objects:
     - entity
     - person
-    - role
+    - authorization-role
   adrs:
     - adrs/ADR-016-persistence-strategy.md
   concept:
@@ -166,7 +166,7 @@ OEA stores an immutable snapshot of the previous state in `entity_versions` befo
 |---|---|---|
 | [entity](../../business-objects/entity.md) | read | Current version + version snapshots from `entity_versions` |
 | [person](../../business-objects/person.md) | read | `changedBy` in each version row |
-| [role](../../business-objects/role.md) | read | Check read permission on the entity |
+| [authorization-role](../../business-objects/authorization-role.md) | read | Check read permission on the entity |
 
 ## Acceptance Criteria
 

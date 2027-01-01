@@ -6,7 +6,13 @@ Usage (from any directory):
   python3 scripts/validate_links.py --fix    # correct links broken by archiving a change, then check
 
 Checked are the files git knows or would add; `.claude/` (derived) and ignored files are left out.
-Code blocks, inline code and HTML comments hold no links. Headings (`#...`) are not checked.
+Code blocks, inline code and HTML comments hold no links. A link is valid when
+
+- its target exists,
+- the heading it names (`file.md#heading`) exists in the target, and
+- a number in its text (`REQ-001`, `ADR-013`, `§7.2`) is the number of the target document.
+
+Whether the sentence around a link fits the target stays a matter of review.
 
 - Archived changes: `openspec archive` moves a change one directory deeper, which breaks its links and
   the links to it. `--fix` corrects both.
@@ -25,20 +31,25 @@ import re
 import shutil
 import subprocess
 import sys
+import unicodedata
+from functools import lru_cache
 from pathlib import Path
 from urllib.parse import unquote
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
-INLINE_LINK = re.compile(r'\[(?:[^\[\]\\]|\\.|\[[^\]]*\])*\]\(\s*<?(?P<target>[^)\s>]+)>?(?:\s+"[^"]*")?\s*\)')
-REFERENCE = re.compile(r"^ {0,3}\[[^\]]+\]:\s+<?(?P<target>[^\s>]+)", re.M)
+INLINE_LINK = re.compile(r'\[(?P<text>(?:[^\[\]\\]|\\.|\[[^\]]*\])*)\]\(\s*<?(?P<target>[^)\s>]+)>?(?:\s+"[^"]*")?\s*\)')
+REFERENCE = re.compile(r"^ {0,3}\[(?P<text>[^\]]+)\]:\s+<?(?P<target>[^\s>]+)", re.M)
 NO_LINKS = re.compile(
     r"^[ \t]*(?P<fence>`{3,}|~{3,})[^\n]*\n.*?^[ \t]*(?P=fence)[`~]*[ \t]*$"
     r"|<!--.*?-->"
     r"|(?<!`)(?P<ticks>`+)(?!`)(?:(?!\n\s*\n).)+?(?<!`)(?P=ticks)(?!`)",
     re.M | re.S,
 )
-EXTERNAL = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*:|//|#")
+EXTERNAL = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*:|//")
+NUMBER = re.compile(r"\b(?:ADR|REQ|US|UC|SH|SCR)-\d+\b")
+CHAPTER = re.compile(r"^§\s*(\d+)")
+HEADING = re.compile(r"^#{1,6}[ \t]+(.+?)[ \t]*#*$", re.M)
 PLACEHOLDER = re.compile(r"NN|\.\.\.|\{\{")
 ARCHIVE = "openspec/changes/archive/"
 CHANGE_LINK = re.compile(r"(?P<before>.*openspec/changes/)(?P<name>(?!archive/)[^/]+)(?P<after>/.*)?$")
@@ -67,11 +78,11 @@ def markdown_files(root: Path) -> list[str]:
     )
 
 
-def links(text: str) -> list[tuple[int, int, str]]:
-    """Start, end and target of every link that leads to a file of the repository."""
+def links(text: str) -> list[tuple[int, int, str, str]]:
+    """Start, end, target and text of every link that leads to a file of the repository."""
     visible = NO_LINKS.sub(lambda m: re.sub(r"[^\n]", " ", m[0]), text)
     found = [
-        (*m.span("target"), m["target"])
+        (*m.span("target"), m["target"], text[slice(*m.span("text"))])
         for pattern in (INLINE_LINK, REFERENCE) for m in pattern.finditer(visible)
     ]
     return sorted(link for link in found if not EXTERNAL.match(link[2]))
@@ -85,9 +96,14 @@ def home(file: str) -> str:
 
 
 def is_valid(root: Path, file: str, target: str) -> bool:
+    return resolve(root, file, target) is not None
+
+
+def resolve(root: Path, file: str, target: str) -> str | None:
+    """The path the target leads to, `""` for one that is not a file to read, None for a broken one."""
     path = unquote(re.split(r"[#?]", target)[0])
     if not path:
-        return True
+        return file
     manual = file.startswith("manual/")
     if path.startswith("/"):
         base, path = ("manual" if manual else ""), path.lstrip("/")
@@ -95,17 +111,61 @@ def is_valid(root: Path, file: str, target: str) -> bool:
         base = home(file)
     resolved = os.path.normpath(os.path.join(base, path))
     if resolved.startswith(".."):
-        return False
+        return None
     is_template = home(file) != os.path.dirname(file) or file.endswith(".template.md")
     if is_template and PLACEHOLDER.search(path):
-        return (root / os.path.dirname(resolved)).is_dir()
+        return "" if (root / os.path.dirname(resolved)).is_dir() else None
     if (root / resolved).exists():
-        return True
+        index = f"{resolved}/index.md"
+        return index if manual and (root / index).is_file() else resolved
     if manual:
         if re.match(r"manual/(de/)?api/reference(/|$)", resolved):
-            return True
-        return (root / f"{resolved}.md").is_file() or (root / "manual/public" / path).is_file()
-    return False
+            return ""
+        if (root / f"{resolved}.md").is_file():
+            return f"{resolved}.md"
+        if (root / "manual/public" / path).is_file():
+            return ""
+    return None
+
+
+@lru_cache(maxsize=None)
+def anchors(path: Path, manual: bool) -> frozenset[str]:
+    """Anchors of the headings as GitHub builds them, in the manual as VitePress does."""
+    text = path.read_text(encoding="utf-8")
+    visible = NO_LINKS.sub(lambda m: m[0] if m["ticks"] else re.sub(r"[^\n]", " ", m[0]), text)
+    found = set(re.findall(r'<a (?:id|name)="([^"]+)"', visible))
+    for match in HEADING.finditer(visible):
+        explicit = re.search(r"\{#([^}]+)\}", match[1]) if manual else None
+        plain = re.sub(r"[`*]", "", re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", match[1])).strip().lower()
+        if manual:
+            plain = "".join(c for c in unicodedata.normalize("NFKD", plain) if not unicodedata.combining(c))
+        name = explicit[1] if explicit else re.sub(r"[^\w\- ]", "", plain).replace(" ", "-")
+        anchor, count = name, 0
+        while anchor in found:
+            count += 1
+            anchor = f"{name}-{count}"
+        found.add(anchor)
+    return frozenset(found)
+
+
+def problem(root: Path, file: str, target: str, text: str) -> str | None:
+    """What is wrong with the link, None for a valid one."""
+    resolved = resolve(root, file, target)
+    if resolved is None:
+        return "target missing"
+    if not resolved.endswith(".md"):
+        return None
+    anchor = unquote(target.partition("#")[2])
+    if anchor and anchor not in anchors(root / resolved, file.startswith("manual/")):
+        return "heading missing"
+    named, numbered = set(NUMBER.findall(text)), set(NUMBER.findall(resolved.rpartition("/")[2]))
+    if named and numbered and not named & numbered:
+        return f"the text names {', '.join(sorted(named))}"
+    chapter = CHAPTER.match(text)
+    file_number = re.match(r"concept/.*/(\d+)-", resolved)
+    if chapter and file_number and int(chapter[1]) != int(file_number[1]):
+        return f"the text names §{chapter[1]}"
+    return None
 
 
 def corrected(root: Path, file: str, target: str) -> str | None:
@@ -133,7 +193,7 @@ def fix(root: Path, file: str) -> int:
     path = root / file
     text = path.read_bytes().decode("utf-8")
     count = 0
-    for start, end, target in reversed(links(text)):
+    for start, end, target, _ in reversed(links(text)):
         if not is_valid(root, file, target):
             new = corrected(root, file, target)
             if new:
@@ -158,10 +218,11 @@ def main(arguments: list[str], root: Path = REPO_ROOT) -> int:
     total, broken = 0, []
     for file in files:
         text = (root / file).read_text(encoding="utf-8")
-        for start, _, target in links(text):
+        for start, _, target, link_text in links(text):
             total += 1
-            if not is_valid(root, file, target):
-                broken.append(f"{file}:{text.count(chr(10), 0, start) + 1}: {target}")
+            reason = problem(root, file, target, link_text)
+            if reason:
+                broken.append(f"{file}:{text.count(chr(10), 0, start) + 1}: {target} ({reason})")
     print(f"Checked: {total} relative links in {len(files)} Markdown files")
     if broken:
         print(f"\nBroken links ({len(broken)}):")

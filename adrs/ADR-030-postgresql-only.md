@@ -126,7 +126,7 @@ These ADRs keep their status; only the listed parts are superseded by this ADR:
 **Use Cases / Requirements**:
 
 - [REQ-156: PostgreSQL as the only supported database](../requirements/req/REQ-156-postgresql-only-database.md)
-- [REQ-075: Platform-independent deployment](../requirements/req/REQ-075-platform-independent-deployment.md)
+- [REQ-075: Platform independence and cloud operability](../requirements/req/REQ-075-platform-independent-deployment.md)
 
 ## Notes
 

@@ -18,7 +18,7 @@ references:
     - architecture-pattern
     - reference-architecture
     - person
-    - role
+    - authorization-role
   adrs:
     - adrs/ADR-002-continuum-repository.md
   concept:
@@ -188,7 +188,7 @@ The TOGAF Enterprise Continuum separates reusable blueprints from concrete organ
 | [architecture-pattern](../../business-objects/architecture-pattern.md) | create, read, update, delete | Problem/solution format |
 | [reference-architecture](../../business-objects/reference-architecture.md) | create, read, update, delete | Composition of ABBs + patterns |
 | [person](../../business-objects/person.md) | read | `createdBy` reference |
-| [role](../../business-objects/role.md) | read | Check write permission |
+| [authorization-role](../../business-objects/authorization-role.md) | read | Check write permission |
 
 ## Business Rules
 

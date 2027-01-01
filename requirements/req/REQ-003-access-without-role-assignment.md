@@ -49,7 +49,7 @@ Security review SEC-05 (2026-10-13): "publicly readable content" and `PUBLIC_REA
 
 **Trigger**: onLogin
 
-**Affected Business Objects**: [person](../../business-objects/person.md), [role](../../business-objects/role.md)
+**Affected Business Objects**: [person](../../business-objects/person.md), [authorization-role](../../business-objects/authorization-role.md)
 
 **Formal Statement** (simplified):
 

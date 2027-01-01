@@ -92,7 +92,7 @@ We choose **Option 2: Java 25 LTS**. The backend is compiled for and runs on Jav
 **Use Cases / Requirements**:
 
 - [REQ-191: Supply chain integrity](../requirements/req/REQ-191-supply-chain-integrity.md)
-- [REQ-075: Platform-independent deployment](../requirements/req/REQ-075-platform-independent-deployment.md)
+- [REQ-075: Platform independence and cloud operability](../requirements/req/REQ-075-platform-independent-deployment.md)
 
 ## Notes
 

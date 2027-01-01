@@ -19,7 +19,7 @@ references:
     - reference-architecture
     - trm-category
     - person
-    - role
+    - authorization-role
   adrs:
     - adrs/ADR-002-continuum-repository.md
   concept:

@@ -30,7 +30,7 @@ Ein Klick auf einen Namen wählt ihn aus, ein Doppelklick öffnet ihn. Der Eigen
 
 Der Bereich zeigt Name, Typ, Version, Beschreibung und Werte der Entität, *Eingeschränkt* für einen Wert, den du nicht lesen darfst, und die fehlenden Pflichtwerte. *Historie* öffnet die Änderungshistorie, *Details anzeigen* das Fenster [Entitätsdetails](./entity-details). Bei einem Diagramm, Katalog oder Dashboard zeigt er Name, Beschreibung, Viewpoint oder Geltungsbereich, Ersteller oder Eigentümer und letzte Änderung sowie *Öffnen*. Wo du es ändern darfst, bietet der Bereich Eingabefelder, siehe [Im Eigenschaftenbereich ändern](#edit-in-panel). Vor deinem ersten Klick steht dort *Nichts ausgewählt*. Ein Klick auf eine Form oder Verbindung in einem [Diagramm](./diagrams#the-canvas) zeigt hier ihr Detailfenster anstelle der Eigenschaften.
 
-Ein Rechtsklick auf den Namen einer Entität wählt nicht aus; er öffnet das Kontextmenü, siehe [Kontextmenüs](#kontextmenüs). Auch ein Klick auf eine Schaltfläche innerhalb eines Namens wählt nicht aus.
+Ein Rechtsklick auf den Namen einer Entität wählt nicht aus; er öffnet das Kontextmenü, siehe [Kontextmenüs](#kontextmenus). Auch ein Klick auf eine Schaltfläche innerhalb eines Namens wählt nicht aus.
 
 ### Im Eigenschaftenbereich ändern {#edit-in-panel}
 
@@ -119,7 +119,7 @@ Die Menüleiste läuft oben über jede Seite. Ihre Links stehen in fünf Menüs;
 | | *Service-Accounts* | die [Service-Accounts](../administration/service-accounts) | `service-account:manage` |
 | | *Systemeinstellungen* | die [Systemeinstellungen](../administration/diagram-rendering) | `settings:manage` |
 
-Rechts in der Menüleiste stehen die Glocke mit den ungelesenen [Benachrichtigungen](../administration/four-eyes-approval#notifications), dein Name, der dein [Profil](./login#your-profile) öffnet, und *Abmelden*, das deine Sitzung beendet und die Anmeldeseite öffnet; ohne Sitzung steht dort *Anmelden*. Öffne ein Menü mit Enter, Leertaste oder Pfeil nach unten und bewege dich mit den Pfeiltasten durch das Menü; die Seite, auf der du bist, ist als aktuell markiert.
+Rechts in der Menüleiste stehen die Glocke mit den ungelesenen [Benachrichtigungen](../administration/four-eyes-approval#benachrichtigungen), dein Name, der dein [Profil](./login#your-profile) öffnet, und *Abmelden*, das deine Sitzung beendet und die Anmeldeseite öffnet; ohne Sitzung steht dort *Anmelden*. Öffne ein Menü mit Enter, Leertaste oder Pfeil nach unten und bewege dich mit den Pfeiltasten durch das Menü; die Seite, auf der du bist, ist als aktuell markiert.
 
 Die Menüleiste hat **keine globale Suche, kein Sprachmenü und keinen Schalter für das Farbschema**. Du findest Dinge über die Listen, der [Explorer](./navigation) und die Suchfelder der einzelnen Seiten. Die Sprache der Benutzeroberfläche änderst du in deinem [Profil](./login#your-profile).
 
