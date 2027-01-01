@@ -3,10 +3,10 @@ id: REQ-098
 title: Version history as a chronological timeline
 type: functional
 priority: must
-status: proposed
-version: 0.4.0
+status: realized
+version: 0.4.1
 created: 2026-06-28
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -102,3 +102,4 @@ Without a traceable change history, an architecture repository is not a trustwor
 | 0.1.0 | 2026-06-28 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-11-14 | Change us-098-entity-history | Implemented: the page SCR-026 opened from the catalog, cursor paging, the history visibility per role and metatype; the change reason dropped from the statement as a later extension, AC3 realigned to the page (owner decisions 2026-11-14) |
 | 0.4.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `repository` added |
+| 0.4.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

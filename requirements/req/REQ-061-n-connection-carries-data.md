@@ -3,10 +3,10 @@ id: REQ-061
 title: n-Connection carries-data — link DataFlow with DataObject
 type: functional
 priority: should
-status: accepted
-version: 0.2.0
+status: realized
+version: 0.2.1
 created: 2026-06-26
-last_updated: 2026-11-28
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -145,3 +145,4 @@ New: `sourceEntityId` may point to an entity with `isConnection=true`, provided 
 |---|---|---|---|
 | 0.1.0 | 2026-06-26 | requirements-engineer | Initial draft; n-connection option B per ADR-010 |
 | 0.2.0 | 2026-11-28 | Change us-065-lineage-model-and-query | Implementation note: constraint and depth rule instead of the flag |
+| 0.2.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

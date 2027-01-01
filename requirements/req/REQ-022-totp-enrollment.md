@@ -3,10 +3,10 @@ id: REQ-022
 title: TOTP secret enrollment (setting up an authenticator app)
 type: functional
 priority: should
-status: proposed
-version: 0.3.0
+status: realized
+version: 0.3.1
 created: 2026-06-25
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -122,7 +122,7 @@ Triggered as a required action during the first login (UC-03 Basic Flow): after 
 - [x] Test setup: TOTP enrollment with a virtual authenticator (RFC 6238-compliant test implementation); check against DB contents
 - [x] Measurement tool: test suite of the enrollment module; DB inspection in the test
 - [x] Pass criterion: AC1–AC5 green; login after enrollment (AC2) works via REQ-010
-- [ ] Integrated in CI: yes, once the implementation exists
+- [x] Integrated in CI: yes
 
 ## Dependencies
 
@@ -165,3 +165,4 @@ Derived from UC-03 Basic Flow (steps 3–8) and Exception Flow E2.
 | 0.1.0 | 2026-06-25 | requirements-engineer | Initial draft from UC-03 |
 | 0.2.0 | 2026-10-30 | requirements-engineer | Implementation note (change `us-021-person-totp`) |
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added; there is no enrollment token (AC3) |
+| 0.3.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

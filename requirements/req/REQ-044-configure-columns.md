@@ -3,10 +3,10 @@ id: REQ-044
 title: Configure the columns of a catalog
 type: functional
 priority: must
-status: proposed
-version: 0.4.0
+status: realized
+version: 0.4.1
 created: 2026-06-26
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -137,3 +137,4 @@ The column configuration can be replaced completely (PUT) or supplemented/change
 | 0.2.0 | 2026-11-05 | Change us-047-configure-columns | Columns by `field` or `propertyDefId` instead of `attributeName`, list order instead of `sortOrder`; AC4 and PATCH follow with saved views; implementation note |
 | 0.3.0 | 2026-11-05 | Change us-080-connection-catalogs | Implementation note on endpoint columns |
 | 0.4.0 | 2026-12-31 | Comparison with the specifications | AC4 as decided (a view with a removed column is not available, no automatic cleanup); AC6 to AC8 from the specification `catalog/catalog-columns` |
+| 0.4.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

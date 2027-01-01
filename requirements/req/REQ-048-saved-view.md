@@ -3,10 +3,10 @@ id: REQ-048
 title: Create a SavedView and apply it on open
 type: functional
 priority: should
-status: proposed
-version: 0.3.0
+status: realized
+version: 0.3.1
 created: 2026-06-26
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -144,3 +144,4 @@ Realigned 2026-11-06 (change us-053-saved-views, owner decisions): a SavedView i
 | 0.1.0 | 2026-06-26 | Requirements Engineer | Initial draft; BR-05/BR-06, default view mechanism |
 | 0.2.0 | 2026-11-06 | Change us-053-saved-views | Views as snapshots: column keys, `filters` and `filterMode` instead of `activeFilterIds`, `sort`; default view only without view state in the URL; permission rule of the columns; implementation note |
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | Statement aligned with the snapshot of a view; AC7 to AC9 from the specification `catalog/catalog-views` |
+| 0.3.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

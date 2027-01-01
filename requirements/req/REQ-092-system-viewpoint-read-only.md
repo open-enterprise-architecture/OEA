@@ -3,10 +3,10 @@ id: REQ-092
 title: System-defined viewpoints read-only
 type: functional
 priority: must
-status: proposed
-version: 0.3.0
+status: realized
+version: 0.3.1
 created: 2026-06-28
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -72,3 +72,4 @@ System-defined viewpoints (ArchiMate 3, UML, BPMN 2.0) are part of the OEA core 
 | 0.1.0 | 2026-06-28 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-11-17 | Change us-091-viewpoint-notations | Implemented; system-defined viewpoints from metamodel packages |
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `metamodel` added |
+| 0.3.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

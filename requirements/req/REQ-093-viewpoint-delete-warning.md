@@ -3,10 +3,10 @@ id: REQ-093
 title: Viewpoint deletion with diagram warning
 type: functional
 priority: must
-status: proposed
-version: 0.2.0
+status: realized
+version: 0.2.1
 created: 2026-06-28
-last_updated: 2026-11-17
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -63,3 +63,4 @@ Viewpoints may be used by many diagrams in production. A silent deletion without
 |---|---|---|---|
 | 0.1.0 | 2026-06-28 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-11-17 | Change us-090-viewpoints | Plain confirmation implemented (AC2); AC1 with the diagrams |
+| 0.2.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

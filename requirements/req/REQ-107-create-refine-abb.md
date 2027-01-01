@@ -3,10 +3,10 @@ id: REQ-107
 title: Create ABBs and Manage Refinement Hierarchy
 type: functional
 priority: must
-status: proposed
-version: 0.2.0
+status: realized
+version: 0.2.1
 created: 2026-06-28
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -101,3 +101,4 @@ ABBs are the central specification building blocks of the Enterprise Continuum. 
 |---|---|---|---|
 | 0.1.0 | 2026-06-28 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `continuum` added; unique name and single refinement corrected (owner decisions 2026-12-10 and 2026-12-11) |
+| 0.2.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

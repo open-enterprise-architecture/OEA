@@ -3,10 +3,10 @@ id: REQ-005
 title: Audit log entry for every login attempt
 type: compliance
 priority: must
-status: proposed
-version: 0.1.0
+status: realized
+version: 0.1.1
 created: 2026-06-24
-last_updated: 2026-06-24
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -69,7 +69,7 @@ Concerns all paths from UC-01: successful OIDC login, API key login, and all err
 - [x] Test setup: check login attempts in all paths (success, E1, E2, E4) against the audit log content
 - [x] Measurement tool: test suite of the auth module + audit log reader
 - [x] Pass criterion: AC1, AC2 green for all paths
-- [ ] Integrated in CI: yes, once the implementation exists
+- [x] Integrated in CI: yes
 
 ## Dependencies
 
@@ -106,3 +106,4 @@ Derived from UC-01 Login, postconditions, and all exception flows.
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-06-24 | requirements-engineer | Initial draft from UC-01 |
+| 0.1.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

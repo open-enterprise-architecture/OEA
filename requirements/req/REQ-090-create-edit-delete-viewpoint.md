@@ -3,10 +3,10 @@ id: REQ-090
 title: Create, edit and delete viewpoint
 type: functional
 priority: must
-status: proposed
-version: 0.4.0
+status: realized
+version: 0.4.1
 created: 2026-06-28
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -112,3 +112,4 @@ Organizations have specific perspectives (cloud security, domain overview) that 
 | 0.2.0 | 2026-11-17 | Change us-090-viewpoints | Generic viewpoints implemented (AC1, AC3); AC2 with the diagrams |
 | 0.3.0 | 2026-11-17 | Change us-091-viewpoint-notations | Notation and optional notation mapping implemented |
 | 0.4.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `metamodel` added; values of the notation corrected |
+| 0.4.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

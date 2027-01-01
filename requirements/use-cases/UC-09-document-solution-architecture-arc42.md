@@ -1,11 +1,11 @@
 ---
 id: UC-09
 title: Document an Entity in a Structured Way
-version: 0.5.0
-status: draft
+version: 0.5.1
+status: implemented
 priority: should
 created: 2026-06-26
-last_updated: 2026-12-05
+last_updated: 2027-01-01
 author: requirements-engineer
 primary_actor: SH-04
 references:
@@ -175,3 +175,9 @@ Every entity can be linked to one or more operator-defined documentation collect
 
 - §14 Extensibility: `DocumentCollectionDefinition` as an operator-defined metamodel concept
 - §18 Reporting: structured documentation as output per entity
+
+## Change History
+
+| Version | Date | Author | Change |
+|---|---|---|---|
+| 0.5.1 | 2027-01-01 | requirements-engineer | Status raised to `implemented` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

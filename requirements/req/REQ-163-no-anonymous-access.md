@@ -3,10 +3,10 @@ id: REQ-163
 title: No anonymous access – every access requires authentication
 type: constraint
 priority: must
-status: proposed
-version: 0.1.0
+status: realized
+version: 0.1.1
 created: 2026-10-13
-last_updated: 2026-10-13
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -96,3 +96,4 @@ Source: security review SEC-05 (proposal PR-07); owner decision Q1: no anonymous
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-10-13 | requirements-engineer | Initial draft from security review SEC-05 (PR-07), rewritten per owner decision Q1 |
+| 0.1.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

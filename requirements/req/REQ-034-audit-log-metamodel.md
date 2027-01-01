@@ -3,10 +3,10 @@ id: REQ-034
 title: Audit log for metamodel changes
 type: compliance
 priority: should
-status: proposed
-version: 0.3.0
+status: realized
+version: 0.3.1
 created: 2026-06-25
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -101,7 +101,7 @@ The audit log for the metamodel is conceptually analogous to the existing audit 
 - [x] Test setup: create/edit/delete EntityType; import batch; check audit log entries
 - [x] Measurement tool: test suite of the metamodel module
 - [x] Pass criterion: AC1–AC4 green
-- [ ] Integrated in CI: yes, once the implementation exists
+- [x] Integrated in CI: yes
 
 ## Dependencies
 
@@ -133,3 +133,4 @@ The audit log for the metamodel is conceptually analogous to the existing audit 
 | 0.1.0 | 2026-06-25 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-11-05 | requirements-engineer | Event types and `batchId` as implemented, AC4 realigned to the atomic write of ADR-033, implementation note (change `us-034-metamodel-changes`) |
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `metamodel` added |
+| 0.3.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

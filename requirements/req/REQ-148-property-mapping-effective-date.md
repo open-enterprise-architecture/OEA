@@ -3,10 +3,10 @@ id: REQ-148
 title: Property Mapping Effective Date Changeable
 type: functional
 priority: should
-status: proposed
-version: 0.3.0
+status: realized
+version: 0.3.1
 created: 2026-06-29
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -110,3 +110,4 @@ Metamodels evolve. A property that is optional today can become mandatory from a
 | 0.1.0 | 2026-06-29 | requirements-engineer | Initial draft from ADR-022 |
 | 0.2.0 | 2026-11-04 | requirements-engineer | Implementation note (change `us-137-mapping-effective-date`) |
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `metamodel` added |
+| 0.3.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

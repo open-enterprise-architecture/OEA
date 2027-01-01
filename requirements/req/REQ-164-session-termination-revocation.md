@@ -3,10 +3,10 @@ id: REQ-164
 title: Session termination and server-side revocation
 type: functional
 priority: must
-status: proposed
-version: 0.4.0
+status: realized
+version: 0.4.1
 created: 2026-10-13
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -127,3 +127,4 @@ Source: security review SEC-06, SEC-12, SEC-25 (proposal PR-08). REQ-083 already
 | 0.2.0 | 2026-10-29 | requirements-engineer | Implementation note: AC3 for local role assignments (change `us-144-local-role-assignments`) |
 | 0.3.0 | 2026-10-29 | requirements-engineer | Implementation note: AC2 (change `us-148-person-lifecycle`) |
 | 0.4.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added; name of the event corrected |
+| 0.4.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

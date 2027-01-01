@@ -3,10 +3,10 @@ id: REQ-056
 title: Dashboard access and visibility (scope logic)
 type: functional
 priority: should
-status: proposed
-version: 0.4.0
+status: realized
+version: 0.4.1
 created: 2026-06-26
-last_updated: 2026-11-19
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -132,3 +132,4 @@ Dashboards can contain confidential company metrics. Scope control ensures that 
 | 0.2.0 | 2026-10-13 | requirements-engineer | Security review SEC-05 / owner decision Q1: "public instance" without login removed; references REQ-159, REQ-160, REQ-163 |
 | 0.3.0 | 2026-11-18 | Fullstack Engineer | us-055-dashboards, owner decisions 2026-11-18: 404 instead of 403 for another person's personal dashboard; "admins" are holders of `settings:manage` and read only; downgrade 422 instead of 409; paths of the reads |
 | 0.4.0 | 2026-11-19 | Fullstack Engineer | us-061-portal-dashboards, owner decisions 2026-11-19: the portal shows shared and own personal dashboards, administrators see no personal dashboard of others there |
+| 0.4.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

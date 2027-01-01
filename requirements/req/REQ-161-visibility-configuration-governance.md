@@ -3,10 +3,10 @@ id: REQ-161
 title: Governance of visibility configuration and scoping connections
 type: business-rule
 priority: must
-status: proposed
-version: 0.5.0
+status: realized
+version: 0.5.1
 created: 2026-10-13
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -129,3 +129,4 @@ every such change -> audit event; if the change benefits the actor -> flag selfB
 | 0.3.0 | 2026-11-11 | Change us-128-override-role-list | Implementation note (AC3) |
 | 0.4.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `repository` added; AC4 corrected: the whole batch is rejected |
 | 0.5.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `metamodel` added |
+| 0.5.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

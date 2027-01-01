@@ -3,10 +3,10 @@ id: REQ-113
 title: Import Continuum Package via File Upload
 type: functional
 priority: should
-status: proposed
-version: 0.3.0
+status: realized
+version: 0.3.1
 created: 2026-06-28
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -97,3 +97,4 @@ Schema errors must be visible before the import so that the operator can correct
 | 0.2.0 | 2026-10-13 | requirements-engineer | Security review SEC-21: size limit and safe parsing referenced to REQ-184 |
 | 0.3.0 | 2026-12-16 | fullstack-engineer | Realized by change us-112-continuum-content-import: the uploaded `.json`, `.yaml` or `.yml` file is validated against the schema `ContinuumContentPackage` and the rules of the write path; errors name line, field and code (at most 100); the limit is `oea.metamodel.import.max-size`. |
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `continuum` added |
+| 0.3.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

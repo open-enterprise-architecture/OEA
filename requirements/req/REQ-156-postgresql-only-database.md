@@ -3,10 +3,10 @@ id: REQ-156
 title: PostgreSQL as the only supported database
 type: constraint
 priority: must
-status: proposed
-version: 0.2.0
+status: realized
+version: 0.2.1
 created: 2026-10-13
-last_updated: 2026-10-13
+last_updated: 2027-01-01
 author: Lukas Mathis
 references:
   use_cases:
@@ -100,3 +100,4 @@ ADR-036 §3: the repository root `compose.yaml` is the operator file; it default
 |---|---|---|---|
 | 0.1.0 | 2026-10-13 | Lukas Mathis | Initial draft from ADR-030; supersedes REQ-150 |
 | 0.2.0 | 2026-10-13 | requirements-engineer | ADR-036 CH-3: AC1 requires all secrets explicitly for the operator Compose file; ADR-033 §2: migration step with locations `db/migration` and `db/migration-audit` (AC1, Context) |
+| 0.2.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

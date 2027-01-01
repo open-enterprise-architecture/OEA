@@ -3,10 +3,10 @@ id: REQ-120
 title: Technology Diversity Analysis with Executive Summary Export
 type: functional
 priority: should
-status: proposed
-version: 0.2.0
+status: realized
+version: 0.2.1
 created: 2026-06-28
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -103,3 +103,4 @@ Technology diversity is a frequent cost driver. Visibility of categories with ma
 | 0.1.0 | 2026-06-28 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-12-16 | fullstack-engineer | Realized by `us-120-technology-diversity`: subtree rule, leaf-only badge and hotspots, "Missing standards" filter, server-side PDF with the bundled Ubuntu font, CSV per section |
 | 0.2.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `continuum` added |
+| 0.2.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

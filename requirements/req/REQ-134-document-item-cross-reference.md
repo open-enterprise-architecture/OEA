@@ -3,10 +3,10 @@ id: REQ-134
 title: DocumentItem Cross-Reference via {{ in the WYSIWYG Editor
 type: functional
 priority: must
-status: accepted
-version: 0.2.0
+status: realized
+version: 0.2.1
 created: 2026-06-28
-last_updated: 2026-12-07
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -88,3 +88,4 @@ Without cross-references, authors have to type chapter names manually — renami
 |---|---|---|---|
 | 0.1.0 | 2026-06-28 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-12-07 | change us-131-chapter-cross-references | Realigned to the implementation: format `{{name#chapter:uuid}}`, `[deleted chapter]` without ID, reference ID, inline code, no search operation |
+| 0.2.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

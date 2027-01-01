@@ -3,10 +3,10 @@ id: REQ-046
 title: Execute a catalog query (live data)
 type: functional
 priority: must
-status: proposed
-version: 0.8.0
+status: realized
+version: 0.8.1
 created: 2026-06-26
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -219,3 +219,4 @@ In `rows` mode for the same catalog:
 | 0.6.0 | 2026-11-05 | Change us-051-catalog-filters | AC3 with the parameter `filter`; implementation note on filters |
 | 0.7.0 | 2026-11-07 | Change s9-catalog-query-performance | Implementation notes on the cursor, the time limit and the latency measurement |
 | 0.8.0 | 2026-12-31 | Comparison with the specifications | Parameters as implemented (`filter`, `filterMode`, `view`, `cursor`, `includeDeleted` instead of `savedFilterIds`); AC7 to AC13 from the specification `catalog/catalog-query` |
+| 0.8.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

@@ -3,10 +3,10 @@ id: REQ-018
 title: Warning on empty or non-existent remote admin claim
 type: functional
 priority: should
-status: proposed
-version: 0.3.0
+status: realized
+version: 0.3.1
 created: 2026-06-24
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -85,7 +85,7 @@ Takes effect during configuration of the remote mapping (UC-02, A1, step 2), not
 - [x] Test setup: configure a mapping against a test IdP with an empty/non-existent group
 - [x] Measurement tool: test suite of the auth module
 - [x] Pass criterion: AC1, AC2 green
-- [ ] Integrated in CI: yes, once the implementation exists
+- [x] Integrated in CI: yes
 
 ## Dependencies
 
@@ -124,3 +124,4 @@ Derived from UC-02, Exception Flow E2.
 | 0.1.0 | 2026-06-24 | requirements-engineer | Initial draft from UC-02 |
 | 0.2.0 | 2026-10-28 | requirements-engineer | Realigned: warning based on logins seen at the instance instead of a provider API check (change `us-019-admin-safeguards`) |
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added; statement and AC1 follow the owner decision of 2026-10-28 |
+| 0.3.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

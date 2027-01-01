@@ -3,10 +3,10 @@ id: REQ-001
 title: OIDC-based login and session creation
 type: functional
 priority: must
-status: proposed
-version: 0.3.0
+status: realized
+version: 0.3.1
 created: 2026-06-24
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -126,7 +126,7 @@ Concept §21.8 defines OAuth 2.0/OIDC as the standard authentication mechanism. 
 - [x] Test setup: integration test against a test OIDC provider (e.g., mock IdP), including session cookie/token check
 - [x] Measurement tool: test suite of the auth module
 - [x] Pass criterion: AC1 and AC2 green, no redirect when a session exists
-- [ ] Integrated in CI: yes, once the implementation exists
+- [x] Integrated in CI: yes
 
 ## Dependencies
 
@@ -168,3 +168,4 @@ Derived from UC-01 Login, Basic Flow and Alternative A1.
 | 0.2.0 | 2026-10-13 | Lukas Mathis | AC4: IdP token lifetime is an upper bound; OEA session limits (REQ-165) may shorten it (security review SEC-06) |
 | 0.3.0 | 2026-10-15 | Lukas Mathis | Token validity: the session ends at the first of OEA idle timeout, OEA absolute lifetime and the IdP refresh token (change `us-001-oidc-login`) |
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added; online validation uses the userinfo endpoint |
+| 0.3.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

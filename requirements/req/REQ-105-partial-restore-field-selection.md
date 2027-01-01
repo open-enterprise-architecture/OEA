@@ -3,10 +3,10 @@ id: REQ-105
 title: Partial Restore Selective Field Selection
 type: functional
 priority: should
-status: proposed
-version: 0.2.0
+status: realized
+version: 0.2.1
 created: 2026-06-28
-last_updated: 2026-10-13
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -79,3 +79,4 @@ Security review SEC-04 (2026-10-13): partial restore is a write path; without a 
 |---|---|---|---|
 | 0.1.0 | 2026-06-28 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-10-13 | requirements-engineer | Security review SEC-04: partial restore respects property write and read permissions (AC4, AC5) |
+| 0.2.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

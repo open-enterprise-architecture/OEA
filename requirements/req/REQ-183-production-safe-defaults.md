@@ -3,10 +3,10 @@ id: REQ-183
 title: Production-safe defaults without development authentication bypass
 type: constraint
 priority: must
-status: proposed
-version: 0.3.0
+status: realized
+version: 0.3.1
 created: 2026-10-13
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -128,3 +128,4 @@ Startup guards (ADR-036 §6): outside the Spring profile `dev`, startup fails if
 | 0.1.0 | 2026-10-13 | requirements-engineer | Initial draft from security review SEC-20 (PR-27) with owner decision of 2026-10-13 (no stub, real IdP in dev/test) |
 | 0.2.0 | 2026-10-13 | requirements-engineer | ADR-036 CH-5: ADR-036 referenced, ADR-027 §4 conflict marked resolved; reverse guard for the `dev` profile (statement, AC5); known development secret hashes (AC2, AC6) |
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `platform` added |
+| 0.3.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

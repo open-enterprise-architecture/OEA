@@ -3,10 +3,10 @@ id: REQ-176
 title: Machine credential lifecycle and scoping (OAuth2 client credentials only)
 type: functional
 priority: must
-status: proposed
-version: 0.3.0
+status: realized
+version: 0.3.1
 created: 2026-10-13
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -159,3 +159,4 @@ Source: security review SEC-15 (proposal PR-20); owner decision Q5: machine acce
 | 0.2.1 | 2026-11-14 | solution-architect | Implementation notes: secret expiry, 14-day marker and role restriction implemented by change us-142-service-accounts |
 | 0.2.2 | 2026-11-15 | solution-architect | Implementation notes: token endpoint and bearer tokens implemented by change s12-client-credentials-token |
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added |
+| 0.3.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

@@ -3,10 +3,10 @@ id: REQ-045
 title: Add a join definition to a catalog
 type: functional
 priority: must
-status: proposed
-version: 0.3.0
+status: realized
+version: 0.3.1
 created: 2026-06-26
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -135,3 +135,4 @@ The join logic in OEA is not based on SQL JOINs across database tables but on th
 | 0.1.0 | 2026-06-26 | Requirements Engineer | Initial draft |
 | 0.2.0 | 2026-11-05 | Change us-048-catalog-joins | Metatype IDs instead of names, target columns as in REQ-044, `aggregateLabel` dropped, 422 naming the field, DELETE answers the catalog; implementation note |
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | AC6 and AC7 from the specification `catalog/catalog-joins` |
+| 0.3.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

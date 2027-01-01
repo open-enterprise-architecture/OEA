@@ -3,10 +3,10 @@ id: REQ-178
 title: Controls for server-side outbound requests
 type: constraint
 priority: must
-status: proposed
-version: 0.3.0
+status: realized
+version: 0.3.1
 created: 2026-10-13
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -114,3 +114,4 @@ Source: security review SEC-16, SEC-18 (proposal PR-22). Owner decision Q9: exte
 | 0.1.0 | 2026-10-13 | requirements-engineer | Initial draft from security review SEC-16/SEC-18 (PR-22) |
 | 0.2.0 | 2026-12-05 | change us-078-plantuml-drawio | The controls are implemented for the PlantUML server (`OutboundHttp`); webhooks and LanguageTool follow with their changes |
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `platform` added |
+| 0.3.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

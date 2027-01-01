@@ -13,7 +13,7 @@ frontmatter and reference sections of the artifacts.
 
 ### [UC-01](use-cases/UC-01-login.md): Login
 
-**Primary Actor**: SH-03 | **Priority**: must | **Status**: draft
+**Primary Actor**: SH-03 | **Priority**: must | **Status**: implemented
 
 | REQ | Title | Type | Priority | USs |
 |---|---|---|---|---|
@@ -56,7 +56,7 @@ frontmatter and reference sections of the artifacts.
 
 ### [UC-02](use-cases/UC-02-system-admin-bootstrapping.md): System Admin Bootstrapping
 
-**Primary Actor**: SH-06 | **Priority**: must | **Status**: draft
+**Primary Actor**: SH-06 | **Priority**: must | **Status**: implemented
 
 | REQ | Title | Type | Priority | USs |
 |---|---|---|---|---|
@@ -94,7 +94,7 @@ frontmatter and reference sections of the artifacts.
 
 ### [UC-03](use-cases/UC-03-set-up-authentication-method.md): Set Up Authentication Method (Required Action at First Login)
 
-**Primary Actor**: SH-03 | **Priority**: must | **Status**: draft
+**Primary Actor**: SH-03 | **Priority**: must | **Status**: implemented
 
 | REQ | Title | Type | Priority | USs |
 |---|---|---|---|---|
@@ -247,7 +247,7 @@ frontmatter and reference sections of the artifacts.
 
 ### [UC-09](use-cases/UC-09-document-solution-architecture-arc42.md): Document an Entity in a Structured Way
 
-**Primary Actor**: SH-04 | **Priority**: should | **Status**: draft
+**Primary Actor**: SH-04 | **Priority**: should | **Status**: implemented
 
 | REQ | Title | Type | Priority | USs |
 |---|---|---|---|---|
@@ -299,7 +299,7 @@ frontmatter and reference sections of the artifacts.
 
 ### [UC-12](use-cases/UC-12-manage-viewpoints.md): Create and Manage Viewpoints
 
-**Primary Actor**: SH-03 | **Priority**: must | **Status**: draft
+**Primary Actor**: SH-03 | **Priority**: must | **Status**: implemented
 
 | REQ | Title | Type | Priority | USs |
 |---|---|---|---|---|
@@ -331,7 +331,7 @@ frontmatter and reference sections of the artifacts.
 
 ### [UC-14](use-cases/UC-14-view-change-history.md): View the Change History of an Entity
 
-**Primary Actor**: SH-03 | **Priority**: must | **Status**: draft
+**Primary Actor**: SH-03 | **Priority**: must | **Status**: implemented
 
 | REQ | Title | Type | Priority | USs |
 |---|---|---|---|---|
@@ -352,7 +352,7 @@ frontmatter and reference sections of the artifacts.
 
 ### [UC-15](use-cases/UC-15-restore-entity-state.md): Restore Entity State
 
-**Primary Actor**: SH-03 | **Priority**: should | **Status**: draft
+**Primary Actor**: SH-03 | **Priority**: should | **Status**: implemented
 
 | REQ | Title | Type | Priority | USs |
 |---|---|---|---|---|
@@ -367,7 +367,7 @@ frontmatter and reference sections of the artifacts.
 
 ### [UC-16](use-cases/UC-16-partial-entity-restore.md): Partially Restore an Entity
 
-**Primary Actor**: SH-03 | **Priority**: should | **Status**: draft
+**Primary Actor**: SH-03 | **Priority**: should | **Status**: implemented
 
 | REQ | Title | Type | Priority | USs |
 |---|---|---|---|---|
@@ -403,7 +403,7 @@ frontmatter and reference sections of the artifacts.
 
 ### [UC-19](use-cases/UC-19-configure-trm.md): Configure Technical Reference Model
 
-**Primary Actor**: SH-03 | **Priority**: must | **Status**: draft
+**Primary Actor**: SH-03 | **Priority**: must | **Status**: implemented
 
 | REQ | Title | Type | Priority | USs |
 |---|---|---|---|---|
@@ -425,7 +425,7 @@ frontmatter and reference sections of the artifacts.
 
 ### [UC-21](use-cases/UC-21-configure-property-visibility.md): Configure Property Visibility
 
-**Primary Actor**: SH-03 | **Priority**: must | **Status**: draft
+**Primary Actor**: SH-03 | **Priority**: must | **Status**: implemented
 
 | REQ | Title | Type | Priority | USs |
 |---|---|---|---|---|
@@ -476,7 +476,7 @@ frontmatter and reference sections of the artifacts.
 
 ### [UC-24](use-cases/UC-24-collaborate-in-real-time.md): Collaborate on the architecture in real time
 
-**Primary Actor**: SH-03 | **Priority**: should | **Status**: draft
+**Primary Actor**: SH-03 | **Priority**: should | **Status**: implemented
 
 | REQ | Title | Type | Priority | USs |
 |---|---|---|---|---|
@@ -492,7 +492,7 @@ frontmatter and reference sections of the artifacts.
 
 ### [UC-25](use-cases/UC-25-work-in-main-window.md): Inspect, compare and correct the architecture in one main window
 
-**Primary Actor**: SH-03 | **Priority**: should | **Status**: draft
+**Primary Actor**: SH-03 | **Priority**: should | **Status**: implemented
 
 | REQ | Title | Type | Priority | USs |
 |---|---|---|---|---|
@@ -515,7 +515,7 @@ frontmatter and reference sections of the artifacts.
 
 ### [UC-26](use-cases/UC-26-correct-incomplete-data.md): Find and correct incomplete or wrong data
 
-**Primary Actor**: SH-03 | **Priority**: should | **Status**: draft
+**Primary Actor**: SH-03 | **Priority**: should | **Status**: implemented
 
 | REQ | Title | Type | Priority | USs |
 |---|---|---|---|---|

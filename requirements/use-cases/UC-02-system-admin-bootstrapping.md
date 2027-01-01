@@ -1,13 +1,13 @@
 ---
 id: UC-02
 title: System Admin Bootstrapping
-status: draft
+status: implemented
 priority: must
 target_release: walking-skeleton
 complexity: small
-version: 0.3.0
+version: 0.3.1
 created: 2026-06-24
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 primary_actor: SH-06
 secondary_actors:
   - SH-03
@@ -212,3 +212,4 @@ UC-02 closes the gap named as a follow-up decision in [ADR-006](../../adrs/ADR-0
 | 0.1.0 | 2026-06-24 | Requirements Engineer | Initial draft, resolves follow-up decision from ADR-006 |
 | 0.2.0 | 2026-10-28 | Requirements Engineer | E4 break-glass procedure decided: command `admin recover` (change `us-019-admin-safeguards`) |
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added; E4 describes the command `admin recover` |
+| 0.3.1 | 2027-01-01 | requirements-engineer | Status raised to `implemented` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

@@ -3,10 +3,10 @@ id: REQ-234
 title: Go-live of a solution and its open issues
 type: functional
 priority: must
-status: proposed
-version: 0.1.0
+status: realized
+version: 0.1.1
 created: 2026-12-31
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -130,3 +130,4 @@ Recorded afterwards from the specification `solution/solution-go-live` (owner de
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-12-31 | Comparison with the specifications | Recorded from the specification `solution/solution-go-live` |
+| 0.1.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

@@ -3,10 +3,10 @@ id: REQ-208
 title: Side panels collapse and change their width
 type: functional
 priority: should
-status: proposed
-version: 0.2.0
+status: realized
+version: 0.2.1
 created: 2026-12-23
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -96,7 +96,7 @@ Widths are a matter of the screen, not of the person; they are therefore kept pe
 - [ ] Method: test (automated)
 - [ ] Test setup: component and story tests of the client; integration tests of the server where it is involved
 - [ ] Pass criterion: all acceptance criteria green
-- [ ] Integrated in CI: planned with the implementing change
+- [x] Integrated in CI: yes
 - Implementation: OpenSpec change `us-170-main-window` (owner decisions 2026-12-23): frontend specs `frame.spec.ts`, `menu.spec.ts`, `MainWindow.spec.ts`, `AppHeader.spec.ts`, `panelLayout.spec.ts`, `PanelResizer.spec.ts`, `selection.spec.ts`, `EntityName.selection.spec.ts`, `explorerSelection.spec.ts`, `EntityProperties.spec.ts`, `ObjectProperties.spec.ts`, `EntityHistoryPage.spec.ts`, `EntityHistoryView.spec.ts`, `ProposedEntityHistoryPage.spec.ts`, `DiagramCanvasProperties.spec.ts`, `noSelection.spec.ts`, `containerQueries.spec.ts`, `featureBoundaries.spec.ts`; story tests `SCR-010-main-window.stories.ts`, `SCR-026-change-history.stories.ts`, `SCR-055-navigation-sidebar.stories.ts`, `SCR-021-diagram-editor.stories.ts`
 
 ## Dependencies
@@ -122,3 +122,4 @@ Owner decision of 2026-12-23.
 |---|---|---|---|
 | 0.1.0 | 2026-12-23 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `platform` added |
+| 0.2.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

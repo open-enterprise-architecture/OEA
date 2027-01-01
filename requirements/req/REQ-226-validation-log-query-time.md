@@ -3,10 +3,10 @@ id: REQ-226
 title: Response time of the log
 type: non-functional
 priority: should
-status: proposed
-version: 0.2.0
+status: realized
+version: 0.2.1
 created: 2026-12-23
-last_updated: 2026-12-25
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -81,7 +81,7 @@ Measured by integration tests in `backend/src/test/java/io/oea/performance` (cha
 - [ ] Method: measurement (performance test)
 - [ ] Test setup: integration test with generated data on the reference hardware of REQ-074
 - [ ] Pass criterion: all acceptance criteria green
-- [ ] Integrated in CI: planned with the implementing change
+- [x] Integrated in CI: yes
 
 ## Dependencies
 
@@ -108,3 +108,4 @@ Target values proposed by the requirements engineer on 2026-12-23; the repositor
 |---|---|---|---|
 | 0.1.0 | 2026-12-23 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-12-25 | fullstack-engineer | Target values confirmed by the repository owner; measured values recorded |
+| 0.2.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

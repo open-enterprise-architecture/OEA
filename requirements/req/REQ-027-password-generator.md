@@ -3,10 +3,10 @@ id: REQ-027
 title: Password generator for secure local passwords
 type: functional
 priority: must
-status: proposed
-version: 0.3.0
+status: realized
+version: 0.3.1
 created: 2026-06-25
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -116,7 +116,7 @@ The generator produces passwords in plain text that are hashed immediately after
 - [x] Test setup: call the generator with various policy combinations; statistically check outputs for character types; CSPRNG mock for the error case
 - [x] Measurement tool: test suite of the auth module
 - [x] Pass criterion: AC1–AC5 green
-- [ ] Integrated in CI: yes, once the implementation exists
+- [x] Integrated in CI: yes
 
 ## Dependencies
 
@@ -159,3 +159,4 @@ Derived from operator requirement (SH-06): password generator with the full spec
 | 0.1.0 | 2026-06-25 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-10-30 | requirements-engineer | Implementation note (change `us-027-password-administration`) |
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added |
+| 0.3.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

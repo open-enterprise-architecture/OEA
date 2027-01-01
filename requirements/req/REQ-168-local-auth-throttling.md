@@ -3,10 +3,10 @@ id: REQ-168
 title: Brute-force protection for local authentication
 type: non-functional
 priority: must
-status: proposed
-version: 0.4.0
+status: realized
+version: 0.4.1
 created: 2026-10-13
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -128,3 +128,4 @@ Source: security review SEC-09 (proposal PR-12); owner decisions Q2 (priority mu
 | 0.2.0 | 2026-10-28 | Change s3-throttling-and-denials | Setup-token endpoint throttled per source address (security re-review WS-04, #61) |
 | 0.3.0 | 2026-11-13 | Change s11-review-hardening | Source address behind a trusted reverse proxy is the forwarded client address (AA-01) |
 | 0.4.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added |
+| 0.4.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

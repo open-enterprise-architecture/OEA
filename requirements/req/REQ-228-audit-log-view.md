@@ -3,10 +3,10 @@ id: REQ-228
 title: Audit log view
 type: functional
 priority: should
-status: accepted
-version: 0.2.0
+status: realized
+version: 0.2.1
 created: 2026-12-26
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -115,7 +115,7 @@ The operations `listAuditEvents`, `getAuditEventChanges` and `searchAuditActors`
 - [ ] Method: test (automated)
 - [ ] Test setup: integration tests of the server, component and story tests of the client
 - [ ] Pass criterion: all acceptance criteria green
-- [ ] Integrated in CI: planned with the implementing change
+- [x] Integrated in CI: yes
 
 ## Dependencies
 
@@ -140,3 +140,4 @@ Planned for S27 (owner decision 2026-12-26).
 |---|---|---|---|
 | 0.1.0 | 2026-12-26 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-12-31 | Comparison with the specifications | Details of the specification `audit/audit-log-view` added: limits, AC5 to AC10 (owner decisions of 2026-12-31) |
+| 0.2.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

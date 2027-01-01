@@ -1,13 +1,13 @@
 ---
 id: UC-19
 title: Configure Technical Reference Model
-status: draft
+status: implemented
 priority: must
 target_release: v1.0
 complexity: medium
-version: 0.2.0
+version: 0.2.1
 created: 2026-06-28
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 primary_actor: SH-03
 secondary_actors: []
 references:
@@ -196,3 +196,9 @@ Kurt must build the TRM initially (possibly based on an imported TOGAF TRM packa
 - **Creating building blocks (ABBs, SBBs)**: UC-17
 - **Package import**: UC-18
 - **Technology conformance analysis**: UC-20
+
+## Change History
+
+| Version | Date | Author | Change |
+|---|---|---|---|
+| 0.2.1 | 2027-01-01 | requirements-engineer | Status raised to `implemented` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

@@ -3,10 +3,10 @@ id: REQ-203
 title: Authorization and audit of collaboration sessions
 type: non-functional
 priority: should
-status: proposed
-version: 0.6.0
+status: realized
+version: 0.6.1
 created: 2026-10-28
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -129,7 +129,7 @@ Applies to the collaboration session (WebSocket) and to the live updates through
 - [x] Test setup: sessions of persons with different roles and property visibility; manipulated clients sending forbidden operations
 - [x] Measuring tool: backend integration tests, Playwright
 - [x] Pass criterion: all acceptance criteria green; security review without high findings
-- [ ] Integrated in CI: planned with the implementing change
+- [x] Integrated in CI: yes
 
 ## Dependencies
 
@@ -167,3 +167,4 @@ Owner request and decisions of 2026-10-28 (UC-24): priority *should* after the M
 | 0.4.0 | 2026-12-26 | fullstack-engineer | US-179: kept text of documents |
 | 0.5.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `platform` added |
 | 0.6.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `diagram` added |
+| 0.6.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

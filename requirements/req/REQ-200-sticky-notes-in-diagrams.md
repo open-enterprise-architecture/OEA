@@ -3,10 +3,10 @@ id: REQ-200
 title: Sticky notes in diagrams
 type: functional
 priority: should
-status: proposed
-version: 0.4.0
+status: realized
+version: 0.4.1
 created: 2026-10-28
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -106,7 +106,7 @@ A note is a [DiagramNote](../../business-objects/diagram-note.md) with text (Mar
 - [x] Test setup: two or more browser sessions of different persons against the same instance (Playwright with several browser contexts)
 - [x] Measuring tool: Playwright, backend integration tests
 - [x] Pass criterion: all acceptance criteria green
-- [ ] Integrated in CI: planned with the implementing change
+- [x] Integrated in CI: yes
 
 ## Dependencies
 
@@ -139,3 +139,4 @@ Owner request and decisions of 2026-10-28 (UC-24): priority *should* after the M
 | 0.1.0 | 2026-10-28 | requirements-engineer | Initial draft (UC-24) |
 | 0.3.0 | 2026-12-18 | fullstack-engineer | US-165: context of the export switch and the limits |
 | 0.4.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `diagram` added |
+| 0.4.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

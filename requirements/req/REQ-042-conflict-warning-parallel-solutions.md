@@ -3,10 +3,10 @@ id: REQ-042
 title: Conflict warning for parallel EntityDeltas
 type: functional
 priority: should
-status: proposed
-version: 0.3.0
+status: realized
+version: 0.3.1
 created: 2026-06-26
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -127,7 +127,7 @@ An "active" conflict exists when another solution – regardless of its concrete
 - [x] Test setup: conflict with draft/proposed/approved/in-progress solution; no conflict with implemented/archived; multiple conflicts; warning persisted; warning disappears after go-live
 - [x] Measurement tool: backend test suite + E2E test
 - [x] Pass criterion: AC1–AC6 green
-- [ ] Integrated in CI: yes, once the implementation exists
+- [x] Integrated in CI: yes
 
 ## Dependencies
 
@@ -160,3 +160,4 @@ An "active" conflict exists when another solution – regardless of its concrete
 | 0.1.0 | 2026-06-26 | requirements-engineer | Initial draft from UC-05 |
 | 0.2.0 | 2026-11-13 | Change us-044-conflict-warning | Implemented: conflicts of deltas `modified` and `retiring` with other active solutions, computed on each read, on the delta, the diff and the baseline (per metatype setting, default off); Error Cases, AC5, AC6 and the Implementation Notes realigned (owner decisions 2026-11-13) |
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `solution` added |
+| 0.3.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

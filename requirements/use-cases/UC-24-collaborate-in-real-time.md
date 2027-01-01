@@ -1,13 +1,13 @@
 ---
 id: UC-24
 title: Collaborate on the architecture in real time
-status: draft
+status: implemented
 priority: should
 target_release: v1.x
 complexity: xl
-version: 0.4.0
+version: 0.4.1
 created: 2026-10-28
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 primary_actor: SH-03
 secondary_actors:
   - SH-04
@@ -204,3 +204,4 @@ Owner decisions of 2026-10-28: priority *should* after the MVP; presence and liv
 | 0.2.0 | 2026-10-28 | requirements-engineer | Owner decisions: ADR-047 accepted, commenting with read access, version granularity and checkpoints (REQ-204) |
 | 0.3.0 | 2026-12-26 | fullstack-engineer | E1: text of documents kept on the device (US-179) |
 | 0.4.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `diagram` added; A4 and A5 added |
+| 0.4.1 | 2027-01-01 | requirements-engineer | Status raised to `implemented` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

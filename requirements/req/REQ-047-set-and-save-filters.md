@@ -3,10 +3,10 @@ id: REQ-047
 title: Set filters and save them as a SavedFilter
 type: functional
 priority: must
-status: proposed
-version: 0.4.0
+status: realized
+version: 0.4.1
 created: 2026-06-26
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -154,3 +154,4 @@ Filters are passed as query parameters to `GET /api/v1/catalogs/{id}/query` (cf.
 | 0.3.0 | 2026-11-06 | Change us-053-saved-views | AC7 dropped: views keep their own filter expressions |
 | 0.2.0 | 2026-11-05 | Change us-051-catalog-filters | Column keys instead of dot notation; join filters restrict entries and results; `scope` and AC6 replaced by the permission rule of the columns; runtime parameters `filter` and `filterMode` instead of `savedFilterIds[]`; AC7 follows with saved views |
 | 0.4.0 | 2026-12-31 | Comparison with the specifications | AC8 to AC11 from the specification `catalog/catalog-filters` |
+| 0.4.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

@@ -3,10 +3,10 @@ id: REQ-217
 title: Change a proposed entity of a solution
 type: functional
 priority: should
-status: proposed
-version: 0.3.0
+status: realized
+version: 0.3.1
 created: 2026-12-23
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -91,7 +91,7 @@ The checks of the capture apply (REQ-040). Its history keeps exactly one entry, 
 - [ ] Method: test (automated)
 - [ ] Test setup: component and story tests of the client; integration tests of the server where it is involved
 - [ ] Pass criterion: all acceptance criteria green
-- [ ] Integrated in CI: planned with the implementing change
+- [x] Integrated in CI: yes
 
 ## Dependencies
 
@@ -116,3 +116,4 @@ Gap found on 2026-12-23 while specifying US-170: the contract accepts changes on
 |---|---|---|---|
 | 0.1.0 | 2026-12-23 | requirements-engineer | Initial draft |
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `solution` added |
+| 0.3.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

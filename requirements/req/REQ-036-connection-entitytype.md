@@ -3,10 +3,10 @@ id: REQ-036
 title: Connection EntityType in the metamodel
 type: functional
 priority: must
-status: proposed
-version: 0.4.0
+status: realized
+version: 0.4.1
 created: 2026-06-25
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -146,7 +146,7 @@ Connection types are full EntityTypes with all features: properties, own ID, lif
 - [x] Method: test (automated)
 - [x] Test setup: create connection type; instance without source/target (AC1); T-relationship (AC2); allowedTypes violation (AC3); properties + source/target (AC4); normal type unchanged (AC5); YAML import (AC6)
 - [x] Pass criterion: AC1–AC6 green
-- [ ] Integrated in CI: yes, once the implementation exists
+- [x] Integrated in CI: yes
 
 ## Dependencies
 
@@ -191,3 +191,4 @@ Derived from requirement: "Connections between 2 components can be captured as o
 | 0.2.0 | 2026-11-04 | requirements-engineer | Implementation note (change `us-036-connection-metatypes`) |
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `repository` added |
 | 0.4.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `metamodel` added |
+| 0.4.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

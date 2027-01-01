@@ -3,10 +3,10 @@ id: REQ-068
 title: Arc42 WYSIWYG editor with Mermaid and PlantUML rendering
 type: functional
 priority: should
-status: accepted
-version: 0.5.0
+status: realized
+version: 0.5.1
 created: 2026-06-26
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -169,3 +169,4 @@ Security review SEC-18 (2026-10-13) and owner decision Q9: Markdown links, Merma
 | 0.3.0 | 2026-12-05 | change us-071-entity-documentation | Realization split: Mermaid and OEA diagrams with change us-071-entity-documentation, PlantUML and Draw.io with change us-078-plantuml-drawio; the content is the Markdown of a chapter |
 | 0.4.0 | 2026-12-05 | change us-078-plantuml-drawio | PlantUML through a configured server, no WASM; the server URL and its allowed hosts are system settings; owner decision 2026-12-05: container and admin UI |
 | 0.5.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `repository` added |
+| 0.5.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

@@ -3,10 +3,10 @@ id: REQ-041
 title: Diff view of current state vs. target state of a solution
 type: functional
 priority: should
-status: proposed
-version: 0.3.0
+status: realized
+version: 0.3.1
 created: 2026-06-26
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -135,7 +135,7 @@ The diff view shows **only affected entities** (no complete landscape dump).
 - [x] Test setup: diff view with new/modified/retiring; empty delta list; live update after adding a delta
 - [x] Measurement tool: E2E test suite; snapshot tests for visual highlighting
 - [x] Pass criterion: AC1–AC5 green
-- [ ] Integrated in CI: yes, once the implementation exists
+- [x] Integrated in CI: yes
 
 ## Dependencies
 
@@ -170,3 +170,4 @@ The diff view shows **only affected entities** (no complete landscape dump).
 | 0.1.0 | 2026-06-26 | requirements-engineer | Initial draft from UC-05 |
 | 0.2.0 | 2026-11-13 | Change us-043-diff-view | Implemented: current catalog against the catalog with the after values applied, drift since capture marked, a screen of its own (SCR-062), paged with "Load more"; AC2 realigned to a property "Release", AC3 to loading on open and "Refresh" (owner decisions 2026-11-13) |
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `solution` added |
+| 0.3.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

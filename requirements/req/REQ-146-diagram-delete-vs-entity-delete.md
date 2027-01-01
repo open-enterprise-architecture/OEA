@@ -3,10 +3,10 @@ id: REQ-146
 title: Remove from Diagram (DEL) vs. Delete from Repository (Ctrl+DEL) via Context Menu
 type: functional
 priority: must
-status: proposed
-version: 0.3.0
+status: realized
+version: 0.3.1
 created: 2026-06-29
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -154,3 +154,4 @@ Delete from repository Ctrl+DEL
 | 0.1.0 | 2026-06-29 | Requirements Engineer | Initial draft |
 | 0.2.0 | 2026-11-20 | Fullstack Engineer | Realigned with the owner decisions of 2026-11-19 and 2026-11-20 (change s17-entity-delete): "Delete from repository" with cascade, repository instead of solution, shapes hidden and shown again after a restore |
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `diagram` added; undo realigned with co-editing |
+| 0.3.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

@@ -3,10 +3,10 @@ id: REQ-040
 title: Capture the EntityDeltas of a solution
 type: functional
 priority: must
-status: proposed
-version: 0.7.0
+status: realized
+version: 0.7.1
 created: 2026-06-26
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -181,7 +181,7 @@ An `EntityDelta` is a value object (not a business object of its own) and part o
 - [x] Test setup: create delta new/modified/retiring; BR-03 (implemented read-only); duplicate check; invalid entityId
 - [x] Measurement tool: backend test suite
 - [x] Pass criterion: AC1–AC6 green
-- [ ] Integrated in CI: yes, once the implementation exists
+- [x] Integrated in CI: yes
 
 ## Dependencies
 
@@ -216,3 +216,4 @@ An `EntityDelta` is a value object (not a business object of its own) and part o
 | 0.5.0 | 2026-11-13 | Change us-043-diff-view | No limit of deltas per solution; the delta list is paged by cursor with the counts per type (owner decision 2026-11-13) |
 | 0.6.0 | 2026-12-25 | Change us-169-offline-solution-saving | Saving without a connection: a change of a solution is kept on the device when no answer arrives and merged on reconnect, per attribute (owner decisions 2026-12-23 and 2026-12-25, US-169) |
 | 0.7.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `solution` added |
+| 0.7.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

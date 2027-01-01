@@ -3,10 +3,10 @@ id: REQ-125
 title: Configuration Form for Property Visibility in the Metamodel Editor
 type: functional
 priority: must
-status: proposed
-version: 0.3.0
+status: realized
+version: 0.3.1
 created: 2026-06-28
-last_updated: 2026-11-07
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -84,3 +84,4 @@ Security review SEC-03 / owner decision Q4 (2026-10-13): metamodel administratio
 | 0.1.0 | 2026-06-28 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-10-13 | requirements-engineer | Security review SEC-03 / owner decision Q4: separate read/write role selections; visibility section editable only with `visibility:configure` (AC5) |
 | 0.3.0 | 2026-11-07 | Change us-124-property-visibility | Implementation note: the form on SCR-032 |
+| 0.3.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |
