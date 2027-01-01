@@ -3,6 +3,7 @@ package io.oea.app.live;
 import io.oea.app.live.Collected.CatalogChange;
 import io.oea.app.live.Collected.DashboardChange;
 import io.oea.core.live.LiveStore;
+import io.oea.core.portal.PortalReleaseStore;
 import io.oea.core.solution.DeltaStore;
 import io.oea.core.live.LiveStore.CatalogOwner;
 import io.oea.core.live.LiveStore.EntityHint;
@@ -50,6 +51,8 @@ public class ChangeHub {
 
 	private final DeltaStore deltas;
 
+	private final PortalReleaseStore releases;
+
 	private final Clock clock;
 
 	private final Executor executor;
@@ -59,14 +62,16 @@ public class ChangeHub {
 	private Instant firstAt;
 
 	@Autowired
-	public ChangeHub(EventStreams streams, LiveStore store, DeltaStore deltas, Clock clock) {
-		this(streams, store, deltas, clock, Executors.newVirtualThreadPerTaskExecutor());
+	public ChangeHub(EventStreams streams, LiveStore store, DeltaStore deltas, PortalReleaseStore releases, Clock clock) {
+		this(streams, store, deltas, releases, clock, Executors.newVirtualThreadPerTaskExecutor());
 	}
 
-	ChangeHub(EventStreams streams, LiveStore store, DeltaStore deltas, Clock clock, Executor executor) {
+	ChangeHub(EventStreams streams, LiveStore store, DeltaStore deltas, PortalReleaseStore releases, Clock clock,
+			Executor executor) {
 		this.streams = streams;
 		this.store = store;
 		this.deltas = deltas;
+		this.releases = releases;
 		this.clock = clock;
 		this.executor = executor;
 	}
@@ -158,7 +163,7 @@ public class ChangeHub {
 
 	/** What the batch concerns, with the data read once. */
 	private record Resolved(boolean all, Map<Integer, EntityHint> entities, Map<UUID, CatalogOwnerOf> catalogs, Map<UUID, DashboardChange> dashboards,
-			Set<UUID> solutions, boolean solutionsOverflow) {
+			Set<UUID> solutions, boolean solutionsOverflow, boolean released) {
 	}
 
 	private record CatalogOwnerOf(boolean shared, Long ownerId) {
@@ -210,7 +215,7 @@ public class ChangeHub {
 			solutionsOverflow = true;
 		}
 		return new Resolved(overflow, hints, catalogs, new LinkedHashMap<>(batch.dashboards()),
-				solutionsOverflow ? Set.of() : solutions, solutionsOverflow);
+				solutionsOverflow ? Set.of() : solutions, solutionsOverflow, this.releases.get().repository());
 	}
 
 	private static CatalogOwnerOf catalogOf(CatalogChange change, CatalogOwner stored) {
@@ -221,13 +226,14 @@ public class ChangeHub {
 		return new CatalogOwnerOf("instance".equals(change.scope()), change.actorPersonId());
 	}
 
-	private static boolean reader(Set<String> permissions) {
-		return permissions.contains(ENTITY_READ) || permissions.contains(PORTAL_READ);
+	/** A reader of the portal alone hears of the repository only while it is released for the portal. */
+	private static boolean reader(Set<String> permissions, boolean released) {
+		return permissions.contains(ENTITY_READ) || released && permissions.contains(PORTAL_READ);
 	}
 
 	private ChangesPayload payload(EventStream stream, Resolved resolved) {
 		Set<String> permissions = stream.permissions();
-		boolean reads = reader(permissions);
+		boolean reads = reader(permissions, resolved.released());
 		Long person = stream.principal().personId();
 		boolean isPerson = stream.principal().type() == io.oea.app.security.OeaPrincipal.Type.PERSON && person != null;
 		boolean readsEntities = permissions.contains(ENTITY_READ);

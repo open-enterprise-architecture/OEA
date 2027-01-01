@@ -328,6 +328,7 @@
       "settings": {
         "diagram-rendering-changed": "Einstellungen zur Diagrammdarstellung geändert",
         "password-policy-changed": "Passwortrichtlinie geändert",
+        "portal-release-changed": "Freigabe für das Webportal geändert",
         "privileged-change-approval-changed": "Genehmigung privilegierter Änderungen geändert",
         "second-factor-policy-changed": "Richtlinie zum zweiten Faktor geändert",
         "spell-checking-changed": "Einstellungen zur Rechtschreibprüfung geändert"
@@ -1644,14 +1645,14 @@
     "intro": "Die geteilten Kataloge und Dashboards des Architektur-Repositorys, schreibgeschützt.",
     "catalogs": "Geteilte Kataloge",
     "empty": "Noch keine geteilten Kataloge",
-    "emptyHint": "Geteilte Kataloge erscheinen hier, sobald jemand einen anlegt.",
+    "emptyHint": "Geteilte Kataloge erscheinen hier, sobald jemand einen anlegt und das Repository für das Portal freigegeben ist.",
     "loadFailed": "Die geteilten Kataloge konnten nicht geladen werden.",
     "noAccess": "Du hast keinen Zugriff auf das Portal. Bitte eine Administratorin oder einen Administrator um eine Rolle.",
     "back": "Zurück zum Portal",
     "notFoundHint": "Den Katalog gibt es nicht oder er ist nicht geteilt.",
     "dashboards": "Dashboards",
     "dashboardsEmpty": "Noch keine Dashboards.",
-    "dashboardsEmptyHint": "Geteilte Dashboards und deine eigenen persönlichen Dashboards erscheinen hier.",
+    "dashboardsEmptyHint": "Geteilte Dashboards und deine eigenen persönlichen Dashboards erscheinen hier, solange das Repository für das Portal freigegeben ist.",
     "dashboardsLoadFailed": "Die Dashboards konnten nicht geladen werden.",
     "dashboardNotFound": "Dashboard nicht gefunden",
     "dashboardNotFoundHint": "Das Dashboard existiert nicht oder du darfst es nicht sehen.",
@@ -3820,6 +3821,19 @@
       "saving": "Speichern …",
       "saved": "Gespeichert.",
       "saveFailed": "Die Einstellung konnte nicht gespeichert werden."
+    },
+    "portalRelease": {
+      "title": "Webportal",
+      "description": "Was das Webportal vom Repository zeigt. Eine Änderung wirkt sofort, auch auf offenen Seiten. Wer in der Anwendung arbeitet, sieht dort unabhängig von dieser Einstellung alles, wozu die Berechtigung reicht.",
+      "loadFailed": "Die Einstellung konnte nicht geladen werden.",
+      "repository": "Repository für das Webportal freigeben",
+      "repositoryHint": "Das Portal zeigt die geteilten Kataloge, die Dashboards, deren Entitäten und die Diagramme. Ohne Freigabe ist es leer.",
+      "notes": "Notizen der Diagramme freigeben",
+      "notesHint": "Notizen enthalten oft Bemerkungen des Teams. Kommentare erscheinen nie im Portal.",
+      "save": "Speichern",
+      "saving": "Speichern …",
+      "saved": "Gespeichert.",
+      "saveFailed": "Die Einstellung konnte nicht gespeichert werden."
     }
   },
   "documentationConflicts": {
@@ -4704,7 +4718,8 @@
       "documentationConflicts": "Zusammengeführtes Dokument",
       "trm": "TRM-Kategorie",
       "comment": "Kommentar",
-      "keptTexts": "Auflösung eines gesicherten Textes"
+      "keptTexts": "Auflösung eines gesicherten Textes",
+      "portalRelease": "Webportal"
     }
   },
   "editing": {

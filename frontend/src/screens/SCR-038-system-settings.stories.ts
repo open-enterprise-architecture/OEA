@@ -239,3 +239,18 @@ export const FourEyesNeedsTwoAdministrators: Story = {
     await expect(await canvas.findByText('Four-eyes approval needs at least two administrators.')).toBeInTheDocument()
   },
 }
+
+/** The release for the web portal (US-186, us-186-portal-release): the notes need the repository. */
+export const PortalRelease: Story = {
+  ...screen(backend({ settings: CONFIGURED, spell: SPELL })),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const repository = await canvas.findByTestId('portal-release-repository')
+    await expect(repository).toBeChecked()
+    await expect(canvas.getByTestId('portal-release-notes')).not.toBeChecked()
+    await userEvent.click(repository)
+    await expect(canvas.getByTestId('portal-release-notes')).toBeDisabled()
+    await userEvent.click(canvas.getByTestId('portal-release-save'))
+    await expect(await canvas.findByTestId('portal-release-saved')).toBeInTheDocument()
+  },
+}

@@ -13,6 +13,7 @@ import { testDrawioEditor, type DrawioTestResult } from '../../documentation/sta
 import { refreshSession, session } from '../../../shared/state/session'
 import CollaborationVersionsSection from '../components/CollaborationVersionsSection.vue'
 import FourEyesApprovalSection from '../components/FourEyesApprovalSection.vue'
+import PortalReleaseSection from '../components/PortalReleaseSection.vue'
 import SpellCheckingSection from '../components/SpellCheckingSection.vue'
 import { confirmInputsLost, useUnsavedInputs } from '../../../shared/workspace/unsaved'
 import { useIds } from '../../../shared/workspace/ids'
@@ -256,6 +257,7 @@ async function reloadStale() {
     <SpellCheckingSection v-if="status === 'ready' && canManage" :fetch-fn="fetchFn" />
     <FourEyesApprovalSection v-if="status === 'ready' && canManage" :fetch-fn="fetchFn" />
     <CollaborationVersionsSection v-if="status === 'ready' && canManage" :fetch-fn="fetchFn" />
+    <PortalReleaseSection v-if="status === 'ready' && canManage" :fetch-fn="fetchFn" />
 
     <UModal v-model:open="stale" :dismissible="false" :title="t('systemSettings.rendering.stale.title')" :description="t('systemSettings.rendering.stale.body')">
       <template #body>

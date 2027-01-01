@@ -3747,6 +3747,17 @@ components:
         maxMinutes: { type: integer, minimum: 5, maximum: 240, default: 15, description: "Not below `idleMinutes` (400 otherwise)" }
         version: { type: integer, minimum: 1, readOnly: true, description: "Grows with every change (`ETag`, `If-Match`)" }
 
+    PortalReleaseSettings:
+      type: object
+      required: [repositoryReleased, notesReleased]
+      description: |
+        What the web portal shows of the repository (US-186). Without the release every list of the portal is
+        empty and every object answers 404, also for holders of `entity:read`, who read it in the client.
+      properties:
+        repositoryReleased: { type: boolean, description: "The shared catalogs, dashboards, entities and diagrams of the repository" }
+        notesReleased: { type: boolean, description: "The sticky notes of the diagrams; without effect while the repository is not released" }
+        version: { type: integer, minimum: 1, readOnly: true, description: "Grows with every change (`ETag`, `If-Match`)" }
+
     CollaborationValueUpload:
       type: object
       required: [entityId, propertyDefId, value]
@@ -21790,6 +21801,56 @@ paths:
         '428': { $ref: '#/components/responses/PreconditionRequired' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
+  /admin/settings/portal-release:
+    get:
+      operationId: getPortalReleaseSettings
+      summary: Release of the repository for the web portal (US-186, SCR-038)
+      description: 'Returns whether the web portal shows the repository and the sticky notes of its diagrams; the `ETag` is the version. Requires settings:manage.'
+      tags: [Portal]
+      x-oea-authorization: {"access": "permission", "permissions": ["settings:manage"]}
+      responses:
+        '200':
+          description: The settings
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PortalReleaseSettings' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    put:
+      operationId: updatePortalReleaseSettings
+      summary: Change the release of the repository for the web portal (US-186, SCR-038)
+      description: |
+        Sets both switches. Needs `If-Match` (428 without, 412 when stale). A change takes effect with the
+        next request of a reader, raises the version, is announced as `access_changed` on the event stream and
+        audits `settings.portal-release-changed` with the old and new values; a PUT that changes nothing keeps
+        the version and audits nothing. Requires settings:manage.
+      tags: [Portal]
+      x-oea-authorization: {"access": "permission", "permissions": ["settings:manage"]}
+      parameters:
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PortalReleaseSettings' }
+      responses:
+        '200':
+          description: Updated
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PortalReleaseSettings' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
   /admin/settings/privileged-change-approval:
     get:
       operationId: getPrivilegedChangeApproval
@@ -25329,7 +25390,8 @@ paths:
         The diagram of the repository as `getDiagramView` (name, version and viewpoint in
         `diagram` and `viewpoint`, shapes, edges, hierarchy lines) with the visibility of the
         reader: `collection` follows the property visibility, shapes of a deleted entity and edges
-        of a deleted connection are left out. Read only, without `ETag`, not audited. It serves the
+        of a deleted connection are left out, and `notes` is empty while the notes are not released
+        (`getPortalReleaseSettings`). Read only, without `ETag`, not audited. It serves the
         OEA diagrams embedded in the chapters of the tab "Documentation" of SCR-051, which draws
         them with pan and zoom only; a standalone viewer (SCR-052) is not part of it. An unknown or
         deleted diagram answers 404, an ID that is no UUID 400.

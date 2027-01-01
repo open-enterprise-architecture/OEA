@@ -35,8 +35,8 @@ More details: [business-analysis/vision.md](business-analysis/vision.md)
 |---|---|
 | Stakeholder profiles | 8 |
 | Use Cases | 26 |
-| Requirements | 241 |
-| User Stories | 185 |
+| Requirements | 242 |
+| User Stories | 188 |
 | ADRs | 54 |
 | Business Objects | 33 |
 
@@ -48,21 +48,21 @@ _Concept: v0.20.2 · Last update: 2027-01-01._
 <!-- AUTO-GENERATED: code -->
 | Language | Files | Code | Tests and stories | Total |
 |---|---:|---:|---:|---:|
-| Java | 1,339 | 82,308 | 151,238 | 233,546 |
-| TypeScript | 715 | 24,172 | 85,881 | 110,053 |
-| Vue | 242 | 41,362 | 0 | 41,362 |
+| Java | 1,345 | 82,484 | 151,592 | 234,076 |
+| TypeScript | 717 | 24,186 | 86,003 | 110,189 |
+| Vue | 243 | 41,476 | 0 | 41,476 |
 | Gherkin (Cucumber) | 128 | 0 | 11,009 | 11,009 |
 | Python | 17 | 2,206 | 441 | 2,647 |
-| SQL | 3 | 2,125 | 0 | 2,125 |
+| SQL | 3 | 2,129 | 0 | 2,129 |
 | JavaScript | 13 | 1,528 | 287 | 1,815 |
 | Shell | 6 | 1,492 | 0 | 1,492 |
 | Batch | 1 | 1,147 | 0 | 1,147 |
 | CSS | 4 | 156 | 0 | 156 |
 | Dockerfile | 1 | 33 | 0 | 33 |
 | HTML | 2 | 30 | 0 | 30 |
-| **Total** | **2,471** | **156,559** | **248,856** | **405,415** |
+| **Total** | **2,480** | **156,867** | **249,332** | **406,199** |
 
-_Lines without blank lines and comments, counted with [cloc](https://github.com/AlDanial/cloc). In addition 137,647 lines of documentation (Markdown, PlantUML) and 56,946 lines of data and configuration (YAML, JSON, XML, SVG)._
+_Lines without blank lines and comments, counted with [cloc](https://github.com/AlDanial/cloc). In addition 138,103 lines of documentation (Markdown, PlantUML) and 57,036 lines of data and configuration (YAML, JSON, XML, SVG)._
 <!-- /AUTO-GENERATED: code -->
 
 **Next step**: the go-live of solutions in project mode and the plateaus with their go-live (S14), which completes Milestone 2.

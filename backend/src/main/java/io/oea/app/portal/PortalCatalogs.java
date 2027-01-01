@@ -31,7 +31,11 @@ public class PortalCatalogs {
 
 	private final CatalogStore store;
 
-	PortalCatalogs(Catalogs catalogs, CatalogQueries queries, CatalogStore store, CatalogExports exports) {
+	private final PortalReleases releases;
+
+	PortalCatalogs(Catalogs catalogs, CatalogQueries queries, CatalogStore store, CatalogExports exports,
+			PortalReleases releases) {
+		this.releases = releases;
 		this.exports = exports;
 		this.catalogs = catalogs;
 		this.queries = queries;
@@ -55,6 +59,7 @@ public class PortalCatalogs {
 	 */
 	@Transactional(readOnly = true)
 	public EntityPage entities(OeaPrincipal principal, UUID id, int page, int pageSize) {
+		this.releases.requireRepository();
 		Catalogs.Catalog catalog = this.catalogs.get(principal, id);
 		if (!INSTANCE.equals(catalog.scope())) {
 			throw new NoSuchElementException("catalog " + id);
@@ -71,6 +76,9 @@ public class PortalCatalogs {
 	/** The catalogs with scope {@code instance}, ordered by name. */
 	@Transactional(readOnly = true)
 	public List<Catalogs.Catalog> list() {
+		if (!this.releases.repository()) {
+			return List.of();
+		}
 		return this.catalogs.listShared();
 	}
 
@@ -86,6 +94,7 @@ public class PortalCatalogs {
 	 */
 	public CatalogQueries.Result query(OeaPrincipal principal, UUID id, int page, int pageSize, String sort,
 			String cursor) {
+		this.releases.requireRepository();
 		Catalogs.Catalog catalog = this.catalogs.get(principal, id);
 		if (!INSTANCE.equals(catalog.scope())) {
 			throw new NoSuchElementException("catalog " + id);
@@ -101,6 +110,7 @@ public class PortalCatalogs {
 	 * answered with 404.
 	 */
 	public CatalogExports.Export export(OeaPrincipal principal, UUID id, String sort, String locale) {
+		this.releases.requireRepository();
 		Catalogs.Catalog catalog = this.catalogs.get(principal, id);
 		if (!INSTANCE.equals(catalog.scope())) {
 			throw new NoSuchElementException("catalog " + id);

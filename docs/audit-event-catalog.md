@@ -457,6 +457,17 @@ An administrator switched four-eyes approval on or off or changed its timeout (c
 | Target | `settings`, `privileged-change-approval` |
 | Details | `old`, `new`: each with `enabled` and `timeoutDays`; `cancelledCount`: the pending requests cancelled by switching off (0 otherwise) |
 
+### `settings.portal-release-changed`
+
+An administrator changed the release of the repository or of the notes of its diagrams for the web portal (change us-186-portal-release, [US-186](../requirements/user-stories/US-186-release-repository-for-portal.md), REQ-242). A write that changes nothing and a rejected write are not audited.
+
+| Field | Value |
+|---|---|
+| Category / severity / outcome | `security` / `high` / `success` |
+| Actor | the administrator with `settings:manage` |
+| Target | `settings`, `portal-release` |
+| Details | `old`, `new`: each with `repositoryReleased` and `notesReleased` |
+
 ### `approval.requested`
 
 A privileged change waits for the approval of a second administrator: a role assignment, an IdP group mapping to a privileged role (new or widened) or the administrative permissions of a new role (US-150, REQ-194). The change itself writes no effect event until the approval.

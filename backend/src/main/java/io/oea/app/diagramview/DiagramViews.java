@@ -272,6 +272,13 @@ public class DiagramViews {
 	public record View(Diagrams.Diagram diagram, Viewpoints.Viewpoint viewpoint, List<Shape> shapes,
 			List<Edge> edges, List<HierarchyLine> hierarchyLines, List<Note> notes, boolean askNewParent,
 			int conflictCount, long operationSeq) {
+
+		/** The view without its sticky notes. */
+		public View withoutNotes() {
+			return new View(this.diagram, this.viewpoint, this.shapes, this.edges, this.hierarchyLines, List.of(),
+					this.askNewParent, this.conflictCount, this.operationSeq);
+		}
+
 	}
 
 	/**

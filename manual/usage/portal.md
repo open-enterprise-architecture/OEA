@@ -14,6 +14,8 @@ The portal shows the shared catalogs and the dashboards of the repository read-o
 - With only `portal:read` (for example the role `portal-reader`), you land on the portal after login. The menu bar shows *Portal* as its only entry; the start page and the catalogs lead to the portal as well.
 - With `entity:read`, the menu *Repository* shows *Portal* next to *Catalogs*.
 
+If the portal is empty, the repository may not be [released for the portal](../administration/web-portal); ask an administrator.
+
 The page *Portal* has two sections. *Shared catalogs* lists the **shared catalogs** by name, each with its entity type; personal catalogs never appear in the portal, not even your own. *Dashboards* lists the **dashboards** (see [Dashboards in the portal](#dashboards)). If one list cannot be loaded, the page shows the error in its section and the other section stays usable.
 
 ## The frame of the portal {#frame}

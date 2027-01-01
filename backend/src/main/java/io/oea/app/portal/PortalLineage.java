@@ -15,7 +15,10 @@ public class PortalLineage {
 
 	private final Lineages lineages;
 
-	PortalLineage(Lineages lineages) {
+	private final PortalReleases releases;
+
+	PortalLineage(Lineages lineages, PortalReleases releases) {
+		this.releases = releases;
 		this.lineages = lineages;
 	}
 
@@ -26,6 +29,7 @@ public class PortalLineage {
 	 *     {@code lineageModel} for an incomplete lineage model
 	 */
 	public Lineages.Result query(OeaPrincipal principal, int id, Lineages.Direction direction, int maxDepth) {
+		this.releases.requireRepository();
 		try {
 			return this.lineages.query(principal, new Lineages.Query(id, direction, maxDepth, null, null),
 					"portal-lineage");

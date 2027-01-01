@@ -36,6 +36,8 @@ class ChangeHubTests {
 
 	private LiveStore store;
 
+	private io.oea.core.portal.PortalReleaseStore releases;
+
 	private io.oea.core.solution.DeltaStore deltas;
 
 	private EventStreams streams;
@@ -68,7 +70,9 @@ class ChangeHubTests {
 		});
 		this.streams = LiveFixtures.registry(this.clock, 100);
 		this.deltas = mock(io.oea.core.solution.DeltaStore.class);
-		this.hub = new ChangeHub(this.streams, this.store, this.deltas, this.clock, Runnable::run);
+		this.releases = mock(io.oea.core.portal.PortalReleaseStore.class);
+		when(this.releases.get()).thenReturn(new io.oea.core.portal.PortalReleaseStore.Release(true, false, 1));
+		this.hub = new ChangeHub(this.streams, this.store, this.deltas, this.releases, this.clock, Runnable::run);
 	}
 
 	private static EntityHint hint(int id) {
@@ -156,6 +160,18 @@ class ChangeHubTests {
 		assertThat(client.events("changes")).hasSize(1);
 		assertThat(portal.events("changes")).hasSize(1);
 		assertThat(neither.events()).isEmpty();
+	}
+
+	// us-186-portal-release, design D4
+	@Test
+	void withoutTheReleaseAReaderOfThePortalAloneHearsNothing() {
+		when(this.releases.get()).thenReturn(new io.oea.core.portal.PortalReleaseStore.Release(false, false, 2));
+		Recorder portal = open(1, Set.of("portal:read"));
+		Recorder both = open(2, Set.of("portal:read", "entity:read"));
+		this.hub.accept(entity(7));
+		windowEnds();
+		assertThat(portal.events("changes")).isEmpty();
+		assertThat(both.events("changes")).hasSize(1);
 	}
 
 	@Test

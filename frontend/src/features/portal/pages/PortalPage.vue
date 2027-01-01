@@ -9,6 +9,7 @@ import { label, labelKeys } from '../../../i18n/labels'
 import { refreshSession, session } from '../../../shared/state/session'
 import { useIds } from '../../../shared/workspace/ids'
 import { useRefreshWhenShown } from '../../../shared/workspace/refresh'
+import { RetryLater, useLiveView } from '../../../shared/live/useLiveView'
 
 const ids = useIds(['portal-catalogs', 'portal-dashboards'])
 // The portal home page (SCR-050; design D7 of s9-portal-catalogs): the shared catalogs for every
@@ -57,6 +58,21 @@ async function readAgain(current: () => boolean) {
   dashboards.value = nextDashboards
 }
 useRefreshWhenShown(readAgain)
+// the release of the repository for the portal changes what both lists show (us-186-portal-release)
+useLiveView({
+  concerns: (event) => event.type === 'access_changed',
+  busy: () => !loaded.value || !dashboardsLoaded.value,
+  async reload() {
+    if (!canRead.value) return 0
+    try {
+      await readAgain(() => true)
+      return 2
+    } catch (error) {
+      if (error instanceof RequestRejected && error.rejection.status === 429) throw new RetryLater((error.rejection.retryAfterSeconds ?? 30) * 1000)
+      throw error
+    }
+  },
+})
 
 onMounted(async () => {
   await refreshSession(props.fetchFn)

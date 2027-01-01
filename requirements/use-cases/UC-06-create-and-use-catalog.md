@@ -5,7 +5,7 @@ status: draft
 priority: must
 target_release: v1.0
 complexity: large
-version: 0.5.0
+version: 0.6.0
 created: 2026-06-26
 last_updated: 2027-01-01
 primary_actor: SH-03
@@ -217,6 +217,7 @@ Every actor with read permission on the repository (`entity:read`) can create pe
 1. Reader opens the page "Portal" and chooses a shared catalog
 2. **System**: shows the catalog read-only with its columns, default sorting and default join modes ([REQ-229](../req/REQ-229-portal-catalogs-and-entities.md))
 3. Reader sorts, pages or exports the catalog, and opens an entity with its values, connections, documentation, history and lineage
+4. If the repository is not released for the portal, the lists are empty and an address answers "not found" ([REQ-242](../req/REQ-242-release-for-web-portal.md), [US-186](../user-stories/US-186-release-repository-for-portal.md))
 
 **A9 – Delete a catalog (Catalog Manager, or the creator of a personal catalog)**:
 
@@ -364,3 +365,4 @@ The join logic (rows vs. aggregate) is the central differentiating feature compa
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | A8 (web portal, REQ-229) added |
 | 0.4.0 | 2027-01-01 | requirements-engineer | A9 (delete a catalog) planned for S34 (owner decision) |
 | 0.5.0 | 2027-01-01 | Change us-184-delete-catalog | A9 implemented, with the dashboards that show the catalog; A4: sharing a personal catalog |
+| 0.6.0 | 2027-01-01 | Change us-186-portal-release | A8: release of the repository for the portal (REQ-242) |
