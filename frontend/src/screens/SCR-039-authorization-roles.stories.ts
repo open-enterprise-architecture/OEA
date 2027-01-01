@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-import { expect, userEvent, within } from 'storybook/test'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 import type { Me } from '../shared/api/session'
 import AppHeader from '../app/AppHeader.vue'
 import AuthorizationRolesPage from '../features/access/pages/AuthorizationRolesPage.vue'
@@ -8,7 +8,7 @@ import { ME_SECURITY_ADMIN, visibilityApi } from '../test/visibility'
 import { expectMenuEntry } from '../test/menuEntry'
 
 // SCR-039 Authorization roles (UC-23 A5, US-151; design D5 of us-128-override-role-list): the
-// built-in and custom roles with their permissions and markers, and the dialog "New role"
+// built-in and custom roles with their permissions and markers, and the dialogs "New role", "Edit" and "Delete" (US-183)
 // (docs/screens/SCREENS.md). The first story is the screen image.
 
 function screen(fetchFn: typeof fetch): Story {
@@ -98,5 +98,54 @@ export const NewRoleWaitsForApproval: Story = {
     await userEvent.click(body.getByRole('button', { name: 'Create role' }))
     await expect(await canvas.findByTestId('role-pending-notice')).toHaveTextContent('wait for the approval of a second administrator')
     await expect(await canvas.findByText('visibility:configure – Waiting for approval')).toBeInTheDocument()
+  },
+}
+
+/** "Edit" of a custom role (US-183). */
+export const EditRole: Story = {
+  ...screen(visibilityApi({ customRoles: true }).fetch),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByRole('button', { name: 'Edit' }))
+    const body = within(canvasElement.ownerDocument.body)
+    const name = await body.findByRole('textbox', { name: /^Name/ })
+    await userEvent.clear(name)
+    await userEvent.type(name, 'Migration team')
+    await userEvent.click(body.getByRole('button', { name: 'Save' }))
+    await expect(await canvas.findByText('Migration team')).toBeInTheDocument()
+  },
+}
+
+/** "Delete" of a custom role nothing uses (US-183). */
+export const DeleteRole: Story = {
+  ...screen(visibilityApi({ customRoles: true }).fetch),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByRole('button', { name: 'Delete' }))
+    const body = within(await within(canvasElement.ownerDocument.body).findByTestId('role-delete-dialog'))
+    await userEvent.click(body.getByRole('button', { name: 'Delete' }))
+    await waitFor(() => expect(canvas.queryByText('Migration support')).not.toBeInTheDocument())
+  },
+}
+
+/** A role that is still in use: the dialog names what uses it (US-183 AC3). */
+export const RoleInUse: Story = {
+  ...screen(
+    visibilityApi({
+      customRoles: true,
+      rejectRole: {
+        status: 409,
+        type: 'role-in-use',
+        usage: { persons: 2, serviceAccounts: 0, idpGroupMappings: 1, properties: 0, overrideList: true, secondFactorExemption: false },
+      },
+    }).fetch,
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByRole('button', { name: 'Delete' }))
+    const body = within(await within(canvasElement.ownerDocument.body).findByTestId('role-delete-dialog'))
+    await userEvent.click(body.getByRole('button', { name: 'Delete' }))
+    await expect(await body.findByText('2 persons')).toBeInTheDocument()
+    await expect(body.getByText('1 group mapping')).toBeInTheDocument()
   },
 }

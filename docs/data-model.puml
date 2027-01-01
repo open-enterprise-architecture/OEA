@@ -458,10 +458,13 @@ package "Authorization" #FFFDE7 {
     + updated_by_admin_id  : UUID         {FK→system_admin_accounts.id}
     == Soft delete (custom roles only) ==
     + deleted_at       : TIMESTAMPTZ
-    .. rejected while referenced by a granted/pending assignment, an active ..
-    .. IdP group mapping or property visibility configuration (ADR-032 §5) ..
+    .. rejected while referenced by an assignment that is pending or has not ended, ..
+    .. an IdP group mapping, property visibility, the override list or the ..
+    .. exemption from the second factor (ADR-032 §5, us-183 D3); ID stays taken ..
     + deleted_by_person_id : BIGINT       {FK→persons.id}
     + deleted_by_admin_id  : UUID         {FK→system_admin_accounts.id}
+    + version          : INTEGER          {NN} DEFAULT 1
+    .. ETag / If-Match (ADR-052) ..
   }
 
   note right of authorization_roles

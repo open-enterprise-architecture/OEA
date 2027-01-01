@@ -456,7 +456,7 @@ public class ApprovalRequests {
 	// ---- the rules again and the effect (D4) ----
 
 	private boolean approveAssignment(OeaPrincipal principal, ApprovalStore.RequestRow row, Instant now, String reason) {
-		if (!this.roles.existsLiveRole(row.roleId())) {
+		if (!this.roles.lockLiveRole(row.roleId())) {
 			throw new ApprovalNoLongerValidException("The role " + row.roleId() + " does not exist any more.");
 		}
 		AccessCatalog.RoleEntry role = this.catalog.role(row.roleId());
@@ -511,7 +511,7 @@ public class ApprovalRequests {
 			.orElseThrow(() -> new ApprovalNoLongerValidException("The mapping does not exist any more."));
 		AuthProvider provider = this.providers.findById(row.proposedProviderId())
 			.orElseThrow(() -> new ApprovalNoLongerValidException("The provider does not exist any more."));
-		if (!this.roles.existsLiveRole(row.proposedRoleId())) {
+		if (!this.roles.lockLiveRole(row.proposedRoleId())) {
 			throw new ApprovalNoLongerValidException("The role " + row.proposedRoleId() + " does not exist any more.");
 		}
 		if (this.mappings.existsLive(provider.getIssuer(), row.proposedGroup(), row.proposedRoleId(), mapping.id())) {
@@ -540,7 +540,7 @@ public class ApprovalRequests {
 	}
 
 	private void approvePermissions(OeaPrincipal principal, ApprovalStore.RequestRow row, Instant now) {
-		if (!this.roles.existsLiveRole(row.roleId())) {
+		if (!this.roles.lockLiveRole(row.roleId())) {
 			throw new ApprovalNoLongerValidException("The role " + row.roleId() + " does not exist any more.");
 		}
 		AccessCatalog.RoleEntry role = this.catalog.role(row.roleId());

@@ -67,11 +67,6 @@ public class VisibilityStore {
 		return this.jdbc.queryForObject("SELECT name FROM property_definitions WHERE id = ?", String.class, id);
 	}
 
-	/** The IDs of the roles that are not deleted. */
-	public List<String> activeRoleIds() {
-		return this.jdbc.queryForList("SELECT id FROM authorization_roles WHERE deleted_at IS NULL", String.class);
-	}
-
 	/** Whether one of the connection metatypes is the scoping type of a property definition. */
 	public boolean isScopingType(Collection<UUID> connectionMetatypes) {
 		return Boolean.TRUE.equals(this.jdbc.queryForObject(
@@ -138,6 +133,11 @@ public class VisibilityStore {
 	public void show(String roleId, UUID metatypeId) {
 		this.jdbc.update("DELETE FROM history_visibility_settings WHERE role_id = ? AND metatype_id = ?", roleId,
 				metatypeId);
+	}
+
+	/** Removes the history entries of a role that is deleted. */
+	public void deleteHistoryOfRole(String roleId) {
+		this.jdbc.update("DELETE FROM history_visibility_settings WHERE role_id = ?", roleId);
 	}
 
 	/** The IDs of the override roles, sorted. */

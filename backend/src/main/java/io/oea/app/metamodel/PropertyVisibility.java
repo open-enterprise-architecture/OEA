@@ -156,7 +156,7 @@ public class PropertyVisibility {
 				expectedVersion);
 		Map<UUID, Visibility> current = all();
 		Set<UUID> retired = new HashSet<>(this.store.retiredPropertyIds());
-		Set<String> roles = new HashSet<>(this.store.activeRoleIds());
+		Set<String> roles = new HashSet<>(this.store.lockActiveRoleIdsSorted());
 		Set<UUID> connectionTypes = new HashSet<>(this.metatypes.connectionIds());
 		List<String> invalid = new ArrayList<>();
 		Set<UUID> seen = new HashSet<>();

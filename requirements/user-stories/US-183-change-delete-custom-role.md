@@ -2,7 +2,7 @@
 
 **ID**: US-183
 **Story Points**: 5
-**Status**: backlog
+**Status**: done
 **Sprint**: S34
 
 ## Story
@@ -31,20 +31,20 @@ As Max – Operator, I want to correct a custom authorization role or delete one
 
 **AC3** (Role in use):
 
-- Given: a person, a service account, a group mapping, a property visibility or the override list names the role
+- Given: a person, a service account, a group mapping, a property visibility, the override list or the exemption from the second factor names the role
 - When: Max deletes it
 - Then: it is rejected with 409, the page says what still uses the role, and nothing changes
 
 **AC4** (Own role):
 
 - Given: Max holds the role himself
-- When: he changes it
+- When: he changes or deletes it
 - Then: it is rejected with 403 and nothing changes
 
 **AC5** (Built-in role):
 
 - When: a built-in role is changed or deleted
-- Then: it is rejected and nothing changes; the page offers neither action
+- Then: it is rejected with 409 and nothing changes; the page offers neither action
 
 **AC6** (Invalid):
 
@@ -55,7 +55,7 @@ As Max – Operator, I want to correct a custom authorization role or delete one
 
 - Given: the approval is switched on
 - When: Max adds an administrative permission
-- Then: it has no effect until a second person approves it
+- Then: it has no effect until a second person approves it, and the holders keep what the role granted before
 
 **AC8** (Without permission):
 
@@ -68,22 +68,27 @@ As Max – Operator, I want to correct a custom authorization role or delete one
 
 ## Technical Notes
 
-- API endpoints: `updateAuthorizationRole`, `deleteAuthorizationRole` (planned → implemented)
-- The contract answers the change of a built-in role with 409, US-143 AC3 names 422; the change aligns both
+- API endpoints: `updateAuthorizationRole`, `deleteAuthorizationRole`, both with `If-Match`; screen SCR-039
+- A built-in role answers 409; US-143 AC3 named 422 and is aligned
+- The ID of a deleted role stays taken
+- While administrative permissions wait for approval, the role is neither changed nor deleted
 - The change completes [US-143](US-143-seed-permission-catalog-built-in-roles.md) AC3 (built-in roles immutable)
 
-## Open Questions
+## Owner Decisions
 
-To be answered by the owner before the story starts:
+- 2027-01-01: the holders of a changed role are not informed; the audit log is sufficient
 
-- [ ] Are persons who hold a changed role informed, or is the audit log sufficient?
+## Implementation
+
+- Implemented by: OpenSpec change `us-183-change-delete-custom-role`
+- Verification status: verified
 
 ## Definition of Done
 
-- [ ] AC1–AC9 fulfilled
-- [ ] Tests written (unit, integration, component)
-- [ ] Manual updated in English and German
-- [ ] Entered in the traceability matrix
+- [x] AC1–AC9 fulfilled
+- [x] Tests written (unit, integration, component)
+- [x] Manual updated in English and German
+- [x] Entered in the traceability matrix
 
 ## Dependencies
 

@@ -308,7 +308,9 @@
       "role": {
         "assigned": "Role assigned",
         "assignment-expired": "Role assignment expired",
+        "changed": "Role changed",
         "created": "Role created",
+        "deleted": "Role deleted",
         "permissions-approved": "Role permissions approved",
         "revoked": "Role revoked"
       },
@@ -1745,7 +1747,7 @@
   },
   "roles": {
     "title": "Authorization roles",
-    "intro": "The built-in roles and the roles of your organization, with their permissions. Creating a role is written to the audit log.",
+    "intro": "The built-in roles and the roles of your organization, with their permissions. Creating, changing and deleting a role is written to the audit log.",
     "noAccess": "Managing roles needs the permission to assign roles.",
     "loadFailed": "The roles could not be loaded.",
     "role": "Role",
@@ -1770,7 +1772,33 @@
     "permissionsInvalid": "A permission is unknown, or the role combines metamodel administration with visibility administration.",
     "serviceAccountsPrivileged": "A role with an administration permission cannot be assignable to service accounts.",
     "pendingNotice": "The role was created. Its administrative permissions wait for the approval of a second administrator.",
-    "waitingForApproval": "Waiting for approval"
+    "waitingForApproval": "Waiting for approval",
+    "actions": "Actions",
+    "edit": "Edit",
+    "editTitle": "Edit role “{name}”",
+    "editHint": "The change applies to all holders within a minute.",
+    "save": "Save",
+    "saveFailed": "The role could not be saved.",
+    "changeNotAllowed": "A permission is unknown, the role combines metamodel administration with visibility administration, or it is exempt from the second factor and would get an administration permission.",
+    "serviceAccountsHold": "A role with an administration permission cannot be assignable to service accounts, and a role a service account holds has to stay assignable.",
+    "ownRole": "You hold this role yourself. Another administrator has to change or delete it.",
+    "builtinFixed": "Built-in roles cannot be changed or deleted.",
+    "pendingDecision": "Permissions of this role wait for approval. Decide or withdraw the request first.",
+    "gone": "The role does not exist any more.",
+    "changePendingNotice": "The role was changed. Its added administrative permissions wait for the approval of a second administrator.",
+    "delete": "Delete",
+    "deleteTitle": "Delete role “{name}”?",
+    "deleteText": "The role is no longer offered anywhere. This cannot be undone, and the ID {id} cannot be used again.",
+    "deleteFailed": "The role could not be deleted.",
+    "inUse": "The role is still in use and cannot be deleted. Remove it here first:",
+    "usage": {
+      "persons": "{count} person | {count} persons",
+      "serviceAccounts": "{count} service account | {count} service accounts",
+      "idpGroupMappings": "{count} group mapping | {count} group mappings",
+      "properties": "Visibility of {count} property | Visibility of {count} properties",
+      "overrideList": "List of override roles",
+      "secondFactorExemption": "Roles exempt from the second factor"
+    }
   },
   "override": {
     "title": "Override roles",

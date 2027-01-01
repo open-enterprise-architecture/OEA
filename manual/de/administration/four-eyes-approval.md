@@ -2,7 +2,7 @@
 title: Vier-Augen-Genehmigung
 covers:
   screens: [SCR-038, SCR-039, SCR-071]
-  stories: [US-150]
+  stories: [US-150, US-183]
 ---
 
 # Vier-Augen-Genehmigung
@@ -11,7 +11,7 @@ Ist die Vier-Augen-Genehmigung eingeschaltet, wirkt eine **privilegierte Änderu
 
 - **Rollenzuweisung**: eine privilegierte Rolle (mit einer administrativen Berechtigung, zum Beispiel `system-admin`) einer Person zuweisen.
 - **IdP-Gruppenzuordnung**: eine neue Zuordnung zu einer privilegierten Rolle oder eine Änderung, die eine bestehende Zuordnung auf eine solche Rolle richtet.
-- **Rollenberechtigungen**: die administrativen Berechtigungen einer neuen eigenen Rolle. Die Rolle wird sofort angelegt; nur ihre administrativen Berechtigungen warten auf die Genehmigung.
+- **Rollenberechtigungen**: die administrativen Berechtigungen einer neuen eigenen Rolle oder solche, die du einer bestehenden hinzufügst. Alles andere an der Rolle gilt sofort; nur diese Berechtigungen warten auf die Genehmigung.
 
 Die Vier-Augen-Genehmigung ist **standardmäßig aus**. Zum Ein- und Ausschalten brauchst du die Berechtigung `settings:manage`.
 
@@ -28,9 +28,9 @@ Zum Einschalten braucht es **mindestens zwei aktive Administratoren** (Personen 
 
 ## Eine Änderung beantragen
 
-Du gehst nicht anders vor: Weise die Rolle zu, speichere die Zuordnung oder lege die Rolle an wie bisher. Bei eingeschalteter Vier-Augen-Genehmigung ist die Antwort eine **Anfrage** statt der Änderung. Eine neue eigene Rolle erscheint sofort, ihre administrativen Berechtigungen tragen das Kennzeichen **Wartet auf Genehmigung**, und ein Hinweis nennt, dass sie auf einen zweiten Administrator warten. Alle anderen Administratoren mit `role:assign` erhalten eine Benachrichtigung.
+Du gehst nicht anders vor: Weise die Rolle zu, speichere die Zuordnung, lege die Rolle an oder ändere sie wie bisher. Bei eingeschalteter Vier-Augen-Genehmigung ist die Antwort eine **Anfrage** statt der Änderung. Eine neue oder geänderte eigene Rolle erscheint sofort, ihre administrativen Berechtigungen tragen das Kennzeichen **Wartet auf Genehmigung**, und ein Hinweis nennt, dass sie auf einen zweiten Administrator warten. Alle anderen Administratoren mit `role:assign` erhalten eine Benachrichtigung.
 
-Eine Rolle, deren administrative Berechtigungen auf Genehmigung warten, **kann nicht zugewiesen oder zugeordnet werden** (die API antwortet 409 `role-approval-pending`), bis über die Anfrage entschieden ist.
+Eine Rolle, deren administrative Berechtigungen auf Genehmigung warten, **kann nicht zugewiesen, zugeordnet, geändert oder gelöscht werden** (die API antwortet 409 `role-approval-pending`), bis über die Anfrage entschieden ist. Wer die Rolle schon hat, behält, was sie vorher gab.
 
 Eine eigene Anfrage kannst du jederzeit auf der Seite *Genehmigungsanfragen* **zurückziehen**.
 

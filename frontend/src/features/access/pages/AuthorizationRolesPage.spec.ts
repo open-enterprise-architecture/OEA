@@ -137,4 +137,135 @@ describe('AuthorizationRolesPage', () => {
     expect(wrapper.find('[data-testid="no-roles-access"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="roles-table"]').exists()).toBe(false)
   })
+
+  // US-183: changing and deleting custom roles
+  describe('change and delete', () => {
+    async function act(wrapper: VueWrapper, id: string, action: 'edit' | 'delete') {
+      await row(wrapper, id).get(`[data-testid="role-${action}"]`).trigger('click')
+      await flushPromises()
+    }
+    const body = (testId: string) => document.body.querySelector(`[data-testid="${testId}"]`) as HTMLElement | null
+    async function press(testId: string) {
+      body(testId)!.click()
+      await flushPromises()
+    }
+
+    it('offers the actions for custom roles only', async () => {
+      const { wrapper } = await open()
+      for (const action of ['role-edit', 'role-delete']) {
+        expect(wrapper.findAll(`[data-testid="${action}"]`)).toHaveLength(1)
+        expect(row(wrapper, 'migration-support').find(`[data-testid="${action}"]`).exists()).toBe(true)
+      }
+    })
+
+    it('changes a role with the version read and reloads the list ("Edit")', async () => {
+      const { wrapper, api } = await open()
+      await act(wrapper, 'migration-support', 'edit')
+      expect(body('role-id')).toBeNull()
+      expect(body('role-edit-hint')!.textContent).toContain('migration-support')
+      await fill('role-name', 'Migration')
+      await check('role-permission-entity:write')
+      await press('role-save')
+      expect(api.roleWrites).toEqual([
+        {
+          method: 'PUT',
+          id: 'migration-support',
+          ifMatch: '"4"',
+          body: { name: 'Migration', description: 'Data migration of 2026', permissions: ['entity:read', 'entity:write'], assignableToServiceAccounts: false },
+        },
+      ])
+      expect(dialog()).toBeNull()
+      expect(row(wrapper, 'migration-support').text()).toContain('entity:write')
+      expect(wrapper.find('[data-testid="role-pending-notice"]').exists()).toBe(false)
+    })
+
+    it('says that added administrative permissions wait (202)', async () => {
+      const { wrapper } = await open({ approval: true })
+      await act(wrapper, 'migration-support', 'edit')
+      await check('role-permission-person:manage')
+      await press('role-save')
+      expect(wrapper.get('[data-testid="role-pending-notice"]').text()).toContain('The role was changed.')
+      expect(row(wrapper, 'migration-support').get('[data-testid="role-pending-permission"]').text()).toContain('person:manage')
+    })
+
+    it.each([
+      [1, true],
+      [100, true],
+      [0, false],
+      [101, false],
+    ])('a name of %i characters can be saved: %s', async (length, allowed) => {
+      const { wrapper } = await open()
+      await act(wrapper, 'migration-support', 'edit')
+      await fill('role-name', 'n'.repeat(length))
+      expect((body('role-save') as HTMLButtonElement).disabled).toBe(!allowed)
+    })
+
+    it.each([
+      [{ status: 403, type: 'forbidden', reason: 'self-administration' }, 'You hold this role yourself.'],
+      [{ status: 403, type: 'forbidden' }, 'needs the permission to assign roles'],
+      [{ status: 404, type: 'not-found' }, 'does not exist any more'],
+      [{ status: 409, type: 'role-approval-pending' }, 'wait for approval'],
+      [{ status: 409, type: 'conflict' }, 'Built-in roles cannot be changed'],
+      [{ status: 422, type: 'validation-failed', invalidFields: ['permissions'] }, 'exempt from the second factor'],
+      [{ status: 422, type: 'validation-failed', invalidFields: ['assignableToServiceAccounts'] }, 'has to stay assignable'],
+      [{ status: 429, type: 'too-many-requests' }, 'Too many requests'],
+      [{ status: 500, type: 'internal' }, 'could not be saved'],
+    ])('keeps the dialog open with the reason for %o', async (rejectRole, message) => {
+      const { wrapper } = await open({ rejectRole })
+      await act(wrapper, 'migration-support', 'edit')
+      await press('role-save')
+      expect(body('role-failure')!.textContent).toContain(message)
+    })
+
+    it.each(['edit', 'delete'] as const)('offers to reload after a change by someone else ("Changed meanwhile", %s)', async (action) => {
+      const { wrapper } = await open({ rejectRole: { status: 412, type: 'stale-version' } })
+      await act(wrapper, 'migration-support', action)
+      await press(action === 'edit' ? 'role-save' : 'role-delete-ok')
+      expect(body('stale-version-notice')).not.toBeNull()
+      await press('stale-version-reload')
+      expect(dialog()).toBeNull()
+      expect(body('role-delete-dialog')).toBeNull()
+      expect(row(wrapper, 'migration-support').exists()).toBe(true)
+    })
+
+    it('deletes a role only after the confirmation', async () => {
+      const { wrapper, api } = await open()
+      await act(wrapper, 'migration-support', 'delete')
+      expect(body('role-delete-dialog')!.textContent).toContain('the ID migration-support cannot be used again')
+      await press('role-delete-cancel')
+      expect(api.roleWrites).toEqual([])
+      await act(wrapper, 'migration-support', 'delete')
+      await press('role-delete-ok')
+      expect(api.roleWrites).toEqual([{ method: 'DELETE', id: 'migration-support', ifMatch: '"4"' }])
+      expect(wrapper.findAll('[data-testid="role-row"]')).toHaveLength(3)
+    })
+
+    it.each([
+      [
+        { persons: 2, serviceAccounts: 0, idpGroupMappings: 1, properties: 0, overrideList: false, secondFactorExemption: false },
+        ['2 persons', '1 group mapping'],
+      ],
+      [
+        { persons: 1, serviceAccounts: 1, idpGroupMappings: 2, properties: 1, overrideList: true, secondFactorExemption: true },
+        ['1 person', '1 service account', '2 group mappings', 'Visibility of 1 property', 'List of override roles', 'Roles exempt from the second factor'],
+      ],
+      [
+        { persons: 0, serviceAccounts: 3, idpGroupMappings: 0, properties: 4, overrideList: false, secondFactorExemption: false },
+        ['3 service accounts', 'Visibility of 4 properties'],
+      ],
+    ])('names what uses the role ("Role in use", %#)', async (usage, uses) => {
+      const { wrapper } = await open({ rejectRole: { status: 409, type: 'role-in-use', usage } })
+      await act(wrapper, 'migration-support', 'delete')
+      await press('role-delete-ok')
+      expect([...document.body.querySelectorAll('[data-testid="role-use"]')].map((use) => use.textContent)).toEqual(uses)
+      expect(row(wrapper, 'migration-support').exists()).toBe(true)
+    })
+
+    it('says so when the deletion fails', async () => {
+      const { wrapper } = await open({ rejectRole: { status: 500, type: 'internal' } })
+      await act(wrapper, 'migration-support', 'delete')
+      await press('role-delete-ok')
+      expect(body('role-delete-failure')!.textContent).toContain('could not be deleted')
+    })
+  })
 })

@@ -4,7 +4,7 @@ title: Data subject rights and minimization for persons
 type: compliance
 priority: must
 status: proposed
-version: 0.6.0
+version: 0.7.0
 created: 2026-10-13
 last_updated: 2027-01-01
 author: requirements-engineer
@@ -105,7 +105,7 @@ Source: security review SEC-28 (proposal PR-33). ADR-024 stored `actor_name` and
 ## Implementation Notes
 
 - Person anonymization uses `detailLevel: anonymized` in `person.md`, which has no process yet (follow-up for business engineer)
-- AC5 is implemented (ADR-033 §3). The export of the personal data of a person (AC1) is planned with [US-185](../user-stories/US-185-export-personal-data.md) (S34); the anonymization (AC2) is not implemented and has no story.
+- AC5 is implemented (ADR-033 §3). The export of the personal data of a person (AC1) is planned with [US-185](../user-stories/US-185-export-personal-data.md) (S34) and the owner decisions of 2027-01-01: it needs `person:manage` and `audit:read`, every person exports the own data without a further permission, and modeled persons without a login are covered; the anonymization (AC2) is not implemented and has no story.
 
 ## Change History
 
@@ -117,3 +117,4 @@ Source: security review SEC-28 (proposal PR-33). ADR-024 stored `actor_name` and
 | 0.4.0 | 2026-12-31 | Comparison with the specifications | AC5 covers the changed values and the details of events about modeled persons (specification `platform/audit-value-encryption`, owner decision 2026-12-31) |
 | 0.5.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `platform` added; state of AC1 and AC2 noted |
 | 0.6.0 | 2027-01-01 | requirements-engineer | AC1 planned with US-185 (owner decision, S34) |
+| 0.7.0 | 2027-01-01 | requirements-engineer | Permissions, own export and scope of AC1 decided (owner decision) |

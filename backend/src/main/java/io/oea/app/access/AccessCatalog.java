@@ -35,7 +35,7 @@ public class AccessCatalog {
 	 */
 	public record RoleEntry(String id, String name, String description, boolean builtin,
 			boolean assignableToServiceAccounts, boolean overridesPropertyVisibility, Set<String> permissions,
-			boolean privileged, Set<String> pendingPermissions, UUID approvalRequestId) {
+			boolean privileged, Set<String> pendingPermissions, UUID approvalRequestId, int version) {
 	}
 
 	@Transactional(readOnly = true)
@@ -62,7 +62,7 @@ public class AccessCatalog {
 			RoleEntry role = new RoleEntry(row.id(), row.name(), row.description(), row.builtin(),
 					row.assignableToServiceAccounts(), row.overridesPropertyVisibility(), granted,
 					!waiting.isEmpty() || granted.stream().anyMatch(adminClass::contains), waiting,
-					requests.get(row.id()));
+					requests.get(row.id()), row.version());
 			if (assignableToServiceAccounts == null || assignableToServiceAccounts == role.assignableToServiceAccounts()) {
 				result.add(role);
 			}

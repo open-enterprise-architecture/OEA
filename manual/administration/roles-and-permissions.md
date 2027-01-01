@@ -2,7 +2,7 @@
 title: Roles and permissions
 covers:
   screens: [SCR-039]
-  stories: [US-014, US-018, US-143, US-144, US-146, US-147, US-151]
+  stories: [US-014, US-018, US-143, US-144, US-146, US-147, US-151, US-183]
 ---
 
 # Roles and permissions
@@ -57,7 +57,38 @@ The dialog stays open and says why. Through the API:
 curl "${auth[@]}" -d '{"id": "iso", "name": "Information Security Officer", "permissions": []}' "$OEA/admin/roles"
 ```
 
-A role is privileged if it contains an administration permission. Creating a role is recorded in the audit trail as `role.created`, with high severity for a privileged role. You assign a role of your own like a built-in one, through an IdP group or to a single person. Roles of your own cannot be changed or deleted yet.
+A role is privileged if it contains an administration permission. Creating a role is recorded in the audit trail as `role.created`, with high severity for a privileged role. You assign a role of your own like a built-in one, through an IdP group or to a single person.
+
+### Change a role {#change-role}
+
+Every role of your own has the action *Edit*: change the name, the description, the permissions or whether service accounts may get it. The ID stays. The change applies within a minute to everyone who holds the role; they stay logged in and are not informed. OEA records it as `role.changed` with the old and new values.
+
+- You cannot change or delete a role you hold yourself (`403`); another administrator has to do it. Built-in roles offer neither action (`409`).
+- The rules for a new role apply here too. In addition, a role that a service account holds has to stay assignable to service accounts, and a role [exempt from the second factor](./identity-providers#second-factor-policy) cannot get an administration permission (`422`).
+- A role that gets its first administration permission becomes privileged: its holders need a login with a second factor from then on.
+- With [four-eyes approval](./four-eyes-approval) switched on, added administration permissions wait for a second administrator; everything else applies at once.
+
+### Delete a role {#delete-role}
+
+*Delete* asks first. A deleted role is gone for good and its ID cannot be used again; ended assignments keep its name in the history. OEA records the deletion as `role.deleted`.
+
+A role that is still in use stays (`409`). The dialog names what uses it, so that you can remove it there first:
+
+| Use | Where you remove it |
+|---|---|
+| Persons, service accounts | revoke the assignment; an ended one does not count |
+| Group mappings | change or delete the mapping, also an inactive one |
+| Visibility of properties | take the role off the read and write roles, see [Property visibility](./property-visibility) |
+| List of override roles | take the role off the [override roles](./property-visibility#override-roles) |
+| Roles exempt from the second factor | take the role off `exemptRoles` of the [second-factor policy](./identity-providers#second-factor-policy) |
+
+Through the API, both operations need the header `If-Match` with the `version` of the role; if someone else changed it meanwhile, the answer is `412`:
+
+```bash
+curl "${auth[@]}" -X PUT -H 'If-Match: "1"' \
+  -d '{"name": "Information Security Officer", "permissions": ["entity:read"]}' "$OEA/admin/roles/iso"
+curl "${auth[@]}" -X DELETE -H 'If-Match: "2"' "$OEA/admin/roles/iso"
+```
 
 ## Grant roles through IdP groups
 
@@ -87,7 +118,7 @@ You don't need the local system admin account once your administrators sign in t
 
 Besides IdP groups, you can assign a role to one person directly (you need `role:assign`). Read the role first to see what it grants: `GET /admin/roles/{roleId}` lists its permissions and whether it is privileged.
 
-With [four-eyes approval](./four-eyes-approval) switched on, assigning a privileged role, mapping an IdP group to one and the administrative permissions of a new role answer `202` with an approval request instead of taking effect; a second administrator decides on it.
+With [four-eyes approval](./four-eyes-approval) switched on, assigning a privileged role, mapping an IdP group to one and adding administrative permissions to a new or existing role answer `202` with an approval request instead of taking effect; a second administrator decides on it.
 
 ```bash
 curl "${auth[@]}" "$OEA/admin/roles/enterprise-architect"

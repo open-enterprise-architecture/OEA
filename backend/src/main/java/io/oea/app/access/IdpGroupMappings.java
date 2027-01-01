@@ -290,7 +290,7 @@ public class IdpGroupMappings {
 			throw new InvalidAccessRequestException("groupIdentifier",
 					"The group identifier must be the immutable group ID (a UUID) of the provider, not a display name.");
 		}
-		if (!this.roles.existsLiveRole(roleId)) {
+		if (!this.roles.lockLiveRole(roleId)) {
 			throw new InvalidAccessRequestException("roleId", "The role does not exist.");
 		}
 		return provider;

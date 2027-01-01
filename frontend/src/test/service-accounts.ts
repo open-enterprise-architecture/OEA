@@ -35,7 +35,7 @@ const ASSIGNABLE = [
   { id: 'viewer', name: 'Viewer', permissions: ['portal:read', 'entity:read'] },
   { id: 'integration-writer', name: 'Integration Writer', permissions: ['entity:read', 'entity:write'] },
   { id: 'auditor', name: 'Auditor', permissions: ['audit:read'] },
-].map((role) => ({ ...role, isBuiltin: true, privileged: false, assignableToServiceAccounts: true, overridesPropertyVisibility: false }))
+].map((role) => ({ ...role, isBuiltin: true, privileged: false, assignableToServiceAccounts: true, overridesPropertyVisibility: false, version: 1 }))
 
 /** All roles, with one that a service account may never hold. */
 const ALL_ROLES = [
@@ -48,6 +48,7 @@ const ALL_ROLES = [
     privileged: true,
     assignableToServiceAccounts: false,
     overridesPropertyVisibility: false,
+    version: 1,
   },
 ]
 

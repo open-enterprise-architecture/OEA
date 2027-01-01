@@ -139,7 +139,8 @@ public class PermissionResolver {
 
 	private RoleGrant grant(String roleId, String source, UUID mappingId, boolean secondFactorVerified) {
 		RoleStore.RoleSummary role = this.roles.summary(roleId);
-		boolean privileged = role.privileged();
+		// a permission that waits for approval grants nothing and must not ask the holders for a second factor either
+		boolean privileged = role.approvedPrivileged();
 		boolean effective = !privileged || secondFactorVerified || "system-admin-account".equals(source);
 		return new RoleGrant(roleId, role.name(), privileged, source, mappingId, effective,
 				effective ? null : "mfa-required");

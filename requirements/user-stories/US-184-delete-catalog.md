@@ -35,9 +35,13 @@ As Kurt – Lead EA, I want to delete a catalog that nobody needs any more, so t
 
 **AC4** (Dashboard):
 
-- Given: a widget shows the catalog
-- When: the dashboard is opened after the deletion
-- Then: the widget names the missing catalog, the other widgets show their data
+- Given: a widget of a dashboard shows the catalog
+- When: Kurt deletes the catalog
+- Then: it is rejected, and the page names the affected dashboards
+- When: he chooses to delete these dashboards with the catalog and holds the rights to delete each of them
+- Then: the catalog and the dashboards are deleted together
+- When: he lacks the right for one of them
+- Then: nothing is deleted
 
 **AC5** (Open elsewhere):
 
@@ -50,22 +54,26 @@ As Kurt – Lead EA, I want to delete a catalog that nobody needs any more, so t
 - When: a catalog is deleted
 - Then: the deletion is audited with actor, name and scope
 
+**AC7** (Share a personal catalog):
+
+- Given: Franz owns a personal catalog and holds `catalog:manage`
+- When: he changes its scope to shared
+- Then: everybody who reads catalogs sees it; without `catalog:manage` the change is rejected with 403
+
 ## Technical Notes
 
 - API endpoints: `deleteCatalog` is missing in the contract and is added first
 - Dashboards and diagrams are deleted in the same way already (US-055, US-176)
 
-## Open Questions
+## Owner Decisions
 
-To be answered by the owner before the story starts:
-
-- [ ] Can a deleted catalog be restored, as a diagram can, or is it gone for good, as a dashboard is?
-- [ ] Is the deletion rejected or only preceded by a warning when a widget of a dashboard shows the catalog?
-- [ ] Does the story include changing the scope from personal to shared, which is not implemented either (UC-06 A4)?
+- 2027-01-01: a deleted catalog is gone for good, as a dashboard is
+- 2027-01-01: the deletion is rejected while a widget shows the catalog; the dashboards can be deleted with it by a person who may delete them
+- 2027-01-01: the story includes changing a personal catalog to shared (UC-06 A4)
 
 ## Definition of Done
 
-- [ ] AC1–AC6 fulfilled
+- [ ] AC1–AC7 fulfilled
 - [ ] Tests written (unit, integration, component)
 - [ ] Manual updated in English and German
 - [ ] Entered in the traceability matrix

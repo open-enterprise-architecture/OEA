@@ -26,11 +26,25 @@ public class RoleStore {
 
 	/** A live authorization role without its permissions. */
 	public record RoleRow(String id, String name, String description, boolean builtin,
-			boolean assignableToServiceAccounts, boolean overridesPropertyVisibility) {
+			boolean assignableToServiceAccounts, boolean overridesPropertyVisibility, int version) {
 	}
 
-	/** The name of a role and whether it holds an administrative permission. */
-	public record RoleSummary(String name, boolean privileged) {
+	/**
+	 * The name of a role, whether it holds an administrative permission, approved or pending, and whether it holds an
+	 * approved one: only this one decides whether the role needs a second factor.
+	 */
+	public record RoleSummary(String name, boolean privileged, boolean approvedPrivileged) {
+	}
+
+	/** What names a role; anything but an empty usage keeps it from being deleted. */
+	public record Usage(int persons, int serviceAccounts, int idpGroupMappings, int properties, boolean overrideList,
+			boolean secondFactorExemption) {
+
+		public boolean any() {
+			return this.persons + this.serviceAccounts + this.idpGroupMappings + this.properties > 0
+					|| this.overrideList || this.secondFactorExemption;
+		}
+
 	}
 
 	/**
@@ -123,26 +137,36 @@ public class RoleStore {
 				addedByAdminId);
 	}
 
-	/** Approves the pending permissions of the role; returns their number. */
+	/** Approves the pending permissions of the role and raises its version; returns their number. */
 	public int approvePendingPermissions(String roleId, Instant at, Long byPersonId, UUID byAdminId) {
+		raiseVersion(roleId);
 		return this.jdbc.update("""
 				UPDATE role_permissions SET approval_status = 'approved', decided_at = ?, decided_by_person_id = ?,
 				       decided_by_admin_id = ?
 				WHERE role_id = ? AND approval_status = 'pending'""", Timestamp.from(at), byPersonId, byAdminId, roleId);
 	}
 
-	/** Deletes the pending permissions of the role (rejection, expiry, cancellation); returns their number. */
+	/**
+	 * Deletes the pending permissions of the role (rejection, expiry, cancellation) and raises its version; returns their
+	 * number.
+	 */
 	public int deletePendingPermissions(String roleId) {
+		raiseVersion(roleId);
 		return this.jdbc.update("DELETE FROM role_permissions WHERE role_id = ? AND approval_status = 'pending'", roleId);
+	}
+
+	private void raiseVersion(String roleId) {
+		this.jdbc.update("UPDATE authorization_roles SET version = version + 1 WHERE id = ?", roleId);
 	}
 
 	/** The live roles, built-in ones first. */
 	public List<RoleRow> liveRoles() {
 		return this.jdbc.query("""
-				SELECT id, name, description, is_builtin, assignable_to_service_accounts, overrides_property_visibility
+				SELECT id, name, description, is_builtin, assignable_to_service_accounts, overrides_property_visibility,
+				       version
 				FROM authorization_roles WHERE deleted_at IS NULL ORDER BY is_builtin DESC, id""",
 				(rs, n) -> new RoleRow(rs.getString(1), rs.getString(2), rs.getString(3), rs.getBoolean(4),
-						rs.getBoolean(5), rs.getBoolean(6)));
+						rs.getBoolean(5), rs.getBoolean(6), rs.getInt(7)));
 	}
 
 	/** The approved permission IDs of a role. */
@@ -156,16 +180,69 @@ public class RoleStore {
 	public RoleSummary summary(String roleId) {
 		return this.jdbc.queryForObject("""
 				SELECT r.name, EXISTS (SELECT 1 FROM role_permissions rp JOIN permissions p ON p.id = rp.permission_id
-				                       WHERE rp.role_id = r.id AND p.admin_class) AS privileged
+				                       WHERE rp.role_id = r.id AND p.admin_class) AS privileged,
+				       EXISTS (SELECT 1 FROM role_permissions rp JOIN permissions p ON p.id = rp.permission_id
+				               WHERE rp.role_id = r.id AND rp.approval_status = 'approved' AND p.admin_class)
 				FROM authorization_roles r WHERE r.id = ?""",
-				(rs, n) -> new RoleSummary(rs.getString(1), rs.getBoolean(2)), roleId);
+				(rs, n) -> new RoleSummary(rs.getString(1), rs.getBoolean(2), rs.getBoolean(3)), roleId);
 	}
 
-	/** Whether a live role has the ID. */
-	public boolean existsLiveRole(String roleId) {
-		Integer roles = this.jdbc.queryForObject(
-				"SELECT count(*) FROM authorization_roles WHERE id = ? AND deleted_at IS NULL", Integer.class, roleId);
-		return roles != null && roles != 0;
+	/**
+	 * Whether a live role has the ID, with its row locked ({@code FOR SHARE}) until the end of the transaction: whoever
+	 * is about to refer to the role waits for a concurrent change or deletion, and the other way round (design D4 of
+	 * us-183-change-delete-custom-role).
+	 */
+	public boolean lockLiveRole(String roleId) {
+		return !this.jdbc
+			.queryForList("SELECT id FROM authorization_roles WHERE id = ? AND deleted_at IS NULL FOR SHARE", String.class,
+					roleId)
+			.isEmpty();
+	}
+
+	/** Stores the definition of a custom role; the caller raises the version. */
+	public void updateRole(String id, String name, String description, boolean assignableToServiceAccounts, Instant at,
+			Long byPersonId, UUID byAdminId) {
+		this.jdbc.update("""
+				UPDATE authorization_roles SET name = ?, description = ?, assignable_to_service_accounts = ?,
+				       updated_at = ?, updated_by_person_id = ?, updated_by_admin_id = ?
+				WHERE id = ?""", name, description, assignableToServiceAccounts, Timestamp.from(at), byPersonId,
+				byAdminId, id);
+	}
+
+	/** Takes a permission from a role. */
+	public void deletePermission(String roleId, String permissionId) {
+		this.jdbc.update("DELETE FROM role_permissions WHERE role_id = ? AND permission_id = ?", roleId, permissionId);
+	}
+
+	/** Marks a custom role as deleted; its row stays for ended assignments and its ID stays taken. */
+	public void deleteRole(String id, Instant at, Long byPersonId, UUID byAdminId) {
+		this.jdbc.update("""
+				UPDATE authorization_roles SET deleted_at = ?, deleted_by_person_id = ?, deleted_by_admin_id = ?
+				WHERE id = ?""", Timestamp.from(at), byPersonId, byAdminId, id);
+	}
+
+	/** What names the role at the time (design D3 of us-183-change-delete-custom-role). */
+	public Usage usage(String roleId, Instant now) {
+		return this.jdbc.queryForObject("""
+				WITH holders AS (
+				    SELECT DISTINCT p.id, p.person_type FROM role_assignments a JOIN persons p ON p.id = a.person_id
+				    WHERE a.role_id = ? AND (a.status = 'pending'
+				          OR (a.status = 'granted' AND (a.valid_to IS NULL OR a.valid_to > ?))))
+				SELECT (SELECT count(*) FROM holders WHERE person_type <> 'service-account'),
+				       (SELECT count(*) FROM holders WHERE person_type = 'service-account'),
+				       (SELECT count(*) FROM (
+				           SELECT id FROM idp_group_mappings WHERE role_id = ? AND deleted_at IS NULL
+				           UNION SELECT idp_group_mapping_id FROM approval_requests
+				                 WHERE status = 'pending' AND proposed_role_id = ?) mappings),
+				       (SELECT count(DISTINCT v.property_def_id) FROM property_visibility_roles v
+				        JOIN property_definitions d ON d.id = v.property_def_id AND d.retired_at IS NULL
+				        WHERE v.role_id = ?),
+				       r.overrides_property_visibility,
+				       EXISTS (SELECT 1 FROM system_settings WHERE r.id = ANY (second_factor_exempt_roles))
+				FROM authorization_roles r WHERE r.id = ?""",
+				(rs, n) -> new Usage(rs.getInt(1), rs.getInt(2), rs.getInt(3), rs.getInt(4), rs.getBoolean(5),
+						rs.getBoolean(6)),
+				roleId, Timestamp.from(now), roleId, roleId, roleId, roleId);
 	}
 
 	/** The number of the given roles that exist and hold no administrative permission. */

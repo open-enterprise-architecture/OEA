@@ -1,5 +1,6 @@
 import type { HistoryVisibilityEntry } from '../features/entity/api/history'
 import type { PropertyVisibilityEntry, VisibilityChange } from '../features/access/api/visibility'
+import type { RoleUsage } from '../shared/api/problem'
 import { ME_METAMODEL_ADMIN, ME_SECURITY_ADMIN } from './metamodel'
 
 // A fake backend for SCR-032 (us-124-property-visibility): the visibility list, the roles and the
@@ -24,7 +25,7 @@ export const ROLES = [
   { id: 'auditor', name: 'Auditor', permissions: ['audit:read', 'entity:read'] },
   { id: 'enterprise-architect', name: 'Enterprise Architect', permissions: ['entity:read', 'entity:write'] },
   { id: 'viewer', name: 'Viewer', permissions: ['entity:read', 'portal:read'] },
-].map((role) => ({ ...role, isBuiltin: true, privileged: false, assignableToServiceAccounts: false, overridesPropertyVisibility: false }))
+].map((role) => ({ ...role, isBuiltin: true, privileged: false, assignableToServiceAccounts: false, overridesPropertyVisibility: false, version: 1 }))
 
 export const PERMISSIONS = [
   { id: 'entity:read', category: 'entity', adminClass: false, description: 'Read entities' },
@@ -47,10 +48,12 @@ export const PENDING_ROLE = {
   overridesPropertyVisibility: false,
   permissions: ['entity:read'],
   pendingPermissions: ['visibility:configure'],
+  version: 2,
 }
 
 interface FakeRole {
   id: string
+  version: number
   pendingPermissions?: string[]
   name: string
   description?: string | null
@@ -66,6 +69,7 @@ export const MIGRATION_SUPPORT = {
   id: 'migration-support',
   name: 'Migration support',
   description: 'Data migration of 2026',
+  version: 4,
   isBuiltin: false,
   privileged: false,
   assignableToServiceAccounts: false,
@@ -115,6 +119,8 @@ export interface VisibilityApi {
   personMetatypePuts: (string | null)[]
   overridePuts: string[][]
   rolePosts: Record<string, unknown>[]
+  /** the changes and deletions of roles with their `If-Match` (US-183) */
+  roleWrites: { method: string; id: string; ifMatch: string | null; body?: Record<string, unknown> }[]
   historyPuts: HistoryVisibilityEntry[][]
   mappingPuts: { propertyDefId: string | null; accountAttribute: string | null }[]
   /** the `If-Match` header of every write, in order, with the resource it was meant for (ADR-052) */
@@ -140,6 +146,8 @@ export function visibilityApi(
     /** a custom role with one pending administrative permission (a story of SCR-039) */
     pendingRole?: boolean
     overrideRoles?: string[]
+    /** the answer of every change and deletion of a role (US-183): a rejection, or none for the rules of the fake */
+    rejectRole?: { status: number; type: string; invalidFields?: string[]; reason?: string; usage?: RoleUsage }
     rejectOverride?: boolean
     historyVisibility?: HistoryVisibilityEntry[]
     /** answer the next history visibility change with 422 naming these fields */
@@ -164,6 +172,7 @@ export function visibilityApi(
   let overrideRoles = [...(options.overrideRoles ?? [])]
   const overridePuts: string[][] = []
   const rolePosts: Record<string, unknown>[] = []
+  const roleWrites: VisibilityApi['roleWrites'] = []
   const withOverride = () => roles.map((role) => ({ ...role, overridesPropertyVisibility: overrideRoles.includes(role.id) }))
   let mapping: { propertyDefId: string | null; accountAttribute: string | null } = options.mapping ?? { propertyDefId: null, accountAttribute: null }
   const mappingPuts: { propertyDefId: string | null; accountAttribute: string | null }[] = []
@@ -234,6 +243,7 @@ export function visibilityApi(
         const admin = role.permissions.filter((id) => PERMISSIONS.find((permission) => permission.id === id)?.adminClass)
         roles.push({
           ...role,
+          version: 1,
           permissions: role.permissions.filter((id) => !admin.includes(id)),
           pendingPermissions: admin,
           isBuiltin: false,
@@ -255,9 +265,38 @@ export function visibilityApi(
           202,
         )
       }
-      const created = { ...role, isBuiltin: false, privileged, overridesPropertyVisibility: false }
+      const created = { ...role, version: 1, isBuiltin: false, privileged, overridesPropertyVisibility: false }
       roles.push(created)
       return json(created, 201)
+    }
+    const roleId = /^\/api\/v1\/admin\/roles\/([^/]+)$/.exec(url.pathname)?.[1]
+    if (roleId && (method === 'PUT' || method === 'DELETE')) {
+      const body = method === 'PUT' ? (JSON.parse(String(init?.body)) as Pick<FakeRole, 'name' | 'description' | 'permissions' | 'assignableToServiceAccounts'>) : undefined
+      roleWrites.push({ method, id: roleId, ifMatch: new Headers(init?.headers).get('If-Match'), ...(body ? { body } : {}) })
+      if (options.rejectRole) {
+        const { status, type, ...members } = options.rejectRole
+        return json({ type: `urn:oea:problem:${type}`, title: 'Rejected', status, ...members }, status)
+      }
+      const index = roles.findIndex((role) => role.id === roleId)
+      const current = roles[index]!
+      if (!body) {
+        roles.splice(index, 1)
+        return new Response(null, { status: 204 })
+      }
+      const isAdmin = (id: string) => PERMISSIONS.find((permission) => permission.id === id)?.adminClass === true
+      const waiting = options.approval ? body.permissions.filter((id) => isAdmin(id) && !current.permissions.includes(id)) : []
+      const changed: FakeRole = {
+        ...current,
+        ...body,
+        version: current.version + 1,
+        permissions: body.permissions.filter((id) => !waiting.includes(id)),
+        pendingPermissions: waiting,
+        privileged: body.permissions.some(isAdmin),
+      }
+      roles[index] = changed
+      return waiting.length > 0
+        ? json({ id: 'a1000000-0000-4000-8000-000000000004', kind: 'role-permission', status: 'pending', permissions: waiting }, 202)
+        : json(changed)
     }
     if (url.pathname === '/api/v1/admin/permissions') {
       return json(PERMISSIONS)
@@ -360,5 +399,5 @@ export function visibilityApi(
     }
     throw new TypeError(`no route for ${method} ${url.pathname}`)
   }
-  return { fetch: fetchFn, puts, state, personMetatypePuts, overridePuts, rolePosts, historyPuts, mappingPuts, ifMatches }
+  return { fetch: fetchFn, puts, state, personMetatypePuts, overridePuts, rolePosts, roleWrites, historyPuts, mappingPuts, ifMatches }
 }

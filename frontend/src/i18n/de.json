@@ -308,7 +308,9 @@
       "role": {
         "assigned": "Rolle zugewiesen",
         "assignment-expired": "Rollenzuweisung abgelaufen",
+        "changed": "Rolle geändert",
         "created": "Rolle erstellt",
+        "deleted": "Rolle gelöscht",
         "permissions-approved": "Rollenberechtigungen genehmigt",
         "revoked": "Rolle entzogen"
       },
@@ -1745,7 +1747,7 @@
   },
   "roles": {
     "title": "Berechtigungsrollen",
-    "intro": "Die eingebauten Rollen und die Rollen deiner Organisation mit ihren Berechtigungen. Das Anlegen einer Rolle wird im Audit-Log festgehalten.",
+    "intro": "Die eingebauten Rollen und die Rollen deiner Organisation mit ihren Berechtigungen. Das Anlegen, Ändern und Löschen einer Rolle wird im Audit-Log festgehalten.",
     "noAccess": "Für die Verwaltung von Rollen brauchst du die Berechtigung, Rollen zuzuweisen.",
     "loadFailed": "Die Rollen konnten nicht geladen werden.",
     "role": "Rolle",
@@ -1770,7 +1772,33 @@
     "permissionsInvalid": "Eine Berechtigung ist unbekannt, oder die Rolle verbindet Metamodell-Administration mit Sichtbarkeits-Administration.",
     "serviceAccountsPrivileged": "Eine Rolle mit einer Administrationsberechtigung kann Dienstkonten nicht zugewiesen werden.",
     "pendingNotice": "Die Rolle wurde angelegt. Ihre administrativen Berechtigungen warten auf die Genehmigung einer zweiten Administratorin oder eines zweiten Administrators.",
-    "waitingForApproval": "Wartet auf Genehmigung"
+    "waitingForApproval": "Wartet auf Genehmigung",
+    "actions": "Aktionen",
+    "edit": "Bearbeiten",
+    "editTitle": "Rolle «{name}» bearbeiten",
+    "editHint": "Die Änderung gilt innert einer Minute für alle, die die Rolle haben.",
+    "save": "Speichern",
+    "saveFailed": "Die Rolle konnte nicht gespeichert werden.",
+    "changeNotAllowed": "Eine Berechtigung ist unbekannt, die Rolle verbindet Metamodell-Administration mit Sichtbarkeits-Administration, oder sie ist vom zweiten Faktor ausgenommen und bekäme eine Administrationsberechtigung.",
+    "serviceAccountsHold": "Eine Rolle mit einer Administrationsberechtigung kann Dienstkonten nicht zugewiesen werden, und eine Rolle, die ein Dienstkonto hat, muss zuweisbar bleiben.",
+    "ownRole": "Du hast diese Rolle selbst. Jemand anderes aus der Administration muss sie ändern oder löschen.",
+    "builtinFixed": "Eingebaute Rollen lassen sich nicht ändern oder löschen.",
+    "pendingDecision": "Berechtigungen dieser Rolle warten auf Genehmigung. Entscheide den Antrag zuerst oder ziehe ihn zurück.",
+    "gone": "Die Rolle gibt es nicht mehr.",
+    "changePendingNotice": "Die Rolle wurde geändert. Ihre neuen administrativen Berechtigungen warten auf die Genehmigung einer zweiten Administratorin oder eines zweiten Administrators.",
+    "delete": "Löschen",
+    "deleteTitle": "Rolle «{name}» löschen?",
+    "deleteText": "Die Rolle wird nirgends mehr angeboten. Das lässt sich nicht rückgängig machen, und die ID {id} kann nicht wieder verwendet werden.",
+    "deleteFailed": "Die Rolle konnte nicht gelöscht werden.",
+    "inUse": "Die Rolle wird noch verwendet und kann nicht gelöscht werden. Entferne sie zuerst hier:",
+    "usage": {
+      "persons": "{count} Person | {count} Personen",
+      "serviceAccounts": "{count} Dienstkonto | {count} Dienstkonten",
+      "idpGroupMappings": "{count} Gruppenzuordnung | {count} Gruppenzuordnungen",
+      "properties": "Sichtbarkeit von {count} Eigenschaft | Sichtbarkeit von {count} Eigenschaften",
+      "overrideList": "Liste der Override-Rollen",
+      "secondFactorExemption": "Vom zweiten Faktor ausgenommene Rollen"
+    }
   },
   "override": {
     "title": "Override-Rollen",

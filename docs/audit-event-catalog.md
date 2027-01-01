@@ -245,6 +245,28 @@ A custom authorization role was created ([US-151](../requirements/user-stories/U
 | Target | `authorization-role`, ID of the role |
 | Details | `name`, `permissions` (the approved ones), `assignableToServiceAccounts`, `privileged`; `pendingPermissions` when administrative permissions wait for the approval of a second administrator (US-150) |
 
+### `role.changed`
+
+A custom authorization role was changed ([US-183](../requirements/user-stories/US-183-change-delete-custom-role.md), [REQ-240](../requirements/req/REQ-240-change-delete-custom-role.md), UC-23 A9; change us-183-change-delete-custom-role D5). A request that changes nothing writes no event.
+
+| Field | Value |
+|---|---|
+| Category / severity / outcome | `security` / `high` if the role was or is privileged, otherwise `info` / `success` |
+| Actor | the person with `role:assign` |
+| Target | `authorization-role`, ID of the role |
+| Details | `old`, `new`: each only with the changed ones of `name`, `permissions` (the approved ones) and `assignableToServiceAccounts`; `descriptionChanged`; `pendingPermissions` when added administrative permissions wait for the approval of a second administrator (US-150); `privileged` |
+
+### `role.deleted`
+
+A custom authorization role that nothing used was deleted ([US-183](../requirements/user-stories/US-183-change-delete-custom-role.md), REQ-240).
+
+| Field | Value |
+|---|---|
+| Category / severity / outcome | `security` / `high` for a privileged role, otherwise `info` / `success` |
+| Actor | the person with `role:assign` |
+| Target | `authorization-role`, ID of the role |
+| Details | `name`, `permissions` at the deletion |
+
 ### `role.assigned`
 
 A role was assigned locally to a person ([US-144](../requirements/user-stories/US-144-assign-and-revoke-local-role.md), ADR-032 §7).
@@ -482,7 +504,7 @@ A pending request was cancelled without a decision (US-150, REQ-194): by switchi
 
 ### `role.permissions-approved`
 
-The administrative permissions of a new role were approved by a second administrator (US-150, REQ-194); holders of the role gain them with the next permission evaluation.
+The administrative permissions of a new or changed role were approved by a second administrator (US-150, REQ-194); holders of the role gain them with the next permission evaluation.
 
 | Field | Value |
 |---|---|

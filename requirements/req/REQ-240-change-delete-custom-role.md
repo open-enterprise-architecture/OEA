@@ -3,8 +3,8 @@ id: REQ-240
 title: Change and delete custom authorization roles
 type: functional
 priority: must
-status: proposed
-version: 0.1.0
+status: realized
+version: 0.2.0
 created: 2027-01-01
 last_updated: 2027-01-01
 author: requirements-engineer
@@ -12,7 +12,7 @@ references:
   use_cases:
     - UC-23
   business_objects:
-    - role
+    - authorization-role
     - person
   business_rules: []
   stakeholders:
@@ -31,15 +31,15 @@ superseded_by: []
 
 ## Statement
 
-The system MUST let holders of `role:assign` change the name, description and permissions of a custom authorization role and delete a custom role that is no longer used. Built-in roles MUST NOT be changed or deleted, and nobody MUST change a role they hold.
+The system MUST let holders of `role:assign` change the name, description and permissions of a custom authorization role and delete a custom role that is no longer used. Built-in roles MUST NOT be changed or deleted, and nobody MUST change or delete a role they hold.
 
 ## Rationale
 
-A custom role that was defined wrongly can be neither corrected nor removed today; a permission granted too widely stays until every assignment is revoked.
+A custom role that was defined wrongly could be neither corrected nor removed; a permission granted too widely stays until every assignment is revoked.
 
 ## Context
 
-Not implemented; the contract describes `updateAuthorizationRole` and `deleteAuthorizationRole` as planned. The rules follow from ADR-032 (SoD-1, SoD-2, SoD-4, SoD-5) and from this description. Creating a role is implemented (REQ-157, [US-151](../user-stories/US-151-define-custom-authorization-role.md)).
+Implemented by the OpenSpec change `us-183-change-delete-custom-role`. The rules follow from ADR-032 (SoD-1, SoD-2, SoD-4, SoD-5) and from this description. Creating a role was implemented before (REQ-157, [US-151](../user-stories/US-151-define-custom-authorization-role.md)).
 
 ## Type-Specific Fields
 
@@ -51,7 +51,7 @@ Not implemented; the contract describes `updateAuthorizationRole` and `deleteAut
 
 **Output / Behavior**: the changed role; it applies to all holders within 60 s
 
-**Error cases**: missing permission or a role the caller holds 403; unknown role 404; built-in role or role in use 409; unknown permission, SoD-2 violation or an administrative permission for service accounts 422
+**Error cases**: missing permission or a role the caller holds 403; unknown role 404; changed meanwhile 412; built-in role, role in use or permissions waiting for approval 409; unknown permission, SoD-2 violation or an administrative permission for service accounts 422
 
 ## Acceptance Criteria
 
@@ -64,7 +64,7 @@ Not implemented; the contract describes `updateAuthorizationRole` and `deleteAut
 **AC2** (Own role):
 
 - Given: Max holds the role himself
-- When: he changes it
+- When: he changes or deletes it
 - Then: it is rejected with 403 and nothing changes
 
 **AC3** (Separation of duties):
@@ -80,33 +80,37 @@ Not implemented; the contract describes `updateAuthorizationRole` and `deleteAut
 
 **AC5** (Delete):
 
-- Given: no assignment, group mapping, property visibility or override list names the role
+- Given: no assignment that has not ended, group mapping, property visibility, override list or exemption from the second factor names the role
 - When: Max deletes it
-- Then: it is no longer offered, and `role.deleted` is audited
+- Then: it is no longer offered, its ID stays taken, and `role.deleted` is audited
 
 **AC6** (Role in use):
 
 - Given: one of these still names the role
 - When: Max deletes it
-- Then: it is rejected with 409 and nothing changes
+- Then: it is rejected with 409, the answer says what uses the role, and nothing changes
 
 **AC7** (Built-in role):
 
 - When: Max changes or deletes the role `viewer`
-- Then: it is rejected and nothing changes (SoD-5)
+- Then: it is rejected with 409 and nothing changes (SoD-5)
 
 **AC8** (Four-eyes approval):
 
 - Given: the approval of privileged changes is switched on (REQ-194)
 - When: Max adds an administrative permission to a role
-- Then: the addition has no effect until a second person approves it
+- Then: the addition has no effect until a second person approves it; the holders keep what they had, and the role is neither changed nor deleted until the decision
+
+**AC9** (Limits):
+
+- Then: a name of 1 to 100 characters, a description of at most 1000 and at most 50 permissions are accepted, anything beyond is rejected with 400
 
 ## Verification Method
 
-- [ ] Method: test (automated)
+- [x] Method: test (automated)
 - [ ] Test setup: integration tests of both operations with every place that names a role; component tests of the page
 - [ ] Pass criterion: all acceptance criteria green
-- [ ] Integrated in CI: planned
+- [ ] Integrated in CI: yes
 
 ## Dependencies
 
@@ -126,3 +130,4 @@ Not implemented; the contract describes `updateAuthorizationRole` and `deleteAut
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2027-01-01 | requirements-engineer | Initial draft (owner decision 2027-01-01, sprint S34) |
+| 0.2.0 | 2027-01-01 | Change us-183-change-delete-custom-role | Implemented; uses of a role, waiting permissions, 409 for built-in roles and limits stated; business object corrected |

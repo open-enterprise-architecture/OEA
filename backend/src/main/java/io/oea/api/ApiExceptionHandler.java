@@ -954,6 +954,14 @@ public class ApiExceptionHandler {
 		return ResponseEntity.status(ex.reason().status()).body(problem);
 	}
 
+	/** A role that is still in use, with what uses it (design D3 of us-183-change-delete-custom-role). */
+	@ExceptionHandler(io.oea.app.access.RoleInUseException.class)
+	ResponseEntity<ProblemDetail> roleInUse(io.oea.app.access.RoleInUseException ex) {
+		ProblemDetail problem = problem(HttpStatus.CONFLICT, ex.type(), ex.title(), ex.getMessage());
+		problem.setProperty("usage", ex.usage());
+		return ResponseEntity.status(HttpStatus.CONFLICT).body(problem);
+	}
+
 	@ExceptionHandler(ConflictException.class)
 	ResponseEntity<ProblemDetail> conflict(ConflictException ex) {
 		return ResponseEntity.status(HttpStatus.CONFLICT)
