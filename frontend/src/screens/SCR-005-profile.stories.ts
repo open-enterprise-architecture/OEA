@@ -73,3 +73,13 @@ export const WithoutSecondFactor: Story = {
     await expect(await canvas.findByTestId('no-second-factor')).toBeInTheDocument()
   },
 }
+
+/** The section "My data": everything OEA stores about the person as one file (US-185 AC7). */
+export const PersonalData: Story = {
+  ...page(ME, FACTORS),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const section = within(await canvas.findByTestId('personal-data-section'))
+    await expect(section.getByRole('button', { name: 'Export my data' })).toBeEnabled()
+  },
+}

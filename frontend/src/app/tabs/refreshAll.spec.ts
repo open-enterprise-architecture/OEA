@@ -37,12 +37,14 @@ import { entityViewApi, ME_DETAILS_READER, TYPE_DATA_OBJECT } from '../../test/e
 import CatalogsPage from '../../features/catalog/pages/CatalogsPage.vue'
 import DashboardsPage from '../../features/dashboard/pages/DashboardsPage.vue'
 import DiagramsPage from '../../features/diagram/pages/DiagramsPage.vue'
+import PersonsPage from '../../features/access/pages/PersonsPage.vue'
 import ServiceAccountsPage from '../../features/access/pages/ServiceAccountsPage.vue'
 import AuthorizationRolesPage from '../../features/access/pages/AuthorizationRolesPage.vue'
 import { CATALOGS, ME_VIEWER, METATYPES } from '../../test/catalogs'
 import { routedFetch } from '../../test/fetch'
 import { dashboardApi, FILLED_DASHBOARD, ME_READER as ME_DASHBOARD_READER } from '../../test/dashboards'
 import { diagramApi, DIAGRAMS, ME_DIAGRAM_READER } from '../../test/diagrams'
+import { personsApi } from '../../test/persons'
 import { serviceAccountApi } from '../../test/service-accounts'
 import { IDS as METAMODEL_IDS, metamodelApi } from '../../test/metamodel'
 
@@ -279,6 +281,13 @@ const CASES: Case[] = [
     to: 'ci-scanner2',
     base: () => serviceAccountApi().fetch,
     open: (fetchFn) => inRouterView('/admin/service-accounts', ServiceAccountsPage, () => ({ fetchFn }), fetchFn),
+  },
+  {
+    name: 'PersonsPage',
+    from: 'Erika Example',
+    to: 'Erika Changed',
+    base: () => personsApi().fetch,
+    open: (fetchFn) => inRouterView('/admin/persons', PersonsPage, () => ({ fetchFn }), fetchFn),
   },
   {
     name: 'AuthorizationRolesPage',

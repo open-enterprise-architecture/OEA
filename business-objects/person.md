@@ -2,7 +2,7 @@
 identifier: person
 name_de: Person (Konto)
 name_en: Person (Account)
-version: 0.12.0
+version: 0.14.0
 status: draft
 maturity: initial
 owner_role: Business Engineer
@@ -187,6 +187,8 @@ detailLevel: reference-only
 
 ## Notes
 
+The personal data of a person can be exported as one file (REQ-189, [US-185](../requirements/user-stories/US-185-export-personal-data.md), change `us-185-export-personal-data`): the account with everything that refers to it, or a person who exists only as an element of the EA model. A new reference to `persons` in the schema needs a decision whether it belongs to the export; a test enforces it.
+
 The transitions `active ⇄ inactive` and `invited`/`active`/`inactive` → `offboarded` are realized by `changePersonStatus` (change `us-148-person-lifecycle`). `offboarded → invited` is rejected while `allowReactivationOfOffboarded` cannot be enabled, and status changes of service accounts are rejected there: a service account is deactivated only by `deactivateServiceAccount` (change `us-142-service-accounts`), and for good. Names of service accounts are unique ignoring case.
 
 First modeled in the context of UC-01 Login. Version 0.3.0 implements ADR-032 DM-4/DM-7 and the security review follow-ups SEC-06/SEC-07: the boolean `active` could not express `inactive` vs. `offboarded` and REQ-004 checks the lifecycle status; e-mail-based matching allowed account takeover, hence the separate identity binding with a unique (`issuer`, `subject`) constraint. The binding is a separate table instead of reusing `external_ref_system/external_ref_id`, because those reference the HR master system and a person may log in through more than one provider. `personType` was already in the data model and is now documented here.
@@ -214,3 +216,4 @@ Open questions:
 | 0.11.0 | 2026-12-06 | Change api-2-if-match-shared-resources | Attribute `version` of the person and of the identity binding (ADR-052): the person covers name, description, status, entity link and the roles of a service account set through its update; credentials, bindings and role assignments are rows of their own |
 | 0.12.0 | 2026-12-10 | Change us-082-spell-checking | Spell checking preferences `spellCheckEnabled`, `spellCheckStyleHints` and `spellCheckLanguage` (REQ-080) |
 | 0.13.0 | 2026-12-17 | Change us-150-four-eyes-approval | A person receives in-app notifications (`notifications`, US-150): approval requests, decisions and privileged changes; read with `GET /me/notifications`, kept 90 days |
+| 0.14.0 | 2027-01-01 | Change us-185-export-personal-data | Export of the personal data (REQ-189 AC1); no attribute changed |

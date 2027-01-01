@@ -209,4 +209,5 @@ curl "${auth[@]}" -H "If-Match: \"$((VERSION + 1))\"" -d '{"status": "offboarded
 - Other changes are refused with `409` (`invalid-status-transition`): an unchanged status, `invited` → `active` (only the first login does that), and every change of an offboarded person. Reactivating offboarded persons is not possible yet.
 - You cannot change your own status (`403`). Service accounts are refused with `422`.
 - If the person is the last way to administer the instance (an open-ended `system-admin` assignment), the change is refused with `409` (`last-admin-path`, see [Assign roles to a single person](./roles-and-permissions#assign-roles-to-a-single-person)).
+- The data of an offboarded person can still be [exported](./persons).
 - Every change is recorded in the audit trail (`person.status-changed`, `session.revoked` per ended session, `role.revoked` per revoked assignment).

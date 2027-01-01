@@ -42,8 +42,9 @@ Jede angemeldete Person und jedes Systemadministrator-Konto darf pro Minute eine
 | `oea.web.rate-limit.entity-batch-per-minute` (`OEA_WEB_RATELIMIT_ENTITYBATCHPERMINUTE`) | `10` | `POST /entities/batch`, zusätzlich zum Request-Limit |
 | `oea.web.rate-limit.analysis-export-per-minute` (`OEA_WEB_RATELIMIT_ANALYSISEXPORTPERMINUTE`) | `10` | `GET /continuum/analysis/export`, zusätzlich zum Request-Limit |
 | `oea.web.rate-limit.catalog-export-per-minute` (`OEA_WEB_RATELIMIT_CATALOGEXPORTPERMINUTE`) | `10` | `GET /catalogs/{id}/export` und `GET /portal/catalogs/{id}/export` zusammen, zusätzlich zum Request-Limit |
+| `oea.web.rate-limit.personal-data-export-per-minute` (`OEA_WEB_RATELIMIT_PERSONALDATAEXPORTPERMINUTE`) | `10` | die drei Exporte von [Personendaten](./persons) zusammen, zusätzlich zum Request-Limit |
 
-Alle vier Werte müssen mindestens `1` sein, sonst startet das Backend nicht, und die Meldung nennt die vier Einstellungen. Die erste Abweisung eines Principals innerhalb einer Minute wird im Audit-Trail als `auth.throttled` mit dem Scope `principal` festgehalten; bei dem Limit eines einzelnen Endpunkts nennen die Details ihn in `limit` (`entity-batch`, `analysis-export` oder `catalog-export`).
+Alle fünf Werte müssen mindestens `1` sein, sonst startet das Backend nicht, und die Meldung nennt die fünf Einstellungen. Die erste Abweisung eines Principals innerhalb einer Minute wird im Audit-Trail als `auth.throttled` mit dem Scope `principal` festgehalten; bei dem Limit eines einzelnen Endpunkts nennen die Details ihn in `limit` (`entity-batch`, `analysis-export`, `catalog-export` oder `personal-data-export`).
 
 Die Zähler liegen im Speicher des Backends. Betreibst du mehrere Backend-Instanzen hinter einem Load Balancer, zählt jede Instanz für sich, sodass ein Principal bis zum Limit mal der Zahl der Instanzen senden kann. Nach einem Neustart beginnt die Zählung von vorn.
 

@@ -7,7 +7,7 @@ covers:
 
 # Administration
 
-Abgesehen von der Metamodell-Konfiguration, der Sichtbarkeit von Eigenschaften, den Rollen, den Service-Accounts und den Systemeinstellungen (Diagramm-Rendering, Rechtschreibprüfung) hat die Administration in dieser Version keine Bildschirme; du administrierst die Instanz über die [API](../api/). Die Beispiele in diesem Kapitel verwenden `curl` und `jq` und halten Passwörter und Geheimnisse von der Kommandozeile fern.
+Abgesehen von der Metamodell-Konfiguration, der Sichtbarkeit von Eigenschaften, den Rollen, den Personen, den Service-Accounts, dem Audit-Log und den Systemeinstellungen (Diagramm-Rendering, Rechtschreibprüfung) hat die Administration in dieser Version keine Bildschirme; du administrierst die Instanz über die [API](../api/). Die Beispiele in diesem Kapitel verwenden `curl` und `jq` und halten Passwörter und Geheimnisse von der Kommandozeile fern.
 
 - [Identity-Provider und Personen](./identity-providers): einen OpenID-Connect-Provider anbinden und Personen an ihre Identitäten binden
 - [Rollen und Berechtigungen](./roles-and-permissions): die eingebauten Rollen und wie du sie über IdP-Gruppen vergibst
@@ -16,6 +16,7 @@ Abgesehen von der Metamodell-Konfiguration, der Sichtbarkeit von Eigenschaften, 
 - [Metamodell-Datei importieren](./metamodel-import): einen Export oder eine Paketdatei mit Vorschau und Auswahl der Einträge einlesen
 - [Sichtbarkeit von Eigenschaften](./property-visibility): festlegen, wer die Werte jeder Eigenschaft sehen und schreiben darf
 - [Vier-Augen-Genehmigung](./four-eyes-approval): einen zweiten Administrator für privilegierte Änderungen verlangen, über Anfragen entscheiden und Benachrichtigungen lesen
+- [Personen und Personendaten](./persons): die Konten sehen und alles exportieren, was über eine Person gespeichert ist
 - [Service-Accounts](./service-accounts): externen Systemen mit einem ablaufenden Client-Secret Zugriff auf die API geben
 - [Audit-Log lesen](./audit-log): Audit-Ereignisse filtern und lesen, was sich geändert hat, im Client und im Portal
 - [Diagramm-Rendering](./diagram-rendering): die Dienste PlantUML und Draw.io in den Systemeinstellungen einschalten und testen

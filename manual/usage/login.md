@@ -2,7 +2,7 @@
 title: Logging in
 covers:
   screens: [SCR-001, SCR-003, SCR-004, SCR-005]
-  stories: [US-001, US-003, US-005, US-006, US-009, US-010, US-011, US-021, US-022, US-023, US-024, US-025, US-026, US-027, US-029, US-030, US-031, US-140]
+  stories: [US-001, US-003, US-005, US-006, US-009, US-010, US-011, US-021, US-022, US-023, US-024, US-025, US-026, US-027, US-029, US-030, US-031, US-140, US-185]
 ---
 
 # Logging in
@@ -63,6 +63,8 @@ The badge next to *Second factor* says *Session confirmed* or *Not confirmed*. E
 Under *Language* you choose the language of the user interface: *Deutsch*, *English*, *Français* or *Italiano*, or *Language of the browser* (the default). The change applies at once and to all your sessions. Menus, buttons and messages exist in English and German; with French or Italian they appear in English, while the names of entity types and values appear in your language wherever your organization has translated them. Before you log in, the language of your browser applies.
 
 Under *Spell checking* you switch the check on and off, show or hide style hints, and choose the check language (*Automatic*, which follows the language of the user interface, or one of the seven languages). These are the same settings as in the toolbar of the chapter editor (see [Spell checking](./entity-documentation#spell-checking)); they apply at once to the chapter editor and to the descriptions and free-text properties of entities, and they are saved for you. The local system admin account has no stored settings: its changes apply until you reload the page, and the page says so.
+
+Under *My data* you download everything OEA stores about you as a file: choose *Export my data*. You need no permission for it. What the file contains is described in [Persons and personal data](../administration/persons#content). The local system admin account has no personal data, so the section is missing there.
 
 ## Set up a second factor {#set-up-a-second-factor}
 

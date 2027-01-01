@@ -293,6 +293,7 @@
         "account-linked": "Konto mit Person verknüpft",
         "activated": "Person aktiviert",
         "created": "Person erstellt",
+        "data-exported": "Personendaten exportiert",
         "identity-bound": "Identität verknüpft",
         "identity-unbound": "Identität gelöst",
         "password-reset": "Passwort zurückgesetzt",
@@ -714,7 +715,12 @@
       "notStored": "Dein Konto hat keine gespeicherten Einstellungen. Änderungen gelten, bis du die Seite neu lädst.",
       "title": "Rechtschreibprüfung"
     },
-    "title": "Profil"
+    "title": "Profil",
+    "personalData": {
+      "title": "Meine Daten",
+      "intro": "Eine JSON-Datei mit allem, was OEA über dich speichert: Konto, Anmeldungen, Rollen, Notizen, Kommentare und deine Aktivität. Sie enthält keine Passwörter und keine Namen anderer, es sei denn, jemand hat einen in einen Text geschrieben.",
+      "button": "Meine Daten exportieren"
+    }
   },
   "secondFactor": {
     "active": "Zweiter Faktor aktiv",
@@ -4797,5 +4803,44 @@
       "fieldGone": "Das Feld gibt es nicht mehr.",
       "readOnly": "Du kannst dieses Feld nicht ändern."
     }
+  },
+  "personalData": {
+    "button": "Daten exportieren",
+    "buttonOf": "Daten exportieren: {name}",
+    "done": "Die Datei {name} wurde heruntergeladen.",
+    "failed": "Der Export ist fehlgeschlagen.",
+    "forbidden": "Du darfst diese Daten nicht exportieren.",
+    "notFound": "Diese Person gibt es nicht mehr.",
+    "throttled": "Zu viele Exporte. Versuche es in {seconds} Sekunden noch einmal.",
+    "timeout": "Der Export hat zu lange gedauert. Versuche es später noch einmal."
+  },
+  "persons": {
+    "accounts": "Konten",
+    "actions": "Aktionen",
+    "cut": "{shown} von {count} Konten werden angezeigt. Grenze den Filter ein, um die anderen zu finden.",
+    "deleted": "Gelöscht",
+    "elements": "Personen ohne Konto",
+    "elementsIntro": "Personen, die nur in der Architektur vorkommen, zum Beispiel als Verantwortliche einer Applikation.",
+    "email": "E-Mail-Adresse",
+    "empty": "Kein Konto passt.",
+    "filter": "Nach Name oder E-Mail-Adresse filtern",
+    "intro": "Die Konten der Personen, die mit OEA arbeiten, und der Export von allem, was über eine Person gespeichert ist.",
+    "loadFailed": "Die Personen konnten nicht geladen werden.",
+    "more": "Mehr als 50 Personen passen. Gib mehr vom Namen ein.",
+    "name": "Name",
+    "noAccess": "Du brauchst die Berechtigung person:manage, um die Personen zu sehen.",
+    "noExport": "Um die Daten einer Person zu exportieren, brauchst du zusätzlich die Berechtigung audit:read, weil die Datei die Audit-Ereignisse der Person enthält.",
+    "noneFound": "Keine Person ohne Konto passt.",
+    "search": "Name, mindestens 2 Zeichen",
+    "searchButton": "Suchen",
+    "searchFailed": "Die Suche ist fehlgeschlagen.",
+    "status": "Status",
+    "statusValue": {
+      "active": "Aktiv",
+      "inactive": "Inaktiv",
+      "invited": "Eingeladen",
+      "offboarded": "Ausgetreten"
+    },
+    "title": "Personen"
   }
 }

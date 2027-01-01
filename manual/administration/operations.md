@@ -42,8 +42,9 @@ Every logged-in person and system admin account may send a limited number of req
 | `oea.web.rate-limit.entity-batch-per-minute` (`OEA_WEB_RATELIMIT_ENTITYBATCHPERMINUTE`) | `10` | `POST /entities/batch`, in addition to the request limit |
 | `oea.web.rate-limit.analysis-export-per-minute` (`OEA_WEB_RATELIMIT_ANALYSISEXPORTPERMINUTE`) | `10` | `GET /continuum/analysis/export`, in addition to the request limit |
 | `oea.web.rate-limit.catalog-export-per-minute` (`OEA_WEB_RATELIMIT_CATALOGEXPORTPERMINUTE`) | `10` | `GET /catalogs/{id}/export` and `GET /portal/catalogs/{id}/export` together, in addition to the request limit |
+| `oea.web.rate-limit.personal-data-export-per-minute` (`OEA_WEB_RATELIMIT_PERSONALDATAEXPORTPERMINUTE`) | `10` | the three exports of [personal data](./persons) together, in addition to the request limit |
 
-All four values must be at least `1`; otherwise the backend does not start and the message names the four settings. The first rejection of a principal within a minute is recorded in the audit trail as `auth.throttled` with the scope `principal`; for a limit of a single endpoint, the details name it in `limit` (`entity-batch`, `analysis-export` or `catalog-export`).
+All five values must be at least `1`; otherwise the backend does not start and the message names the five settings. The first rejection of a principal within a minute is recorded in the audit trail as `auth.throttled` with the scope `principal`; for a limit of a single endpoint, the details name it in `limit` (`entity-batch`, `analysis-export`, `catalog-export` or `personal-data-export`).
 
 The counters are kept in the memory of the backend. If you run several backend instances behind a load balancer, each instance counts on its own, so a principal can send up to the limit times the number of instances. After a restart, the counting starts again.
 

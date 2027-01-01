@@ -1,4 +1,4 @@
-// The grouped menus of the menu bar (US-170 AC8, design D3 of us-170-main-window): the 16 links of the former header as
+// The grouped menus of the menu bar (US-170 AC8, design D3 of us-170-main-window): the links of the pages as
 // data, each with the permission rule of its page. The menus hide links only; the server and the pages check the
 // permissions as before.
 
@@ -35,6 +35,7 @@ export const MENU_ENTRIES: MenuEntry[] = [
   { id: 'override', group: 'metamodel', to: '/admin/override-roles', label: 'override.title', testId: 'header-override', allowed: has('visibility:configure') },
   { id: 'roles', group: 'administration', to: '/admin/roles', label: 'roles.title', testId: 'header-roles', allowed: has('role:assign') },
   { id: 'approvals', group: 'administration', to: '/admin/approval-requests', label: 'approvals.title', testId: 'header-approvals', allowed: has('role:assign') },
+  { id: 'persons', group: 'administration', to: '/admin/persons', label: 'persons.title', testId: 'header-persons', allowed: has('person:manage') },
   { id: 'service-accounts', group: 'administration', to: '/admin/service-accounts', label: 'serviceAccounts.title', testId: 'header-service-accounts', allowed: has('service-account:manage') },
   { id: 'audit-log', group: 'administration', to: '/admin/audit-log', label: 'auditLog.title', testId: 'header-audit-log', allowed: has('audit:read') },
   { id: 'settings', group: 'administration', to: '/admin/settings', label: 'systemSettings.title', testId: 'header-settings', allowed: has('settings:manage') },

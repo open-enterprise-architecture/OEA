@@ -125,7 +125,7 @@ describe('refresh when shown (D8)', () => {
   const pages = files.filter(([path]) => /\/pages\/[A-Za-z]+Page\.vue$/.test(path))
 
   it('knows every page', () => {
-    expect(pages.length).toBe(39)
+    expect(pages.length).toBe(40)
   })
   it('names every page that neither reads again when shown nor has a reason', () => {
     const missing = pages.filter(([, text]) => !/useLiveView|useRefreshWhenShown/.test(text)).map(([path]) => path.split('/').pop()!).filter((name) => !(name in EXCEPTIONS))

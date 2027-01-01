@@ -110,7 +110,7 @@ A login name or a source address reached its throttling threshold (REQ-168), or 
 | Category / severity / outcome | `security` / `warning` / `denied` |
 | Actor | `unauthenticated` for the scopes `account` and `address`; the throttled principal for the scope `principal` |
 | Target | – |
-| Details | `scope` (`account`: 5 failures of one login name within 15 minutes; `address`: 100 failures of local logins and setup-token attempts from one source address within 10 minutes; `principal`: the principal reached a rate limit), for `principal` also `limit` (`requests`, `entity-batch`, `analysis-export` or `catalog-export`) and `limitPerMinute` |
+| Details | `scope` (`account`: 5 failures of one login name within 15 minutes; `address`: 100 failures of local logins and setup-token attempts from one source address within 10 minutes; `principal`: the principal reached a rate limit), for `principal` also `limit` (`requests`, `entity-batch`, `analysis-export`, `catalog-export` or `personal-data-export`) and `limitPerMinute` |
 
 ### `auth.logout`
 
@@ -390,6 +390,17 @@ An administrator reset the second factors of a person who lost every device ([RE
 | Actor | the administrator |
 | Target | `person`, ID of the person |
 | Details | `credentialsRevoked`, `sessionsRevoked` (counts), `reason` if given |
+
+### `person.data-exported`
+
+The personal data of a person was exported as a file ([US-185](../requirements/user-stories/US-185-export-personal-data.md), [REQ-189](../requirements/req/REQ-189-data-subject-rights-persons.md) AC1 AC8); written before the file is sent. A rejected export writes no event; a value read through an override role is recorded as `property-override-access` with the channel `personal-data`.
+
+| Field | Value |
+|---|---|
+| Category / severity / outcome | `access` / `info` / `success` |
+| Actor | the exporting person |
+| Target | `person`, ID of the person; `entity`, ID of the element, for a person without an account |
+| Details | `own` (`true` for the export of the own data); never the content or a name |
 
 ### `settings.second-factor-policy-changed`
 

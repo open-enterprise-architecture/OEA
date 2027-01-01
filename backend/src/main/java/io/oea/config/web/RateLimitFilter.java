@@ -45,6 +45,13 @@ public class RateLimitFilter extends OncePerRequestFilter {
 	/** The paths of the catalog export of the client and of the portal, below the API prefix. */
 	static final Pattern CATALOG_EXPORT_PATH = Pattern.compile("^/api/v1/(portal/)?catalogs/[^/]+/export$");
 
+	/** Limit name of the exports of personal data (change us-185-export-personal-data). */
+	static final String PERSONAL_DATA_EXPORT = "personal-data-export";
+
+	/** The paths of the three exports of personal data, below the API prefix. */
+	static final Pattern PERSONAL_DATA_EXPORT_PATH = Pattern
+		.compile("^/api/v1/(me|admin/persons/[^/]+|admin/person-elements/[^/]+)/personal-data$");
+
 	private final RateLimiter limiter;
 
 	private final AuditWriter audit;
@@ -57,8 +64,11 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
 	private final int catalogExportsPerMinute;
 
+	private final int personalDataExportsPerMinute;
+
 	public RateLimitFilter(RateLimiter limiter, AuditWriter audit, int requestsPerMinute, int batchesPerMinute,
-			int exportsPerMinute, int catalogExportsPerMinute) {
+			int exportsPerMinute, int catalogExportsPerMinute, int personalDataExportsPerMinute) {
+		this.personalDataExportsPerMinute = personalDataExportsPerMinute;
 		this.catalogExportsPerMinute = catalogExportsPerMinute;
 		this.limiter = limiter;
 		this.audit = audit;
@@ -100,6 +110,12 @@ public class RateLimitFilter extends OncePerRequestFilter {
 			decision = this.limiter.acquire(key, CATALOG_EXPORT, this.catalogExportsPerMinute);
 			limit = this.catalogExportsPerMinute;
 			limitName = CATALOG_EXPORT;
+		}
+		else if (decision.allowed() && "GET".equals(request.getMethod())
+				&& PERSONAL_DATA_EXPORT_PATH.matcher(RequestPaths.normalized(request)).matches()) {
+			decision = this.limiter.acquire(key, PERSONAL_DATA_EXPORT, this.personalDataExportsPerMinute);
+			limit = this.personalDataExportsPerMinute;
+			limitName = PERSONAL_DATA_EXPORT;
 		}
 		if (decision.allowed()) {
 			chain.doFilter(request, response);

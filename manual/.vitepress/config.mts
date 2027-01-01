@@ -51,6 +51,7 @@ const chapters: Chapter[] = [
       { path: 'metamodel-editing', title: { en: 'Editing the metamodel', de: 'Metamodell bearbeiten' } },
       { path: 'property-visibility', title: { en: 'Property visibility', de: 'Sichtbarkeit von Eigenschaften' } },
       { path: 'four-eyes-approval', title: { en: 'Four-eyes approval', de: 'Vier-Augen-Genehmigung' } },
+      { path: 'persons', title: { en: 'Persons and personal data', de: 'Personen und Personendaten' } },
       { path: 'service-accounts', title: { en: 'Service accounts', de: 'Service-Accounts' } },
       { path: 'audit-log', title: { en: 'Reading the audit log', de: 'Audit-Log lesen' } },
       { path: 'diagram-rendering', title: { en: 'Diagram rendering', de: 'Diagramm-Rendering' } },

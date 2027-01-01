@@ -293,6 +293,7 @@
         "account-linked": "Account linked to a person",
         "activated": "Person activated",
         "created": "Person created",
+        "data-exported": "Personal data exported",
         "identity-bound": "Identity bound",
         "identity-unbound": "Identity unbound",
         "password-reset": "Password reset",
@@ -714,7 +715,12 @@
       "notStored": "Your account has no stored preferences. Changes apply until you reload the page.",
       "title": "Spell checking"
     },
-    "title": "Profile"
+    "title": "Profile",
+    "personalData": {
+      "title": "My data",
+      "intro": "A JSON file with everything OEA stores about you: account, sign-ins, roles, notes, comments and your activity. It contains no passwords and no names of other people, except where someone wrote one in a text.",
+      "button": "Export my data"
+    }
   },
   "secondFactor": {
     "active": "Second factor active",
@@ -4797,5 +4803,44 @@
       "fieldGone": "The field is no longer there.",
       "readOnly": "You cannot change this field."
     }
+  },
+  "personalData": {
+    "button": "Export data",
+    "buttonOf": "Export data: {name}",
+    "done": "The file {name} was downloaded.",
+    "failed": "The export failed.",
+    "forbidden": "You may not export this data.",
+    "notFound": "This person no longer exists.",
+    "throttled": "Too many exports. Try again in {seconds} seconds.",
+    "timeout": "The export took too long. Try again later."
+  },
+  "persons": {
+    "accounts": "Accounts",
+    "actions": "Actions",
+    "cut": "{shown} of {count} accounts are shown. Narrow the filter to find the others.",
+    "deleted": "Deleted",
+    "elements": "Persons without an account",
+    "elementsIntro": "Persons who appear only in the architecture, for example as the owner of an application.",
+    "email": "E-mail address",
+    "empty": "No account matches.",
+    "filter": "Filter by name or e-mail address",
+    "intro": "The accounts of the people who work with OEA, and the export of everything stored about a person.",
+    "loadFailed": "The persons could not be loaded.",
+    "more": "More than 50 persons match. Enter more of the name.",
+    "name": "Name",
+    "noAccess": "You need the permission person:manage to see the persons.",
+    "noExport": "To export the data of a person you also need the permission audit:read, because the file contains the person's audit events.",
+    "noneFound": "No person without an account matches.",
+    "search": "Name, at least 2 characters",
+    "searchButton": "Search",
+    "searchFailed": "The search failed.",
+    "status": "Status",
+    "statusValue": {
+      "active": "Active",
+      "inactive": "Inactive",
+      "invited": "Invited",
+      "offboarded": "Offboarded"
+    },
+    "title": "Persons"
   }
 }
