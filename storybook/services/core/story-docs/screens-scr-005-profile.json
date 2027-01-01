@@ -20,6 +20,12 @@
           "id": "screens-scr-005-profile--without-second-factor",
           "name": "Without Second Factor",
           "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-005-profile--personal-data": {
+          "id": "screens-scr-005-profile--personal-data",
+          "name": "Personal Data",
+          "description": "The section \"My data\": everything OEA stores about the person as one file (US-185 AC7).",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
         }
       }
     }

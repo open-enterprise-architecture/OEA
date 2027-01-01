@@ -1,0 +1,27 @@
+{
+  "components": {
+    "screens-scr-075-persons": {
+      "id": "screens-scr-075-persons",
+      "name": "PersonsPage",
+      "path": "./src/screens/SCR-075-persons.stories.ts",
+      "stories": {
+        "screens-scr-075-persons--list": {
+          "id": "screens-scr-075-persons--list",
+          "name": "List",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-075-persons--without-audit-permission": {
+          "id": "screens-scr-075-persons--without-audit-permission",
+          "name": "Without Audit Permission",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-075-persons--export-rejected": {
+          "id": "screens-scr-075-persons--export-rejected",
+          "name": "Export Rejected",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}
