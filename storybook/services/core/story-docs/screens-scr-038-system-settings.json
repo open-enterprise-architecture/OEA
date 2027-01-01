@@ -92,6 +92,12 @@
           "name": "Four Eyes Needs Two Administrators",
           "description": "Enabling needs two administrators: the server answers 422.",
           "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-038-system-settings--portal-release": {
+          "id": "screens-scr-038-system-settings--portal-release",
+          "name": "Portal Release",
+          "description": "The release for the web portal (US-186, us-186-portal-release): the notes need the repository.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
         }
       }
     }
