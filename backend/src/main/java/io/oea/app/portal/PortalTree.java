@@ -50,7 +50,10 @@ public class PortalTree {
 
 	private final NavigationTreeStore store;
 
-	PortalTree(NavigationTreeStore store) {
+	private final PortalReleases releases;
+
+	PortalTree(NavigationTreeStore store, PortalReleases releases) {
+		this.releases = releases;
 		this.store = store;
 	}
 
@@ -71,6 +74,9 @@ public class PortalTree {
 	 */
 	@Transactional(readOnly = true)
 	public Optional<Folder> read(OeaPrincipal principal) {
+		if (!this.releases.repository()) {
+			return Optional.empty();
+		}
 		List<StoredNode> nodes = this.store.nodes();
 		Map<UUID, List<StoredNode>> children = new HashMap<>();
 		StoredNode root = null;

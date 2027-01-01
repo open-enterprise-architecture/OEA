@@ -12,6 +12,7 @@ import { testRouter } from '../../../test/router'
 import PortalCatalogPage from './PortalCatalogPage.vue'
 import PortalDashboardPage from './PortalDashboardPage.vue'
 import PortalEntityPage from './PortalEntityPage.vue'
+import PortalPage from './PortalPage.vue'
 
 // Spec platform/live-views "Web portal" (US-167, REQ-198 AC4): the pages of the portal follow the changes of others.
 const mounted: VueWrapper[] = []
@@ -53,6 +54,27 @@ afterEach(() => {
   vi.useRealTimers()
   mounted.splice(0).forEach((wrapper) => wrapper.unmount())
   document.body.innerHTML = ''
+})
+
+describe('PortalPage live update', () => {
+  it('empties its lists when the release of the repository ends, and ignores changed rows', async () => {
+    const withDashboards = (api: typeof fetch): typeof fetch => async (input, init) => (String(input).includes('/portal/dashboards') ? new Response('[]', { headers: { 'Content-Type': 'application/json' } }) : api(input, init))
+    current = withDashboards(portalApi())
+    const router = testRouter()
+    await router.push('/portal')
+    const wrapper = mount(PortalPage, { props: { fetchFn }, global: { plugins: [ui, router] }, attachTo: document.body })
+    mounted.push(wrapper)
+    await flushPromises()
+    expect(wrapper.find('[data-testid="portal-catalog-list"]').exists()).toBe(true)
+    current = withDashboards(portalApi(undefined, { catalogs: [] }))
+    const before = calls.length
+    emitLive(entityHint(5000))
+    await settle()
+    expect(calls).toHaveLength(before)
+    emitLive({ type: 'access_changed', purgeLocalData: false })
+    await settle()
+    expect(wrapper.find('[data-testid="portal-empty"]').exists()).toBe(true)
+  })
 })
 
 describe('PortalCatalogPage live update', () => {

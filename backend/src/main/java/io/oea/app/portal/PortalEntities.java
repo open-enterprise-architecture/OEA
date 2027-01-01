@@ -32,8 +32,11 @@ public class PortalEntities {
 	/** The audit channel of an override read of a version or a diff in the portal. */
 	static final String HISTORY_CHANNEL = "portal-history";
 
+	private final PortalReleases releases;
+
 	PortalEntities(EntityViews views, EntityDocumentation documentation, EntityMentions mentions,
-			EntityHistory history, EntityVersions versions) {
+			EntityHistory history, EntityVersions versions, PortalReleases releases) {
+		this.releases = releases;
 		this.history = history;
 		this.versions = versions;
 		this.views = views;
@@ -47,6 +50,7 @@ public class PortalEntities {
 	 * @throws NoSuchElementException for an unknown or a deleted entity (404)
 	 */
 	public EntityDocumentation.DocumentList documents(int id, String locale) {
+		this.releases.requireRepository();
 		return this.documentation.list(id, locale);
 	}
 
@@ -56,6 +60,7 @@ public class PortalEntities {
 	 * @throws NoSuchElementException for an unknown entity, document or a deleted entity (404)
 	 */
 	public EntityDocumentation.Document document(int id, UUID collectionId, String locale) {
+		this.releases.requireRepository();
 		return this.documentation.get(id, collectionId, locale);
 	}
 
@@ -65,6 +70,7 @@ public class PortalEntities {
 	 * @throws NoSuchElementException for an unknown chapter, one of another document or a deleted entity (404)
 	 */
 	public EntityDocumentation.Chapter chapter(int id, UUID collectionId, UUID chapterId, String locale) {
+		this.releases.requireRepository();
 		return this.documentation.chapter(id, collectionId, chapterId, locale);
 	}
 
@@ -73,6 +79,9 @@ public class PortalEntities {
 	 * that have gone live resolve.
 	 */
 	public EntityMentions.Names names(List<Integer> ids, List<UUID> deltaIds) {
+		if (!this.releases.repository()) {
+			return new EntityMentions.Names(List.of(), List.of());
+		}
 		return this.mentions.resolve(ids, deltaIds, null);
 	}
 
@@ -82,6 +91,7 @@ public class PortalEntities {
 	 * @throws NoSuchElementException for an unknown or a deleted entity (404)
 	 */
 	public EntityViews.Details details(OeaPrincipal principal, int id) {
+		this.releases.requireRepository();
 		return this.views.details(principal, id, EntityViews.Reach.PORTAL);
 	}
 
@@ -92,6 +102,7 @@ public class PortalEntities {
 	 */
 	public EntityViews.ConnectionPage connections(OeaPrincipal principal, int id, UUID metatypeId, boolean outgoing,
 			int page, int pageSize, String cursor) {
+		this.releases.requireRepository();
 		return this.views.connections(principal, id, metatypeId, outgoing, page, pageSize, cursor,
 				EntityViews.Reach.PORTAL);
 	}
@@ -103,6 +114,7 @@ public class PortalEntities {
 	 * @throws NoSuchElementException for an unknown or a deleted entity (404)
 	 */
 	public EntityHistory.Page history(OeaPrincipal principal, int id, EntityHistory.Query query) {
+		this.releases.requireRepository();
 		this.views.visible(principal, id, EntityViews.Reach.PORTAL);
 		return this.history.read(principal, id, query);
 	}
@@ -113,6 +125,7 @@ public class PortalEntities {
 	 * @throws NoSuchElementException for an unknown or a deleted entity or an unknown version (404)
 	 */
 	public EntityVersions.State version(OeaPrincipal principal, int id, int version) {
+		this.releases.requireRepository();
 		this.views.visible(principal, id, EntityViews.Reach.PORTAL);
 		return this.versions.state(principal, id, version, HISTORY_CHANNEL);
 	}
@@ -123,6 +136,7 @@ public class PortalEntities {
 	 * @throws NoSuchElementException for an unknown or a deleted entity or an unknown version (404)
 	 */
 	public EntityVersions.Diff compare(OeaPrincipal principal, int id, int from, int to) {
+		this.releases.requireRepository();
 		this.views.visible(principal, id, EntityViews.Reach.PORTAL);
 		return this.versions.compare(principal, id, from, to, HISTORY_CHANNEL);
 	}

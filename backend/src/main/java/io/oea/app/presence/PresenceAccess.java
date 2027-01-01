@@ -5,6 +5,7 @@ import io.oea.app.dashboard.Dashboards;
 import io.oea.app.entitydetails.EntityViews;
 import io.oea.app.security.OeaPrincipal;
 import io.oea.app.solution.SolutionEntityDetails;
+import io.oea.app.portal.PortalReleases;
 import io.oea.app.solution.Solutions;
 import java.util.Collection;
 import java.util.HashSet;
@@ -39,8 +40,11 @@ public class PresenceAccess {
 
 	private final Dashboards dashboards;
 
+	private final PortalReleases releases;
+
 	public PresenceAccess(EntityViews entities, Solutions solutions, SolutionEntityDetails solutionEntities,
-			Catalogs catalogs, Dashboards dashboards) {
+			Catalogs catalogs, Dashboards dashboards, PortalReleases releases) {
+		this.releases = releases;
 		this.entities = entities;
 		this.solutions = solutions;
 		this.solutionEntities = solutionEntities;
@@ -62,7 +66,7 @@ public class PresenceAccess {
 
 	/** What the database says about the objects held, loaded once per sweep run. */
 	public record Facts(Set<Integer> entities, Set<UUID> solutions, Map<UUID, Catalogs.Access> catalogs,
-			Map<UUID, Dashboards.Access> dashboards) {
+			Map<UUID, Dashboards.Access> dashboards, boolean released) {
 	}
 
 	/** The facts of the objects, one query per kind of object that occurs. */
@@ -84,13 +88,14 @@ public class PresenceAccess {
 			}
 		}
 		return new Facts(this.entities.active(entities), this.solutions.existing(solutions),
-				this.catalogs.access(catalogs), this.dashboards.access(dashboards));
+				this.catalogs.access(catalogs), this.dashboards.access(dashboards), this.releases.repository());
 	}
 
 	/** Decides by the permissions {@code granted} and the facts; no query. */
 	public Verdict verdict(ObjectKey key, OeaPrincipal principal, Set<String> granted, Facts facts) {
 		boolean client = granted.contains(READ);
-		boolean portal = granted.contains(PORTAL);
+		// the portal shows nothing of a repository that is not released for it
+		boolean portal = granted.contains(PORTAL) && facts.released();
 		Long person = principal.personId();
 		switch (key.room()) {
 			case ENTITY -> {

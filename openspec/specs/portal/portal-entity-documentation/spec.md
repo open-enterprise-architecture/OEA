@@ -64,9 +64,9 @@ Trace: REQ-229, US-072 AC5, REQ-068, REQ-070, REQ-178
 
 ### Requirement: Embedded OEA diagrams in the portal
 
-A holder of `portal:read` SHALL read a diagram of the repository through `getPortalDiagramView` with the reader's visibility, without shapes of deleted entities; an unknown or deleted diagram SHALL answer 404, an ID that is no UUID 400. An OEA diagram block in the portal SHALL draw it read-only with pan and zoom only, and SHALL call no work-area operation.
+A holder of `portal:read` SHALL read a diagram through `getPortalDiagramView` with the reader's visibility, without shapes of deleted entities, and with sticky notes only while they are released; an unknown or deleted diagram SHALL answer 404, an ID that is no UUID 400. A diagram block in the portal SHALL be read-only with pan and zoom, and SHALL call no work-area operation.
 
-Trace: REQ-229, US-072 AC5, REQ-160, owner decision 2026-12-10
+Trace: REQ-229, REQ-242 AC2, US-072 AC5, US-186 AC4, REQ-160, owner decision 2026-12-10
 
 #### Scenario: Diagram in a chapter
 
@@ -89,6 +89,12 @@ Trace: REQ-229, US-072 AC5, REQ-160, owner decision 2026-12-10
 
 - **WHEN** a person without `portal:read` reads "Context View" through the portal
 - **THEN** the request answers 403
+
+#### Scenario: Sticky note in an embedded diagram
+
+- **GIVEN** the embedded diagram has a sticky note, and the notes are not released for the portal
+- **WHEN** Petra opens the chapter, and opens it again after the notes are released
+- **THEN** the diagram is drawn without the note first, and with it afterwards
 
 ### Requirement: Tab "Documentation" on SCR-051
 

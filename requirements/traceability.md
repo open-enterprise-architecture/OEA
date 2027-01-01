@@ -5,7 +5,7 @@
 Traceability from use cases through requirements to user stories, derived from the
 frontmatter and reference sections of the artifacts.
 
-**Total UCs**: 26 | **Total REQs**: 241 | **Total USs**: 185
+**Total UCs**: 26 | **Total REQs**: 242 | **Total USs**: 188
 
 ---
 
@@ -173,6 +173,7 @@ frontmatter and reference sections of the artifacts.
 | [REQ-181](req/REQ-181-electron-hardening-local-data.md) | Electron runtime hardening and local data protection _(rejected)_ | constraint | must | – |
 | [REQ-206](req/REQ-206-documentation-in-solutions.md) | Documentation in solutions | functional | should | [US-158](user-stories/US-158-document-within-a-solution.md), [US-159](user-stories/US-159-document-within-a-plateau-solution.md) |
 | [REQ-234](req/REQ-234-solution-go-live.md) | Go-live of a solution and its open issues | functional | must | [US-152](user-stories/US-152-solution-go-live.md), [US-153](user-stories/US-153-resolve-open-issues.md) |
+| [REQ-242](req/REQ-242-release-for-web-portal.md) | Release of content for the web portal | functional | must | [US-186](user-stories/US-186-release-repository-for-portal.md), [US-187](user-stories/US-187-view-diagram-in-portal.md), [US-188](user-stories/US-188-release-solution-plateau-for-portal.md) |
 
 ### [UC-06](use-cases/UC-06-create-and-use-catalog.md): Create, Configure and Use an Architecture Catalog
 
@@ -202,10 +203,11 @@ frontmatter and reference sections of the artifacts.
 | [REQ-186](req/REQ-186-rate-limits-resource-quotas.md) | Rate limiting and resource quotas | non-functional | must | – |
 | [REQ-196](req/REQ-196-user-manual.md) | Multilingual user manual per release | non-functional | must | – |
 | [REQ-227](req/REQ-227-catalog-csv-export.md) | Export of a catalog as CSV | functional | should | [US-181](user-stories/US-181-export-catalog-csv.md) |
-| [REQ-229](req/REQ-229-portal-catalogs-and-entities.md) | Read shared catalogs and entities in the web portal | functional | must | – |
+| [REQ-229](req/REQ-229-portal-catalogs-and-entities.md) | Read shared catalogs and entities in the web portal | functional | must | [US-186](user-stories/US-186-release-repository-for-portal.md) |
 | [REQ-230](req/REQ-230-entity-details.md) | Show the details of an entity from every view | functional | must | – |
 | [REQ-231](req/REQ-231-delete-and-restore-entities.md) | Delete and restore entities | functional | must | – |
 | [REQ-239](req/REQ-239-delete-catalog.md) | Delete a catalog | functional | should | [US-184](user-stories/US-184-delete-catalog.md) |
+| [REQ-242](req/REQ-242-release-for-web-portal.md) | Release of content for the web portal | functional | must | [US-186](user-stories/US-186-release-repository-for-portal.md), [US-187](user-stories/US-187-view-diagram-in-portal.md), [US-188](user-stories/US-188-release-solution-plateau-for-portal.md) |
 
 ### [UC-07](use-cases/UC-07-create-and-use-dashboard.md): Create, Configure and Use a Dashboard in the Web Portal
 
@@ -239,7 +241,7 @@ frontmatter and reference sections of the artifacts.
 | [REQ-060](req/REQ-060-create-data-object.md) | Create and manage data object (data-object) as an entity | functional | should | [US-063](user-stories/US-063-create-data-object.md) |
 | [REQ-061](req/REQ-061-n-connection-carries-data.md) | n-Connection carries-data — link DataFlow with DataObject | functional | should | [US-064](user-stories/US-064-carries-data-connection.md) |
 | [REQ-062](req/REQ-062-lineage-graph-api.md) | Lineage graph API (traversable paths, upstream/downstream/impact) | functional | should | [US-065](user-stories/US-065-lineage-query.md) |
-| [REQ-063](req/REQ-063-n-connection-canvas-rendering.md) | n-Connection canvas rendering (3-dot indicator + connection panel) | functional | should | [US-066](user-stories/US-066-n-connection-indikator.md), [US-067](user-stories/US-067-connection-panel.md) |
+| [REQ-063](req/REQ-063-n-connection-canvas-rendering.md) | n-Connection canvas rendering (3-dot indicator + connection panel) | functional | should | [US-066](user-stories/US-066-n-connection-indikator.md), [US-067](user-stories/US-067-connection-panel.md), [US-187](user-stories/US-187-view-diagram-in-portal.md) |
 | [REQ-064](req/REQ-064-gdpr-catalog-filter.md) | GDPR catalog filter on data flows (personalDataCategories) | functional | should | [US-068](user-stories/US-068-gdpr-catalog-filter.md), [US-181](user-stories/US-181-export-catalog-csv.md) |
 | [REQ-065](req/REQ-065-n-connection-catalog-join.md) | Catalog join for connection-type primaries and n-connection traversal | functional | should | [US-080](user-stories/US-080-catalog-join-connection-type-primary.md) |
 | [REQ-066](req/REQ-066-entity-creation-workflow.md) | Configurable entity creation workflows (wizard) | functional | must | [US-069](user-stories/US-069-creation-wizard.md) |
@@ -271,8 +273,8 @@ frontmatter and reference sections of the artifacts.
 | REQ | Title | Type | Priority | USs |
 |---|---|---|---|---|
 | [REQ-076](req/REQ-076-bpmn-process-types-metamodel.md) | BPMN process elements and OrganizationalUnit in the metamodel | functional | must | [US-074](user-stories/US-074-create-process-diagram-and-place-bpmn-elements.md) |
-| [REQ-077](req/REQ-077-role-orgunit-person-process-assignment.md) | Assign roles, organizational units and persons to process elements | functional | must | [US-075](user-stories/US-075-assign-lane-orgunit-and-role.md), [US-076](user-stories/US-076-assign-task-to-person.md) |
-| [REQ-081](req/REQ-081-bpmn-dataobject-process-lineage.md) | BPMN DataObject integration and process data lineage | functional | should | [US-083](user-stories/US-083-bpmn-dataobject-enrichment.md) |
+| [REQ-077](req/REQ-077-role-orgunit-person-process-assignment.md) | Assign roles, organizational units and persons to process elements | functional | must | [US-075](user-stories/US-075-assign-lane-orgunit-and-role.md), [US-076](user-stories/US-076-assign-task-to-person.md), [US-187](user-stories/US-187-view-diagram-in-portal.md) |
+| [REQ-081](req/REQ-081-bpmn-dataobject-process-lineage.md) | BPMN DataObject integration and process data lineage | functional | should | [US-083](user-stories/US-083-bpmn-dataobject-enrichment.md), [US-187](user-stories/US-187-view-diagram-in-portal.md) |
 | [REQ-145](req/REQ-145-shape-drag-entity-lookup.md) | Shape Drag-to-Canvas with Entity Lookup and Inline Creation | functional | must | [US-171](user-stories/US-171-stencil-list.md) |
 | [REQ-189](req/REQ-189-data-subject-rights-persons.md) | Data subject rights and minimization for persons | compliance | must | [US-185](user-stories/US-185-export-personal-data.md) |
 | [REQ-235](req/REQ-235-manage-diagrams.md) | Create, list, change, delete and restore diagrams | functional | must | – |
@@ -296,6 +298,7 @@ frontmatter and reference sections of the artifacts.
 | [REQ-147](req/REQ-147-api-completeness-automation.md) | API Completeness and Automation Suitability (API-First) | interface | must | – |
 | [REQ-217](req/REQ-217-edit-proposed-entity.md) | Change a proposed entity of a solution | functional | should | [US-177](user-stories/US-177-change-proposed-entity.md) |
 | [REQ-234](req/REQ-234-solution-go-live.md) | Go-live of a solution and its open issues | functional | must | [US-152](user-stories/US-152-solution-go-live.md), [US-153](user-stories/US-153-resolve-open-issues.md) |
+| [REQ-242](req/REQ-242-release-for-web-portal.md) | Release of content for the web portal | functional | must | [US-186](user-stories/US-186-release-repository-for-portal.md), [US-187](user-stories/US-187-view-diagram-in-portal.md), [US-188](user-stories/US-188-release-solution-plateau-for-portal.md) |
 
 ### [UC-12](use-cases/UC-12-manage-viewpoints.md): Create and Manage Viewpoints
 
@@ -441,7 +444,7 @@ frontmatter and reference sections of the artifacts.
 | [REQ-161](req/REQ-161-visibility-configuration-governance.md) | Governance of visibility configuration and scoping connections | business-rule | must | [US-128](user-stories/US-128-admin-override-property-visibility.md), [US-151](user-stories/US-151-define-custom-authorization-role.md) |
 | [REQ-162](req/REQ-162-property-write-protection-all-paths.md) | Property write protection on all write paths | business-rule | must | [US-152](user-stories/US-152-solution-go-live.md), [US-153](user-stories/US-153-resolve-open-issues.md), [US-174](user-stories/US-174-edit-in-properties-panel.md), [US-177](user-stories/US-177-change-proposed-entity.md) |
 | [REQ-220](req/REQ-220-portal-explorer-reveals-nothing.md) | The explorer of the portal reveals nothing hidden | compliance | must | [US-175](user-stories/US-175-portal-main-window.md) |
-| [REQ-229](req/REQ-229-portal-catalogs-and-entities.md) | Read shared catalogs and entities in the web portal | functional | must | – |
+| [REQ-229](req/REQ-229-portal-catalogs-and-entities.md) | Read shared catalogs and entities in the web portal | functional | must | [US-186](user-stories/US-186-release-repository-for-portal.md) |
 
 ### [UC-22](use-cases/UC-22-import-current-state-from-source-system.md): Import Current State from Source System
 
@@ -560,7 +563,7 @@ frontmatter and reference sections of the artifacts.
 
 | Type | Count |
 |---|---|
-| functional | 176 |
+| functional | 177 |
 | non-functional | 22 |
 | constraint | 16 |
 | business-rule | 12 |
@@ -576,12 +579,12 @@ frontmatter and reference sections of the artifacts.
 | UC-02 | 8 | 26 |
 | UC-03 | 9 | 32 |
 | UC-04 | 14 | 60 |
-| UC-05 | 17 | 92 |
-| UC-06 | 15 | 68 |
+| UC-05 | 18 | 105 |
+| UC-06 | 16 | 73 |
 | UC-07 | 10 | 44 |
 | UC-08 | 7 | 29 |
 | UC-09 | 14 | 104 |
-| UC-10 | 5 | 32 |
+| UC-10 | 6 | 40 |
 | UC-11 | 13 | 66 |
 | UC-12 | 4 | 15 |
 | UC-13 | 10 | 52 |
@@ -598,13 +601,13 @@ frontmatter and reference sections of the artifacts.
 | UC-24 | 12 | 170 |
 | UC-25 | 6 | 57 |
 | UC-26 | 1 | 8 |
-| **Total** | | **1076** |
+| **Total** | | **1102** |
 
 ## 5. Coverage Gaps
 
 ### REQs without US
 
-[REQ-071](req/REQ-071-catalog-query-latency.md), [REQ-072](req/REQ-072-canvas-rendering-latency.md), [REQ-073](req/REQ-073-system-availability.md), [REQ-074](req/REQ-074-concurrent-user-scalability.md), [REQ-075](req/REQ-075-platform-independent-deployment.md), [REQ-082](req/REQ-082-data-backup-retention.md), [REQ-083](req/REQ-083-audit-log-retention.md), [REQ-129](req/REQ-129-data-encryption.md), [REQ-131](req/REQ-131-graph-traversal-latency.md), [REQ-135](req/REQ-135-dark-mode-system-default.md), [REQ-136](req/REQ-136-local-auth-configurable.md), [REQ-137](req/REQ-137-auto-sso-redirect.md), [REQ-143](req/REQ-143-inline-column-filter.md), [REQ-146](req/REQ-146-diagram-delete-vs-entity-delete.md), [REQ-147](req/REQ-147-api-completeness-automation.md), [REQ-151](req/REQ-151-audit-schema-separation.md), [REQ-156](req/REQ-156-postgresql-only-database.md), [REQ-159](req/REQ-159-object-level-authorization.md), [REQ-163](req/REQ-163-no-anonymous-access.md), [REQ-166](req/REQ-166-oidc-hardening-identity-binding.md), [REQ-168](req/REQ-168-local-auth-throttling.md), [REQ-169](req/REQ-169-password-storage-quality.md), [REQ-170](req/REQ-170-totp-replay-protection.md), [REQ-171](req/REQ-171-mfa-privileged-accounts.md), [REQ-172](req/REQ-172-reauthentication-sensitive-actions.md), [REQ-173](req/REQ-173-account-recovery-temporary-passwords.md), [REQ-174](req/REQ-174-audit-tamper-resistance.md), [REQ-177](req/REQ-177-external-id-ownership.md), [REQ-179](req/REQ-179-secured-raw-query-analytics.md), [REQ-183](req/REQ-183-production-safe-defaults.md), [REQ-184](req/REQ-184-safe-import-parsing.md), [REQ-185](req/REQ-185-bounded-expression-evaluation.md), [REQ-186](req/REQ-186-rate-limits-resource-quotas.md), [REQ-188](req/REQ-188-secrets-key-management.md), [REQ-190](req/REQ-190-soft-deleted-data-retention.md), [REQ-191](req/REQ-191-supply-chain-integrity.md), [REQ-192](req/REQ-192-ci-least-privilege.md), [REQ-193](req/REQ-193-generic-error-responses.md), [REQ-196](req/REQ-196-user-manual.md), [REQ-205](req/REQ-205-server-memory-footprint.md), [REQ-229](req/REQ-229-portal-catalogs-and-entities.md), [REQ-230](req/REQ-230-entity-details.md), [REQ-231](req/REQ-231-delete-and-restore-entities.md), [REQ-232](req/REQ-232-architecture-layers.md), [REQ-233](req/REQ-233-starter-packages.md), [REQ-235](req/REQ-235-manage-diagrams.md), [REQ-238](req/REQ-238-change-diagram-viewpoint.md), [REQ-241](req/REQ-241-installable-web-app.md)
+[REQ-071](req/REQ-071-catalog-query-latency.md), [REQ-072](req/REQ-072-canvas-rendering-latency.md), [REQ-073](req/REQ-073-system-availability.md), [REQ-074](req/REQ-074-concurrent-user-scalability.md), [REQ-075](req/REQ-075-platform-independent-deployment.md), [REQ-082](req/REQ-082-data-backup-retention.md), [REQ-083](req/REQ-083-audit-log-retention.md), [REQ-129](req/REQ-129-data-encryption.md), [REQ-131](req/REQ-131-graph-traversal-latency.md), [REQ-135](req/REQ-135-dark-mode-system-default.md), [REQ-136](req/REQ-136-local-auth-configurable.md), [REQ-137](req/REQ-137-auto-sso-redirect.md), [REQ-143](req/REQ-143-inline-column-filter.md), [REQ-146](req/REQ-146-diagram-delete-vs-entity-delete.md), [REQ-147](req/REQ-147-api-completeness-automation.md), [REQ-151](req/REQ-151-audit-schema-separation.md), [REQ-156](req/REQ-156-postgresql-only-database.md), [REQ-159](req/REQ-159-object-level-authorization.md), [REQ-163](req/REQ-163-no-anonymous-access.md), [REQ-166](req/REQ-166-oidc-hardening-identity-binding.md), [REQ-168](req/REQ-168-local-auth-throttling.md), [REQ-169](req/REQ-169-password-storage-quality.md), [REQ-170](req/REQ-170-totp-replay-protection.md), [REQ-171](req/REQ-171-mfa-privileged-accounts.md), [REQ-172](req/REQ-172-reauthentication-sensitive-actions.md), [REQ-173](req/REQ-173-account-recovery-temporary-passwords.md), [REQ-174](req/REQ-174-audit-tamper-resistance.md), [REQ-177](req/REQ-177-external-id-ownership.md), [REQ-179](req/REQ-179-secured-raw-query-analytics.md), [REQ-183](req/REQ-183-production-safe-defaults.md), [REQ-184](req/REQ-184-safe-import-parsing.md), [REQ-185](req/REQ-185-bounded-expression-evaluation.md), [REQ-186](req/REQ-186-rate-limits-resource-quotas.md), [REQ-188](req/REQ-188-secrets-key-management.md), [REQ-190](req/REQ-190-soft-deleted-data-retention.md), [REQ-191](req/REQ-191-supply-chain-integrity.md), [REQ-192](req/REQ-192-ci-least-privilege.md), [REQ-193](req/REQ-193-generic-error-responses.md), [REQ-196](req/REQ-196-user-manual.md), [REQ-205](req/REQ-205-server-memory-footprint.md), [REQ-230](req/REQ-230-entity-details.md), [REQ-231](req/REQ-231-delete-and-restore-entities.md), [REQ-232](req/REQ-232-architecture-layers.md), [REQ-233](req/REQ-233-starter-packages.md), [REQ-235](req/REQ-235-manage-diagrams.md), [REQ-238](req/REQ-238-change-diagram-viewpoint.md), [REQ-241](req/REQ-241-installable-web-app.md)
 
 ### REQs without UC reference
 

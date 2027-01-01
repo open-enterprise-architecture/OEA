@@ -94,6 +94,7 @@ describe('the forms that ask before they are lost (D6)', () => {
     'features/system/components/SpellCheckingSection.vue',
     'features/system/components/CollaborationVersionsSection.vue',
     'features/system/components/FourEyesApprovalSection.vue',
+    'features/system/components/PortalReleaseSection.vue',
     'features/access/components/HistoryVisibilitySection.vue',
     'features/access/components/PersonLinkMappingSection.vue',
     'features/access/pages/OverrideRolesPage.vue',

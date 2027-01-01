@@ -5,8 +5,10 @@ import io.oea.api.catalog.CatalogMarks;
 import io.oea.api.ContractViolationResponse;
 import io.oea.api.catalog.CatalogQueryMapping;
 import io.oea.api.EntityViewMapper;
+import io.oea.api.IfMatch;
 import io.oea.api.dashboard.DashboardMapping;
 import io.oea.api.generated.PortalApi;
+import io.oea.api.generated.model.PortalReleaseSettings;
 import io.oea.api.generated.model.CatalogQueryResult;
 import io.oea.api.generated.model.CatalogSummary;
 import io.oea.api.generated.model.DashboardConfig;
@@ -30,6 +32,7 @@ import io.oea.api.generated.model.PortalCatalogEntityPage;
 import io.oea.api.generated.model.PortalTreeFolder;
 import io.oea.api.generated.model.PortalTreeItem;
 import io.oea.app.portal.PortalCatalogs;
+import io.oea.app.portal.PortalReleases;
 import io.oea.app.portal.PortalTree;
 import io.oea.app.portal.PortalDashboards;
 import io.oea.app.portal.PortalDiagrams;
@@ -75,8 +78,12 @@ public class PortalController implements PortalApi {
 
 	private final PortalTree tree;
 
+	private final PortalReleases releases;
+
 	public PortalController(PortalCatalogs catalogs, PortalDashboards dashboards, CatalogMarks blocks,
-			PortalEntities entities, PortalDiagrams diagrams, PortalLineage lineage, PortalTree tree) {
+			PortalEntities entities, PortalDiagrams diagrams, PortalLineage lineage, PortalTree tree,
+			PortalReleases releases) {
+		this.releases = releases;
 		this.tree = tree;
 		this.lineage = lineage;
 		this.diagrams = diagrams;
@@ -84,6 +91,25 @@ public class PortalController implements PortalApi {
 		this.blocks = blocks;
 		this.catalogs = catalogs;
 		this.dashboards = dashboards;
+	}
+
+	@Override
+	public ResponseEntity<PortalReleaseSettings> getPortalReleaseSettings() {
+		return releaseResponse(this.releases.view());
+	}
+
+	@Override
+	public ResponseEntity<PortalReleaseSettings> updatePortalReleaseSettings(String ifMatch,
+			PortalReleaseSettings request) {
+		return releaseResponse(this.releases.update(principal(), IfMatch.expectedVersion(ifMatch),
+				request.getRepositoryReleased(), request.getNotesReleased()));
+	}
+
+	private static ResponseEntity<PortalReleaseSettings> releaseResponse(PortalReleases.Setting setting) {
+		return ResponseEntity.ok()
+			.eTag(IfMatch.etag(setting.version()))
+			.body(new PortalReleaseSettings(setting.repositoryReleased(), setting.notesReleased())
+				.version(setting.version()));
 	}
 
 	@Override

@@ -94,6 +94,12 @@ CREATE TABLE system_settings (
         CONSTRAINT system_settings_collab_max CHECK (collaboration_version_max_minutes BETWEEN 5 AND 240),
     collaboration_versions_version         INTEGER     NOT NULL DEFAULT 1
         CONSTRAINT system_settings_collab_version CHECK (collaboration_versions_version >= 1),
+    -- The release for the web portal (us-186-portal-release, design D1): the repository with its catalogs, dashboards,
+    -- entities and diagrams, and the sticky notes of the diagrams; a resource of its own with a version.
+    portal_repository_released             BOOLEAN     NOT NULL DEFAULT true,
+    portal_notes_released                  BOOLEAN     NOT NULL DEFAULT false,
+    portal_release_version                 INTEGER     NOT NULL DEFAULT 1
+        CONSTRAINT system_settings_portal_release_version CHECK (portal_release_version >= 1),
     CONSTRAINT system_settings_setup_phase CHECK ((setup_phase_ended_at IS NULL) = (setup_phase_ended_by_action IS NULL)),
     CONSTRAINT system_settings_collab_window CHECK (collaboration_version_max_minutes >= collaboration_version_idle_minutes)
 );

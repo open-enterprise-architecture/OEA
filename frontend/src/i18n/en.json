@@ -328,6 +328,7 @@
       "settings": {
         "diagram-rendering-changed": "Diagram rendering settings changed",
         "password-policy-changed": "Password policy changed",
+        "portal-release-changed": "Release for the web portal changed",
         "privileged-change-approval-changed": "Approval of privileged changes changed",
         "second-factor-policy-changed": "Second factor policy changed",
         "spell-checking-changed": "Spell checking settings changed"
@@ -1644,14 +1645,14 @@
     "intro": "The shared catalogs and dashboards of the architecture repository, read-only.",
     "catalogs": "Shared catalogs",
     "empty": "No shared catalogs yet",
-    "emptyHint": "Shared catalogs appear here as soon as someone creates one.",
+    "emptyHint": "Shared catalogs appear here as soon as someone creates one and the repository is released for the portal.",
     "loadFailed": "The shared catalogs could not be loaded.",
     "noAccess": "You have no access to the portal. Ask an administrator for a role.",
     "back": "Back to the portal",
     "notFoundHint": "The catalog does not exist or is not shared.",
     "dashboards": "Dashboards",
     "dashboardsEmpty": "No dashboards yet.",
-    "dashboardsEmptyHint": "Shared dashboards and your own personal dashboards appear here.",
+    "dashboardsEmptyHint": "Shared dashboards and your own personal dashboards appear here while the repository is released for the portal.",
     "dashboardsLoadFailed": "The dashboards could not be loaded.",
     "dashboardNotFound": "Dashboard not found",
     "dashboardNotFoundHint": "The dashboard does not exist or you may not see it.",
@@ -3820,6 +3821,19 @@
       "saving": "Saving …",
       "saved": "Saved.",
       "saveFailed": "The setting could not be saved."
+    },
+    "portalRelease": {
+      "title": "Web portal",
+      "description": "What the web portal shows of the repository. A change takes effect at once, also on pages that are open. People who work in the application see everything they are permitted to see there, regardless of this setting.",
+      "loadFailed": "The setting could not be loaded.",
+      "repository": "Release the repository for the web portal",
+      "repositoryHint": "The portal shows the shared catalogs, the dashboards, their entities and the diagrams. Without the release it is empty.",
+      "notes": "Release the sticky notes of the diagrams",
+      "notesHint": "Notes often hold remarks of the team. Comments never appear in the portal.",
+      "save": "Save",
+      "saving": "Saving …",
+      "saved": "Saved.",
+      "saveFailed": "The setting could not be saved."
     }
   },
   "documentationConflicts": {
@@ -4704,7 +4718,8 @@
       "documentationConflicts": "Merged document",
       "trm": "TRM category",
       "comment": "Comment",
-      "keptTexts": "Resolution of a kept text"
+      "keptTexts": "Resolution of a kept text",
+      "portalRelease": "Web portal"
     }
   },
   "editing": {

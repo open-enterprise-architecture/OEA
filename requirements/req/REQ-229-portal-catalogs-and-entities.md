@@ -4,7 +4,7 @@ title: Read shared catalogs and entities in the web portal
 type: functional
 priority: must
 status: realized
-version: 0.1.1
+version: 0.1.2
 created: 2026-12-31
 last_updated: 2027-01-01
 author: requirements-engineer
@@ -42,7 +42,7 @@ Most readers need the content of the repository, not the tools to change it. The
 
 ## Context
 
-Recorded afterwards from the specifications `portal/portal-catalogs`, `portal/portal-entity-view`, `portal/portal-entity-documentation` and `portal/portal-entity-lineage-history` (owner decisions of 2026-11-07, 2026-12-10 and 2026-12-25), which had no requirement of their own. The frame of the portal is REQ-219, its explorer REQ-220, dashboards are REQ-056.
+Recorded afterwards from the specifications `portal/portal-catalogs`, `portal/portal-entity-view`, `portal/portal-entity-documentation` and `portal/portal-entity-lineage-history` (owner decisions of 2026-11-07, 2026-12-10 and 2026-12-25), which had no requirement of their own. The frame of the portal is REQ-219, its explorer REQ-220, dashboards are REQ-056. Everything applies only while the repository is released for the portal ([REQ-242](REQ-242-release-for-web-portal.md)).
 
 ## Type-Specific Fields
 
@@ -134,3 +134,4 @@ Recorded afterwards from the specifications `portal/portal-catalogs`, `portal/po
 |---|---|---|---|
 | 0.1.0 | 2026-12-31 | Comparison with the specifications | Recorded from the specifications of the web portal |
 | 0.1.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |
+| 0.1.2 | 2027-01-01 | Change us-186-portal-release | Refers to the release for the portal (REQ-242) |

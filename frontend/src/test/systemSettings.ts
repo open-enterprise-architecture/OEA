@@ -21,6 +21,8 @@ export interface Backend {
   /** the stored setting of the four-eyes approval (us-150-four-eyes-approval) */
   fourEyesStored: () => { enabled: boolean; timeoutDays: number }
   versionsStored: () => { idleMinutes: number; maxMinutes: number }
+  /** the stored release for the web portal (us-186-portal-release) */
+  portalReleaseStored: () => { repositoryReleased: boolean; notesReleased: boolean }
 }
 
 export function backend(
@@ -39,6 +41,8 @@ export function backend(
     fourEyesPutProblem?: Response
     versions?: { idleMinutes?: number; maxMinutes?: number }
     versionsPutProblem?: Response
+    portalRelease?: { repositoryReleased?: boolean; notesReleased?: boolean }
+    portalReleasePutProblem?: Response
   } = {},
 ): Backend {
   const recorded: RecordedRequest[] = []
@@ -50,6 +54,8 @@ export function backend(
   let fourEyesVersion = 1
   let versions = { idleMinutes: 2, maxMinutes: 15, ...options.versions }
   let versionsVersion = 1
+  let portalRelease = { repositoryReleased: true, notesReleased: false, ...options.portalRelease }
+  let portalReleaseVersion = 1
   const json = (body: unknown, headers: Record<string, string> = {}) =>
     new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json', ...headers } })
   const handler = async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -94,6 +100,15 @@ export function backend(
       versionsVersion += 1
       return json({ ...versions, version: versionsVersion }, { ETag: `"${versionsVersion}"` })
     }
+    if (path === '/api/v1/admin/settings/portal-release' && (init?.method ?? 'GET') === 'GET') {
+      return json({ ...portalRelease, version: portalReleaseVersion }, { ETag: `"${portalReleaseVersion}"` })
+    }
+    if (path === '/api/v1/admin/settings/portal-release' && init?.method === 'PUT') {
+      if (options.portalReleasePutProblem) return options.portalReleasePutProblem.clone()
+      portalRelease = JSON.parse(String(init.body)) as typeof portalRelease
+      portalReleaseVersion += 1
+      return json({ ...portalRelease, version: portalReleaseVersion }, { ETag: `"${portalReleaseVersion}"` })
+    }
     return problem(404, 'not-found')
   }
   return {
@@ -103,6 +118,7 @@ export function backend(
     spellStored: () => spellStored,
     fourEyesStored: () => ({ enabled: fourEyes.enabled, timeoutDays: fourEyes.timeoutDays }),
     versionsStored: () => ({ idleMinutes: versions.idleMinutes, maxMinutes: versions.maxMinutes }),
+    portalReleaseStored: () => ({ ...portalRelease }),
   }
 }
 

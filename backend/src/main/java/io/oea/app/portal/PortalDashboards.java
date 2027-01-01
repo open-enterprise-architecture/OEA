@@ -21,28 +21,37 @@ public class PortalDashboards {
 
 	private final DashboardData data;
 
-	PortalDashboards(Dashboards dashboards, DashboardData data) {
+	private final PortalReleases releases;
+
+	PortalDashboards(Dashboards dashboards, DashboardData data, PortalReleases releases) {
+		this.releases = releases;
 		this.dashboards = dashboards;
 		this.data = data;
 	}
 
 	/** The shared and the own personal dashboards, ordered by name, never editable. */
 	public List<Dashboards.Summary> list(OeaPrincipal principal) {
+		if (!this.releases.repository()) {
+			return List.of();
+		}
 		return this.dashboards.listForPortal(principal);
 	}
 
 	/** The configuration; another person's personal dashboard is answered as not existing. */
 	public Dashboards.Dashboard get(OeaPrincipal principal, UUID id) {
+		this.releases.requireRepository();
 		return this.dashboards.getForPortal(principal, id);
 	}
 
 	/** The data of all widgets; table widgets give their first page. */
 	public DashboardData.Result data(OeaPrincipal principal, UUID id) {
+		this.releases.requireRepository();
 		return this.data.data(principal, id, Dashboards.Reach.PORTAL);
 	}
 
 	/** The data of one widget, for further pages of a table widget ({@code page} is 0-based). */
 	public DashboardData.WidgetResult widget(OeaPrincipal principal, UUID id, UUID widgetId, int page) {
+		this.releases.requireRepository();
 		return this.data.widget(principal, id, widgetId, page, Dashboards.Reach.PORTAL);
 	}
 

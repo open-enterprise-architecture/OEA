@@ -58,7 +58,7 @@ public class ChangeCollector {
 				return;
 			}
 			String type = event.eventType();
-			if (type.startsWith("visibility.")) {
+			if (type.startsWith("visibility.") || type.equals("settings.portal-release-changed")) {
 				collect((collected) -> collected.accessChanged());
 			}
 			else if (event.category() == AuditEvent.Category.CHANGE) {

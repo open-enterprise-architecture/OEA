@@ -2195,6 +2195,10 @@ package "Settings" #F1F8E9 {
     .. CHECK 5–240 and not below the idle window ..
     + collaboration_versions_version     : INTEGER {NN} DEFAULT 1
     .. grows with every change of the two windows (ETag, If-Match) ..
+    + portal_repository_released         : BOOLEAN {NN} DEFAULT true
+    + portal_notes_released              : BOOLEAN {NN} DEFAULT false
+    + portal_release_version             : INTEGER {NN} DEFAULT 1
+    .. >= 1, us-186-portal-release ..
     + approval_timeout_days  : INTEGER    {NN} DEFAULT 7
     .. CHECK BETWEEN 1 AND 30; the timeout of new approval requests ..
     + privileged_change_approval_version : INTEGER {NN} DEFAULT 1
