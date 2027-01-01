@@ -2,10 +2,10 @@
 
 Complete list of all UI screens. Screens are prototyped as Storybook stories with real Vue/Nuxt UI components; screen images are generated from these stories ([ADR-031](../../adrs/ADR-031-ui-prototyping-storybook.md)).
 
-**Platforms** (ADR-008, ADR-009):
+**Platforms** (ADR-008, ADR-054; two areas of one web application):
 
-- **CA** = Client App (Electron desktop) — full modeling scope
-- **WP** = Web Portal (Vue 3 SPA, browser) — read-only publication
+- **CA** = Client — full modeling scope
+- **WP** = Web Portal — read-only publication
 - **CA+WP** = both platforms
 
 **Status values**:

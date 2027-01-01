@@ -37,7 +37,6 @@ info:
     There is no anonymous access (REQ-163). Clients authenticate with
     - `bearerAuth`: opaque OEA access token (`oea_at_…`, ADR-050) in the
       `Authorization` header; issued to service accounts by `POST /oauth2/token`
-      and, in a later release, to the Electron client
     - `cookieAuth`: session cookie of the web portal
     - `oauth2ClientCredentials`: how a service account obtains its access token at
       `POST /oauth2/token` (REQ-176); token scopes are not used for OEA permissions
@@ -79,7 +78,7 @@ info:
     `analytics:query`, disabled by default (`analytics.enabled`). There is no
     `/graph/cypher` and no `/analytics/views/{name}` in v1.
 
-    **Local data purge signal** (ADR-035 §8, REQ-164, REQ-181): when a session has
+    **Local data purge signal** (ADR-054, REQ-164): when a session has
     ended or the principal has lost all access, responses carry the header
     `OEA-Purge-Local-Data`, and the event stream sends `session_ended` before it is
     closed. Clients delete their offline cache and stored tokens on either signal.
@@ -157,8 +156,7 @@ components:
       description: |
         Opaque OEA access token (ADR-050): the prefix `oea_at_` and 256 random bits,
         valid for at most 900 seconds, accepted only in the `Authorization` header (never
-        in a query parameter or cookie). Service accounts obtain it at `POST /oauth2/token`;
-        the Electron client will obtain the same token through a person login. It
+        in a query parameter or cookie). Service accounts obtain it at `POST /oauth2/token`. It
         identifies the principal only; permissions are resolved server-side per request
         (ADR-032 §7). An unknown, expired or revoked token → `401` with
         `WWW-Authenticate: Bearer`.
@@ -195,11 +193,10 @@ components:
       schema: { type: string, example: '"3"' }
     PurgeLocalData:
       description: |
-        Server signal to delete client-side data (ADR-035 §8, REQ-164, REQ-181 AC4).
-        Present only when it applies; absent otherwise. On receipt the Electron client
-        (main-process API proxy) deletes the offline cache and the stored tokens of
-        the user for this server and returns to the login screen; the web portal
-        discards in-memory data and reloads to the login page. Values:
+        Server signal to delete client-side data (ADR-054, REQ-164).
+        Present only when it applies; absent otherwise. On receipt a client deletes
+        what it keeps of the user for this server on the device and returns to the
+        login page. Values:
         - `session-ended`: the session or refresh token presented is no longer valid
           because of logout, server-side revocation (lifecycle change, credential or
           password reset, role assignment revoked), refresh token reuse, idle timeout
@@ -10591,7 +10588,7 @@ components:
     SessionEndedEvent:
       type: object
       required: [type, reason, purgeLocalData]
-      description: Last event of a stream before the server closes it (ADR-035 §8, REQ-164)
+      description: Last event of a stream before the server closes it (ADR-054, REQ-164)
       properties:
         type:   { type: string, const: session_ended }
         reason:
@@ -10830,19 +10827,6 @@ components:
               type: array
               items: { type: string, enum: [loginName, password, instanceSlug] }
 
-    ClientCompatibility:
-      type: object
-      required: [clientUpdateMode, minClientVersion, apiVersion]
-      properties:
-        clientUpdateMode: { type: string, enum: [public, server, managed] }
-        minClientVersion: { type: string, description: "Semantic version; older clients refuse to connect" }
-        recommendedClientVersion: { type: [string, 'null'], description: "Older clients show a non-blocking notice" }
-        apiVersion: { type: string }
-        updateFeedUrl:
-          type: [string, 'null']
-          format: uri
-          description: Update metadata URL on this server (mode `server` only)
-
     SystemSettings:
       type: object
       description: |
@@ -10860,17 +10844,6 @@ components:
           description: |
             Whether persons in status `offboarded` may be reactivated (owner decision Q19).
             A reactivated person returns to `invited` without roles and without factors.
-        clientUpdateMode:
-          type: string
-          enum: [public, server, managed]
-          default: public
-          description: Update mode for desktop clients (REQ-195); a device policy on the client always takes precedence
-        minClientVersion:
-          type: [string, 'null']
-          description: Minimum desktop client version allowed to connect (REQ-195)
-        recommendedClientVersion:
-          type: [string, 'null']
-          description: Desktop client version recommended to users (REQ-195)
         sessionRetentionDays:
           type: integer
           minimum: 0
@@ -11124,8 +11097,8 @@ paths:
       summary: End the current session server-side (REQ-164 AC1, ADR-037)
       description: |
         Revokes the current session and its refresh tokens; the response carries
-        `OEA-Purge-Local-Data: session-ended` so that the Electron client clears its
-        offline cache. For OIDC sessions the response includes the IdP end-session URL
+        `OEA-Purge-Local-Data: session-ended` so that a client clears what
+        it keeps on the device. For OIDC sessions the response includes the IdP end-session URL
         if the provider supports RP-initiated logout.
       tags: [Identity]
       x-oea-authorization: {"access": "authenticated"}
@@ -11958,30 +11931,6 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
-  /client-compatibility:
-    get:
-      operationId: getClientCompatibility
-      summary: Client update mode and version compatibility (REQ-195, ADR-035 §10a)
-      description: |
-        Public, because the desktop client must check compatibility before login.
-        Returns only version information and the update mode – no instance data.
-      tags: [Identity]
-      security: []
-      x-oea-authorization: {"access": "public"}
-      x-oea-status: planned
-      responses:
-        '200':
-          description: Compatibility information
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/ClientCompatibility' }
-        '429':
-          description: Too many requests (rate limit for public endpoints, REQ-186)
-          content:
-            application/problem+json:
-              schema: { $ref: '#/components/schemas/Problem' }
-        '501': { $ref: '#/components/responses/NotImplemented' }
-
   /oauth2/token:
     post:
       operationId: issueClientCredentialsToken
@@ -25543,13 +25492,13 @@ paths:
         - `access_changed`: the caller's effective roles or permissions changed (role
           assignment, IdP group re-evaluation) or a property visibility changed, within 5 seconds.
           The client re-reads `GET /me` and re-synchronizes its offline cache so that values the
-          caller can no longer read do not survive (ADR-035 §8). If no effective role
+          caller can no longer read do not survive (ADR-054). If no effective role
           remains, `purgeLocalData: true` is set and the client deletes its offline
           cache and stored tokens.
         - `session_ended`: sent before the server closes the stream, within 5 seconds after the
           session ended (logout, revocation per REQ-164, refresh token reuse, idle timeout or
           absolute lifetime per REQ-165). The client deletes its offline cache and stored tokens
-          for this server (ADR-035 §8, REQ-181 AC4); equivalent to
+          for this server (ADR-054); equivalent to
           `OEA-Purge-Local-Data: session-ended`.
 
         A stream whose pending event is not taken within 2 seconds is closed, so a slow consumer

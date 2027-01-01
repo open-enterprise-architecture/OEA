@@ -4,7 +4,7 @@ title: HTTP security headers, CORS, CSRF and cookie attributes
 type: interface
 priority: must
 status: realized
-version: 0.3.1
+version: 0.4.0
 created: 2026-10-13
 last_updated: 2027-01-01
 author: requirements-engineer
@@ -112,7 +112,7 @@ Source: security review SEC-24 (proposal PR-31); owner decision Q2 (priority mus
 
 ## Implementation Notes
 
-- The origin of the Electron client (custom scheme) must be handled explicitly in the CORS configuration
+- Client and API have the same origin (ADR-054); no CORS exception is needed for the client
 - Web portal responses (AC1): implemented by the OpenSpec change `s9-portal-catalogs`, commit 3b6155f (#200) – the backend serves the built portal from the same origin as the API with HSTS, `nosniff`, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY` and its own content security policy (`default-src 'self'`, scripts `'self'` only, `frame-ancestors 'none'`; styles also `'unsafe-inline'` for the style elements of Nuxt UI); `index.html` is revalidated (`no-cache`), hashed assets are immutable. Tests: `PortalDeliveryTests`, `npm run test:csp`, `scripts/compose_smoke_test.sh`
 
 ## Change History
@@ -123,3 +123,4 @@ Source: security review SEC-24 (proposal PR-31); owner decision Q2 (priority mus
 | 0.2.0 | 2026-11-07 | Solution Architect | Implementation note for the web portal responses (s9-portal-catalogs, WS-03) |
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `platform` added |
 | 0.3.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |
+| 0.4.0 | 2027-01-01 | Lukas Mathis | ADR-054: no Electron client; same origin for client and API |

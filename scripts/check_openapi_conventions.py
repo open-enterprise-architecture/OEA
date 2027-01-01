@@ -62,8 +62,6 @@ STRING_LIMIT_BASELINE: dict[str, list[str]] = {
         "AnalyticsQueryRequest.parameters[]",
         "SystemSettings.instanceName",
         "SystemSettings.licenseKey",
-        "SystemSettings.minClientVersion",
-        "SystemSettings.recommendedClientVersion",
     ],
     "part of the metamodel package document, which the import validates and whose size the package "
     "limit bounds (ADR-026)": [

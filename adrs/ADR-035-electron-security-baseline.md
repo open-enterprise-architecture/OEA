@@ -1,6 +1,6 @@
 # ADR-035: Electron Security Baseline – Hardened Runtime, Local Data Protection and Release Integrity
 
-**Status**: accepted
+**Status**: superseded by [ADR-054](./ADR-054-installable-web-app.md)
 **Date**: 2026-10-13
 **Deciders**: [Lukas Mathis – Repository Owner](../MAINTAINERS.md)
 **Consulted**: Solution Architect, Security Engineer (security review 2026-10, SEC-18/SEC-19/SEC-29), Requirements Engineer (REQ-165, REQ-180, REQ-181, REQ-182, REQ-191)

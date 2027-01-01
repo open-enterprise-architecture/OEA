@@ -156,58 +156,6 @@
       "secret": "oea-portal-dev-only-secret"
     },
     {
-      "clientId": "oea-electron",
-      "name": "OEA Electron client (dev-only)",
-      "enabled": true,
-      "protocol": "openid-connect",
-      "publicClient": true,
-      "standardFlowEnabled": true,
-      "implicitFlowEnabled": false,
-      "directAccessGrantsEnabled": false,
-      "serviceAccountsEnabled": false,
-      "frontchannelLogout": true,
-      "redirectUris": [
-        "http://127.0.0.1/*"
-      ],
-      "webOrigins": [],
-      "attributes": {
-        "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "+",
-        "oauth2.device.authorization.grant.enabled": "false"
-      },
-      "protocolMappers": [
-        {
-          "name": "groups (group identifiers)",
-          "protocol": "openid-connect",
-          "protocolMapper": "oidc-usermodel-attribute-mapper",
-          "consentRequired": false,
-          "config": {
-            "user.attribute": "oea-group-id",
-            "claim.name": "groups",
-            "jsonType.label": "String",
-            "multivalued": "true",
-            "aggregate.attrs": "true",
-            "id.token.claim": "true",
-            "access.token.claim": "true",
-            "userinfo.token.claim": "true",
-            "introspection.token.claim": "true"
-          }
-        },
-        {
-          "name": "amr",
-          "protocol": "openid-connect",
-          "protocolMapper": "oidc-amr-mapper",
-          "consentRequired": false,
-          "config": {
-            "id.token.claim": "true",
-            "access.token.claim": "true",
-            "introspection.token.claim": "true",
-            "userinfo.token.claim": "true"
-          }
-        }
-      ]
-    },
-    {
       "clientId": "oea-test-foreign-app",
       "name": "Foreign application of the same IdP (dev-only)",
       "enabled": true,

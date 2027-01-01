@@ -4,9 +4,9 @@ title: Supply chain integrity
 type: constraint
 priority: must
 status: proposed
-version: 0.1.0
+version: 0.2.0
 created: 2026-10-13
-last_updated: 2026-10-13
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -18,7 +18,7 @@ references:
   concept:
     - concept/70-platform/21-api-architecture.md
   adrs:
-    - ADR-009
+    - ADR-054
     - ADR-018
     - ADR-027
 supersedes: []
@@ -29,7 +29,7 @@ superseded_by: []
 
 ## Statement
 
-Every release **MUST** publish an SBOM (CycloneDX or SPDX) for the backend image and the Electron client, **MUST** sign container images and checksums, **MUST** be built from pinned dependency versions (lock files, no version ranges, no floating tags), and CI **MUST** fail on dependencies with known vulnerabilities of severity High or Critical unless a documented exception exists.
+Every release **MUST** publish an SBOM (CycloneDX or SPDX) for the container image, which contains the client, **MUST** sign container images and checksums, **MUST** be built from pinned dependency versions (lock files, no version ranges, no floating tags), and CI **MUST** fail on dependencies with known vulnerabilities of severity High or Critical unless a documented exception exists.
 
 ## Rationale
 
@@ -55,7 +55,7 @@ Source: security review SEC-29 (proposal PR-35). `SECURITY.md` lists SBOM, signi
 
 - Given: a release tag
 - When: the release artifacts are listed
-- Then: SBOMs for backend and client and a signature for the container image are present and verify with the published key
+- Then: an SBOM with the components of backend and client and a signature for the container image are present and verify with the published key
 
 **AC2**:
 
@@ -78,7 +78,7 @@ Source: security review SEC-29 (proposal PR-35). `SECURITY.md` lists SBOM, signi
 ## Dependencies
 
 - **Prerequisites**: none
-- **Follow-on effects**: REQ-182, REQ-192
+- **Follow-on effects**: REQ-192
 - **Conflicts**: none known
 
 ## Risks of Non-Fulfillment
@@ -90,3 +90,4 @@ Source: security review SEC-29 (proposal PR-35). `SECURITY.md` lists SBOM, signi
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-10-13 | requirements-engineer | Initial draft from security review SEC-29 (PR-35) |
+| 0.2.0 | 2027-01-01 | Lukas Mathis | ADR-054: no Electron client; one artifact, the container image |

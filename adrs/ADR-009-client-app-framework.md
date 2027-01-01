@@ -1,6 +1,6 @@
 # ADR-009: Client App Framework – Electron vs. Tauri
 
-**Status**: accepted
+**Status**: superseded by [ADR-054](./ADR-054-installable-web-app.md)
 **Date**: 2026-06-26
 **Deciders**: [Lukas Mathis – Repository Owner](../MAINTAINERS.md)
 **Consulted**: Requirements Engineer (US-045), Frontend Engineer

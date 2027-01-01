@@ -44,8 +44,8 @@ In `.opencode/commands/`:
 | [ADR-005](./ADR-005-app-vs-tech-default.md) | No enforced default; two optional starter packages during bootstrapping | accepted | 2026-06-26 | – |
 | [ADR-006](./ADR-006-auth-stack-choice.md) | Auth stack choice (Entra ID + Authentik mandatory, local auth optional) | accepted | 2026-06-24 | – |
 | [ADR-007](./ADR-007-canvas-library.md) | Canvas library: Vue Flow (`@vue-flow/core`) — updated from React Flow following ADR-011 | accepted | 2026-06-26 | – |
-| [ADR-008](./ADR-008-gui-architecture-dual-track.md) | GUI architecture: client app + web portal (dual-track delivery) | accepted | 2026-06-26 | – |
-| [ADR-009](./ADR-009-client-app-framework.md) | Client app framework: Electron (vs. Tauri v2) | accepted | 2026-06-26 | – |
+| [ADR-008](./ADR-008-gui-architecture-dual-track.md) | GUI architecture: client app + web portal (dual-track delivery) | accepted, partially superseded by ADR-054 | 2026-06-26 | – |
+| [ADR-009](./ADR-009-client-app-framework.md) | Client app framework: Electron (vs. Tauri v2) | superseded by ADR-054 | 2026-06-26 | – |
 | [ADR-010](./ADR-010-n-connection-data-lineage.md) | Modeling DataFlow↔DataObject: n-connection vs. property string | accepted | 2026-06-26 | – |
 | [ADR-011](./ADR-011-frontend-framework.md) | Frontend framework: Vue 3 + TypeScript (Composition API) | accepted | 2026-06-26 | – |
 | [ADR-012](./ADR-012-backend-stack.md) | Backend stack: Java 21 + Spring Boot 3 + Hibernate; Maven | accepted | 2026-06-27 | – |
@@ -71,7 +71,7 @@ In `.opencode/commands/`:
 | [ADR-032](./ADR-032-authorization-model.md) | Authorization model: RBAC with a fixed permission catalog and configurable roles | accepted | 2026-10-13 | – (partially: ADR-006, ADR-008, ADR-026) |
 | [ADR-033](./ADR-033-audit-trail-hardening.md) | Audit Trail Hardening – Owner/Runtime Role Separation, Hash Chain in All Editions, Retention Floor and Pseudonymous Actors | accepted | 2026-10-13 | – (partially ADR-024, ADR-015, ADR-026) |
 | [ADR-034](./ADR-034-secured-raw-analytics.md) | Secured Raw SQL Analytics on a Masked Reporting Schema; Cypher Deferred | accepted | 2026-10-13 | – (partially ADR-013) |
-| [ADR-035](./ADR-035-electron-security-baseline.md) | Electron Security Baseline – Hardened Runtime, Local Data Protection and Release Integrity | accepted | 2026-10-13 | – (partially ADR-009) |
+| [ADR-035](./ADR-035-electron-security-baseline.md) | Electron Security Baseline – Hardened Runtime, Local Data Protection and Release Integrity | superseded by ADR-054 | 2026-10-13 | – (partially ADR-009) |
 | [ADR-036](./ADR-036-dev-test-identity-provider.md) | Development and Test Identity Provider Without Authentication Stub | accepted | 2026-10-13 | – (partially ADR-027) |
 | [ADR-037](./ADR-037-database-roles-provisioning.md) | Database Roles and Provisioning | accepted | 2026-10-13 | – (partially ADR-033, ADR-034) |
 | [ADR-038](./ADR-038-spring-boot-4.md) | Spring Boot 4.1 Instead of Spring Boot 3 | accepted | 2026-10-14 | – (partially ADR-012) |
@@ -90,3 +90,4 @@ In `.opencode/commands/`:
 | [ADR-051](./ADR-051-backend-module-cut.md) | Backend Module Cut — Feature Packages, Access Between Features, SQL Only in Core | accepted | 2026-11-16 | ADR-027, ADR-028 (partially) |
 | [ADR-052](./ADR-052-optimistic-locking-shared-resources.md) | Optimistic Locking on Shared Mutable Resources | accepted | 2026-12-06 | – (refines ADR-016) |
 | [ADR-053](./ADR-053-work-area-tabs.md) | Tabs of the Work Area – Pages Kept Alive, One Address, Quiet Background | accepted | 2026-12-24 | – (refines ADR-044) |
+| [ADR-054](./ADR-054-installable-web-app.md) | Installable Web App Instead of a Desktop Client | accepted | 2027-01-01 | ADR-009, ADR-035 (partially ADR-008) |

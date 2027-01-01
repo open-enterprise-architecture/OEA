@@ -7,6 +7,7 @@
 **Informed**: –
 **Updated**: 2026-06-28 — React SPA references updated to Vue 3 SPA (following ADR-011); ADR-007 status corrected from deferred to accepted (Vue Flow chosen)
 **Partially superseded**: 2026-10-13 by [ADR-032](./ADR-032-authorization-model.md) — authorization model (see ADR-032, Relation to Existing ADRs)
+**Partially superseded**: 2027-01-01 by [ADR-054](./ADR-054-installable-web-app.md) — one installable web application instead of a client app and a portal as two delivery vehicles; the separation of editing and read-only publication remains
 
 ## Context and Problem
 

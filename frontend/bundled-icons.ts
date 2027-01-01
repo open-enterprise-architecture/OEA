@@ -113,7 +113,7 @@ export function missingIcons(used: UsedIcon[], bundled: Set<string>): UsedIcon[]
 /**
  * Fails the build if an icon used in `src/` is not bundled (design D5 of
  * s3-structured-logging-and-icons): the CSP blocks the Iconify API fallback, so a missing
- * icon would otherwise fail silently at runtime (REQ-075, ADR-035). Icon names must be
+ * icon would otherwise fail silently at runtime (REQ-075). Icon names must be
  * literal `i-<collection>-<name>` strings.
  */
 export function checkBundledIcons(root = process.cwd()): Plugin {

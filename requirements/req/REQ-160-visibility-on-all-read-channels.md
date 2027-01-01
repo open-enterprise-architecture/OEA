@@ -4,9 +4,9 @@ title: Property visibility enforced on every read channel
 type: functional
 priority: must
 status: proposed
-version: 0.7.0
+version: 0.8.0
 created: 2026-10-13
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -124,7 +124,7 @@ Raw analytics (ADR-034): masking happens in the projection of the reporting view
 
 - API contract: visibility fields per REQ-124 and a redaction marker on property values and diffs (follow-up for the solution architect)
 - Protected audit values: AES-256-GCM with a `key_id` of the audit value key (ADR-033 §3, resolving the ADR-024 plaintext storage)
-- Electron offline cache must only contain values the user may read (REQ-181)
+- Changes kept on the device must only contain values the user may read (ADR-054)
 - Portal channel: implemented for the shared catalogs by the OpenSpec change `s9-portal-catalogs`, commit 3b6155f (#200) – `GET /portal/catalogs/{id}/query` is the catalog query, so only properties with visibility `public` appear as columns and sorting by another property is rejected (400)
 - AC2 for catalog and portal (OpenSpec change `us-126-role-restricted-enforcement`, commit cefd98a (#213)): a column on a property the caller cannot read is returned with `readable: false` and `null` values in rows and join results; a sort or filter on it is rejected with 400, so the result never depends on it
 - AC4 (same change): changes of properties whose visibility is not `public` are stored as AES-256-GCM ciphertext under an audit value key in `audit.value_keys`, wrapped by the key-encryption key of REQ-188 and re-wrapped by `oea secrets-reencrypt`; decryption for `audit:read` holders follows with the reading of audit changes
@@ -142,3 +142,4 @@ Raw analytics (ADR-034): masking happens in the projection of the reporting view
 | 0.5.0 | 2026-11-11 | Change us-127-connection-scoped-visibility | Implementation note for connection-scoped columns |
 | 0.6.0 | 2026-11-11 | Change us-128-override-role-list | Implementation note for the override role list |
 | 0.7.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `platform` added |
+| 0.8.0 | 2027-01-01 | Lukas Mathis | ADR-054: no Electron client; kept changes instead of the offline cache |

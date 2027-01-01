@@ -429,7 +429,7 @@ viewpoint:
 ## Open Questions
 
 - Can a single EntityType have different `notationMappings` in several viewpoints (i.e. ArchiMate box in one view, UML class in another)? → Yes, by design; each viewpoint has its own mapping table.
-- How are viewpoints used differently in a client app vs. web portal? Client app: full editing scope incl. drag & drop (ADR-008 accepted: client app = Electron, ADR-009 accepted); web portal: read-only rendering.
+- How are viewpoints used differently in a client app vs. web portal? Client app: full editing scope incl. drag & drop (ADR-008, ADR-054); web portal: read-only rendering.
 - Do BPMN viewpoints need explicit pool/lane configuration, or is the EntityType `pool`/`lane` sufficient? → Open; probably representable via `allowedEntityTypes`.
 
 ## Notes

@@ -25,7 +25,7 @@ A session is the server-side record of one interactive login of a human person o
 
 OEA controls session lifetime itself (REQ-165); a session established through an IdP additionally ends when the IdP refresh token expires or is rejected, so OEA never extends a token issued by the IdP (owner decision 2026-10-15, REQ-001). OEA access tokens identify the session (`sid`); permissions are never embedded in tokens or sessions but resolved per request (cache ≤ 60 s, ADR-032 §7). Revoking a session (logout, offboarding, role change, password reset, refresh-token reuse) makes all its tokens invalid within 60 s (REQ-164).
 
-**Refresh tokens** belong to exactly one session (the session is the token family). Every use rotates the token; presenting an already rotated token is treated as reuse: the session and all its tokens are revoked and an audit event is written (REQ-165 AC2). Only hashes are stored; the plaintext token lives in an `HttpOnly` cookie (web portal) or the OS credential store (Electron).
+**Refresh tokens** belong to exactly one session (the session is the token family). Every use rotates the token; presenting an already rotated token is treated as reuse: the session and all its tokens are revoked and an audit event is written (REQ-165 AC2). Only hashes are stored; the plaintext token lives in an `HttpOnly` cookie.
 
 **IdP-derived roles** (DM-10, Q16): for OIDC sessions, the groups claim is evaluated at login and at every refresh against the IdP, at the latest every 15 minutes. The roles derived through [IdP group mappings](./idp-group-mapping.md) are recorded per session (`session_idp_roles`) for audit and access review; each change of the set is audited. The IdP refresh token needed for re-evaluation is stored encrypted (REQ-188) and never returned.
 
@@ -40,7 +40,7 @@ Service accounts have no sessions; their client-credentials access tokens are sh
 | id | string | required | | UUID, opaque | Session identifier (`sid` in OEA access tokens) |
 | tokenHash | binary | required | | SHA-256, unique | Hash of the web cookie value `__Host-OEA_SESSION` (256 random bits); the value itself is never stored (REQ-187) |
 | principal | reference | required | | exactly one of: person (human), system admin account | Logged-in principal |
-| clientType | enum | required | | `[web-portal, electron]` | Client |
+| clientType | enum | required | | `[web-portal]` | Client |
 | authMethod | enum | required | | `[oidc, passkey, password-totp, password]` | How the session was established |
 | authProvider | reference | conditional | | required iff `authMethod = oidc` | Identity provider |
 | secondFactorVerified | boolean | required | false | local: passkey/TOTP; OIDC: `amr`/`acr` | Privileged roles become effective only if true (SoD-8, REQ-171) |
@@ -124,7 +124,7 @@ revoked            (logout, revocation triggers of REQ-164, token reuse)
 ```yaml
 id: "5c1e…"
 principal: { person: 1042 }
-clientType: electron
+clientType: web-portal
 authMethod: oidc
 authProvider: entra-prod
 secondFactorVerified: true

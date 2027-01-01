@@ -4,9 +4,9 @@ title: Dark Mode Support with System Default and User Preference
 type: functional
 priority: should
 status: proposed
-version: 0.1.0
+version: 0.2.0
 created: 2026-06-28
-last_updated: 2026-06-28
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -34,11 +34,11 @@ The OEA user interface **MUST** support a light and a dark color scheme. The act
 
 ## Rationale
 
-SH-03 (Kurt) and SH-06 (Max) use OEA on multiple devices and in different environments. Purely local storage (localStorage / Electron store) would mean that the preference is lost when switching devices. With server-side storage on the `Person` object, the setting is consistent across devices and is loaded automatically on every login.
+SH-03 (Kurt) and SH-06 (Max) use OEA on multiple devices and in different environments. Purely local storage (localStorage) would mean that the preference is lost when switching devices. With server-side storage on the `Person` object, the setting is consistent across devices and is loaded automatically on every login.
 
 ## Context
 
-The requirement applies to all UI surfaces of OEA: client app (Electron), web portal, and all dialogs/windows. It does not apply to purely machine-readable outputs (CLI output, API responses, exports).
+The requirement applies to all UI surfaces of OEA: client, web portal, and all dialogs/windows. It does not apply to purely machine-readable outputs (CLI output, API responses, exports).
 
 ## Type-Specific Fields
 
@@ -122,13 +122,13 @@ The requirement applies to all UI surfaces of OEA: client app (Electron), web po
 
 ## Dependencies
 
-- **Prerequisites**: the `person.uiTheme` attribute must be added to the data model (enum: `light | dark | system`, default: `system`); ADR-011 (Vue 3) for the CSS custom properties approach; ADR-009 (Electron) for `nativeTheme` integration
+- **Prerequisites**: the `person.uiTheme` attribute must be added to the data model (enum: `light | dark | system`, default: `system`); ADR-011 (Vue 3) for the CSS custom properties approach
 - **Consequences**: design system tokens must be fully defined for both modes; extend the session response schema
 - **Conflicts**: none known
 
 ## Risks of Non-Fulfillment
 
-- Risk 1: preference is lost when switching devices → frustration for SH-03, who uses OEA on desktop (Electron) and occasionally in the browser (medium)
+- Risk 1: preference is lost when switching devices → frustration for SH-03, who uses OEA on several computers (medium)
 - Risk 2: missing dark mode lowers perceived product quality among early adopters in the open-source environment (medium)
 - Risk 3: contrast problems with government customers → WCAG AA violation (medium)
 
@@ -142,13 +142,13 @@ The requirement applies to all UI surfaces of OEA: client app (Electron), web po
 - `person.uiTheme` as an enum column in the persons table (`light | dark | system`, default `system`)
 - Extend the session response with `uiTheme` so that the client knows it without a second request
 - CSS custom properties (design tokens) as the only color source; no hard-coding of colors in components
-- Electron: `nativeTheme.themeSource` controls the native window frame theming; `nativeTheme.updated` event for live switching
+- The color of the window frame of the installed app follows the scheme (`theme-color`, ADR-054)
 - Vue 3: Pinia store `useThemeStore` holds `resolvedTheme` (always `light` or `dark`, never `system`); `window.matchMedia` listener for `system` mode
 - No FOUC: set the theme attribute (`data-theme`) before the first render
 
 ## Implementation
 
-- ADR(s): ADR-011 (Vue 3 frontend), ADR-009 (Electron)
+- ADR(s): ADR-011 (Vue 3 frontend), ADR-054 (installable web app)
 - Implemented by: (still open)
 - Tests: (still open)
 - Verification status: not-verified
@@ -162,3 +162,4 @@ Requirement arose during the creation of the startup window mockups (UC-01–UC-
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-06-28 | requirements-engineer | Initial draft incl. server-side persistence on the Person object |
+| 0.2.0 | 2027-01-01 | Lukas Mathis | ADR-054: no Electron client; the installed web app follows the scheme |

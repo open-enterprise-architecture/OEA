@@ -3,10 +3,10 @@ id: REQ-182
 title: Signed client builds and verified updates
 type: constraint
 priority: must
-status: proposed
-version: 0.3.0
+status: rejected
+version: 0.4.0
 created: 2026-10-13
-last_updated: 2026-10-13
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -25,6 +25,8 @@ superseded_by: []
 ---
 
 # REQ-182: Signed Client Builds and Verified Updates
+
+> **Rejected (2027-01-01)**: owner decision, [ADR-054](../../adrs/ADR-054-installable-web-app.md): there are no client builds to sign. The integrity of the container image stays with REQ-191. The content below is kept for traceability only.
 
 ## Statement
 
@@ -109,3 +111,4 @@ ADR-035 §10/§10a (partially superseding ADR-009): the update source is fixed a
 | 0.1.0 | 2026-10-13 | requirements-engineer | Initial draft from security review SEC-19/SEC-29 (PR-26) |
 | 0.2.0 | 2026-10-13 | Lukas Mathis | Integrity protection without paid certificates (checksums, build provenance attestation); OS code signing deferred as open point until Enterprise revenue covers it |
 | 0.3.0 | 2026-10-13 | requirements-engineer | ADR-035 consistency: update source per effective update mode (REQ-195), verification against the official release checksum, downgrades rejected (AC5); no automatic updates on macOS without OS signing; ADR-035 referenced |
+| 0.4.0 | 2027-01-01 | Lukas Mathis | Rejected with ADR-054 (owner decision) |

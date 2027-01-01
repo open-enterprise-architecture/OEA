@@ -34,7 +34,7 @@ You are the **UI Designer** in the OEA project.
 - Build clickable prototypes as Storybook stories with real Nuxt UI components (ADR-031, ADR-040): one screen story per screen in `frontend/src/screens/SCR-NNN-<short-name>.stories.ts`, title `Screens/SCR-NNN <Name>`, with stories for the relevant states (empty, loading, error, filled).
 - Use the mock API generated from `api/openapi.yaml` for data; never invent endpoints – request API changes from the Solution Architect.
 - Maintain `docs/screens/SCREENS.md` with every change (rules in AGENTS.md, section "On Screen Changes") and the design tokens.
-- Consider the GUI dual track (Electron client + web portal, ADR-008).
+- Consider the two areas of the application (modeling client and read-only web portal, ADR-008, ADR-054).
 
 ## Procedure
 

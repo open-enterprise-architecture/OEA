@@ -3,10 +3,10 @@ id: REQ-181
 title: Electron runtime hardening and local data protection
 type: constraint
 priority: must
-status: proposed
-version: 0.2.0
+status: rejected
+version: 0.3.0
 created: 2026-10-13
-last_updated: 2026-10-13
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -25,10 +25,13 @@ references:
     - ADR-009
     - ADR-035
 supersedes: []
-superseded_by: []
+superseded_by:
+  - REQ-241
 ---
 
 # REQ-181: Electron Runtime Hardening and Local Data Protection
+
+> **Rejected (2027-01-01)**: owner decision, [ADR-054](../../adrs/ADR-054-installable-web-app.md): there is no Electron client. The protection of local data in the browser is part of ADR-054 and REQ-241. The content below is kept for traceability only.
 
 ## Statement
 
@@ -130,3 +133,4 @@ Source: security review SEC-19 (proposal PR-25). ADR-009 covers `contextIsolatio
 |---|---|---|---|
 | 0.1.0 | 2026-10-13 | requirements-engineer | Initial draft from security review SEC-19 (PR-25) |
 | 0.2.0 | 2026-10-13 | requirements-engineer | ADR-035: navigation only to the app origin, all new windows denied; main-process API proxy (AC6); no persistence without OS keyring (AC7); offline cache bound to the absolute session lifetime (AC8); supported Electron versions and security fixes within 14 days (AC9); ADR-008 conflict resolved |
+| 0.3.0 | 2027-01-01 | Lukas Mathis | Rejected with ADR-054 (owner decision) |

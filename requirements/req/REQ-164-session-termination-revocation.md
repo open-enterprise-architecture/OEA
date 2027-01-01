@@ -4,7 +4,7 @@ title: Session termination and server-side revocation
 type: functional
 priority: must
 status: realized
-version: 0.4.1
+version: 0.5.0
 created: 2026-10-13
 last_updated: 2027-01-01
 author: requirements-engineer
@@ -107,7 +107,7 @@ Source: security review SEC-06, SEC-12, SEC-25 (proposal PR-08). REQ-083 already
 ## Dependencies
 
 - **Prerequisites**: REQ-001, REQ-004
-- **Follow-on effects**: REQ-003, REQ-031, REQ-165, REQ-181 (client cache deletion on revocation)
+- **Follow-on effects**: REQ-003, REQ-031, REQ-165, REQ-241 (deletion of local data)
 - **Conflicts**: REQ-001 AC4 (IdP token lifetime adopted unchanged) – OEA session lifetime is OEA-controlled (REQ-165)
 
 ## Risks of Non-Fulfillment
@@ -128,3 +128,4 @@ Source: security review SEC-06, SEC-12, SEC-25 (proposal PR-08). REQ-083 already
 | 0.3.0 | 2026-10-29 | requirements-engineer | Implementation note: AC2 (change `us-148-person-lifecycle`) |
 | 0.4.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added; name of the event corrected |
 | 0.4.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |
+| 0.5.0 | 2027-01-01 | Lukas Mathis | ADR-054: no Electron client; reference corrected |

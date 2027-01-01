@@ -320,7 +320,7 @@ As CIO, I want to open a clear dashboard with the most important architecture me
 
 ## Open Questions
 
-- [ ] Should dashboards also be configurable in the client app (Electron), or exclusively in the web portal? The use case (C-level reporting) favors the web portal as the primary location; configuration could nevertheless be offered in the client app.
+- [x] Where are dashboards configured? In the client; the web portal shows them read-only (implemented with US-055 and US-061).
 - [x] Does the CIO need a login to the web portal, or are dashboards publicly readable (URL-based access without auth)? Decided 2026-10-13 (owner decision Q1 of the security review, finding SEC-05): every portal access requires authentication; no anonymous access in v1 (REQ-163).
 - [ ] Which chart library is used for the web portal? No ADR of its own needed (no strategic decision), but to be clarified before implementation.
 - [ ] Does v1.0 also support negative numbers in PropertyAggregation (e.g., savings)?

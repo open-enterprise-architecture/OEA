@@ -7,7 +7,7 @@ As of: 2026-10-04 — Requirements phase completed. All §23 items categorized. 
 - [x] Vision, stakeholder profiles (8), business objects
 - [x] Use cases (10), requirements (78), user stories (80)
 - [x] Group A ADRs (ADR-001–005) decided
-- [x] Extended ADRs (ADR-006–011): auth, canvas, GUI, Electron, n-connection, frontend (Vue 3)
+- [x] Extended ADRs (ADR-006–011): auth, canvas, GUI, client app framework (replaced by the installable web app, ADR-054), n-connection, frontend (Vue 3)
 - [x] Walking skeleton identified: UC-06 (catalog), 6 USs, 31 SP
 - [x] Trace check: green, no warnings
 - [x] §23 Open issues: all 47 categorized and worked through

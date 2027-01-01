@@ -676,7 +676,7 @@ package "Sessions" #FFF3E0 {
     .. CHECK: exactly one set; person must be human ..
     .. (service accounts: client credentials tokens only, REQ-176) ..
     + client_type         : TEXT          {NN}
-    .. enum: web-portal | electron ..
+    .. enum: web-portal ..
     + auth_method         : TEXT          {NN}
     .. enum: oidc | passkey | password-totp | password-passkey | password ..
     + auth_provider_id    : UUID          {FK→auth_providers.id}

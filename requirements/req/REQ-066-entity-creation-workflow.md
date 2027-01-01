@@ -4,9 +4,9 @@ title: Configurable entity creation workflows (wizard)
 type: functional
 priority: must
 status: proposed
-version: 0.1.0
+version: 0.2.0
 created: 2026-06-26
-last_updated: 2026-06-26
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -181,7 +181,7 @@ The backend creates the entity and all specified connections in one transaction.
 - Frontend: multi-step panel component (modal/drawer); step indicator (breadcrumb or stepper at the top)
 - State: wizard state local in the frontend (no draft persistence); payload is only sent on Done
 - Context handling: after Done, the triggering context element (catalog table or diagram canvas) must display the new entity without a full reload
-- Client app (Electron): fully editable; web portal: wizard only for types with `isReadOnly=false`
+- Client: fully editable; web portal: wizard only for types with `isReadOnly=false`
 
 ## Implementation
 
@@ -195,3 +195,4 @@ The backend creates the entity and all specified connections in one transaction.
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-06-26 | requirements-engineer | Initial draft |
+| 0.2.0 | 2027-01-01 | Lukas Mathis | ADR-054: no Electron client; texts name the client |

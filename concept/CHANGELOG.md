@@ -2,6 +2,12 @@
 
 This document records how the concept paper itself has evolved. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning follows Semantic Versioning (at concept level: major = fundamentally new concepts, minor = new chapters/sections, patch = corrections).
 
+## [v0.20.2] – Installable web app
+
+### Changed
+
+- §22.12, §24: an installable web app instead of an Electron client (ADR-054, owner decision of 2027-01-01)
+
 ## [v0.20.1] – Collaboration decisions
 
 ### Changed

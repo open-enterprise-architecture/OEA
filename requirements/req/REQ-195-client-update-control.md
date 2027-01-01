@@ -3,10 +3,10 @@ id: REQ-195
 title: Steerable client updates and version compatibility
 type: functional
 priority: must
-status: proposed
-version: 0.1.0
+status: rejected
+version: 0.2.0
 created: 2026-10-13
-last_updated: 2026-10-13
+last_updated: 2027-01-01
 author: Lukas Mathis
 references:
   use_cases:
@@ -19,6 +19,8 @@ superseded_by: []
 ---
 
 # REQ-195: Steerable Client Updates and Version Compatibility
+
+> **Rejected (2027-01-01)**: owner decision, [ADR-054](../../adrs/ADR-054-installable-web-app.md): the client always comes from the server, so there is no update mode and no minimum version. The content below is kept for traceability only.
 
 ## Statement
 
@@ -105,3 +107,4 @@ Owner decision Q22 (2026-10-13); design in ADR-035 section 10a. Device policy: W
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-10-13 | Lukas Mathis | Initial draft from owner decision Q22 (ADR-035 section 10a) |
+| 0.2.0 | 2027-01-01 | Lukas Mathis | Rejected with ADR-054 (owner decision) |

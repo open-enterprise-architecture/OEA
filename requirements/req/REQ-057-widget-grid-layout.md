@@ -4,7 +4,7 @@ title: Configure widget grid layout (GridPosition)
 type: functional
 priority: should
 status: realized
-version: 0.3.1
+version: 0.4.0
 created: 2026-06-26
 last_updated: 2027-01-01
 author: requirements-engineer
@@ -108,7 +108,7 @@ GridPosition is set and validated on widget creation (REQ-052 POST) and widget u
 ## Dependencies
 
 - Part of: REQ-052 (create/configure widget) – GridPosition is a mandatory field of every widget
-- Rendering: Client app (Electron, ADR-009) manages the drag-and-drop editor; the web portal renders the grid read-only
+- Rendering: The client manages the drag-and-drop editor; the web portal renders the grid read-only
 
 ## Change History
 
@@ -118,3 +118,4 @@ GridPosition is set and validated on widget creation (REQ-052 POST) and widget u
 | 0.2.0 | 2026-11-18 | Fullstack Engineer | us-055-dashboards: row limit 500; several positions change in one layout request (`PUT /dashboards/{id}/layout`); names of the contract |
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | AC7 and AC8 (keyboard, several positions) from the specification `dashboard/widgets` |
 | 0.3.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |
+| 0.4.0 | 2027-01-01 | Lukas Mathis | ADR-054: no Electron client; texts name the client |

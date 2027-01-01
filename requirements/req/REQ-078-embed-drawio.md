@@ -4,7 +4,7 @@ title: Embed Draw.io diagrams in the WYSIWYG editor
 type: functional
 priority: should
 status: realized
-version: 0.6.1
+version: 0.7.0
 created: 2026-06-26
 last_updated: 2027-01-01
 author: requirements-engineer
@@ -152,7 +152,7 @@ The integration requires a small JavaScript bridge between the draw.io iframe an
 **AC9** (HTML labels):
 
 - Given: Draw.io XML with a cell `style="html=1"` and `value="<svg onload=alert(1)>"` or `value="<img src=x onerror=alert(1)>"`
-- When: the preview is rendered in the editor, the Electron client and the web portal
+- When: the preview is rendered in the editor, the client and the web portal
 - Then: no script executes
 
 **AC10** (postMessage origin):
@@ -215,3 +215,4 @@ The integration requires a small JavaScript bridge between the draw.io iframe an
 | 0.5.0 | 2026-12-26 | change us-180-drawio-label-names | AC5: the mention of the chosen entity is stored with the shape and the name follows renames; the preview shows the label of a shape with custom data |
 | 0.6.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `platform` added |
 | 0.6.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |
+| 0.7.0 | 2027-01-01 | Lukas Mathis | ADR-054: no Electron client; texts name the client |

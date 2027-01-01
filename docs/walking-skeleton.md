@@ -190,7 +190,7 @@ Decided in `ws-01-project-setup` (design D9): GitHub's *Automatic dependency sub
 
 - **Dependency submission for Maven**: the GitHub dependency graph reads only the direct dependencies from `pom.xml`; transitive dependencies are known only after Maven resolves them. Either set *Settings → Advanced Security → Automatic dependency submission* to **Enabled** (GitHub-hosted runners), or add a dedicated, SHA-pinned workflow with the official Maven dependency submission action whose job alone has `contents: write` (REQ-191, REQ-192). Decide in the change's design; prefer the dedicated workflow if it keeps all workflows under version control and Dependabot updates.
 - **Verify** that Dependabot alerts show transitive backend dependencies (e.g. Spring Framework modules pulled in by Spring Boot).
-- Frontend and Electron need no dependency submission: `package-lock.json` already contains the full dependency tree.
+- The frontend needs no dependency submission: `package-lock.json` already contains the full dependency tree.
 
 Repository settings already expected before the walking skeleton (owner, *Settings → Advanced Security*): private vulnerability reporting, dependency graph, Dependabot alerts and secret scanning enabled; automatic dependency submission disabled until `backend/pom.xml` exists.
 
