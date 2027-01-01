@@ -54,13 +54,12 @@ No code exists yet. The security baseline is defined in the requirements and arc
 - **No anonymous access**: every access requires authentication (REQ-163)
 - **Audit trail**: append-only for the application and administrators, hash chain with checkpoints, retention floor of one year ([ADR-033](adrs/ADR-033-audit-trail-hardening.md))
 - **Sessions**: server-side revocation, idle and absolute timeouts (REQ-164, REQ-165)
-- **Desktop client**: hardened Electron baseline, integrity-protected updates ([ADR-035](adrs/ADR-035-electron-security-baseline.md))
+- **Data on the device**: no token in the storage of the browser; changes kept while offline are encrypted with a key that is never stored ([ADR-054](adrs/ADR-054-installable-web-app.md))
 - **Secure defaults**: no authentication stub, no default secrets, startup guards ([ADR-036](adrs/ADR-036-dev-test-identity-provider.md))
 - **Encryption**: TLS in transit; secrets encrypted at rest with an external key (REQ-129, REQ-188)
 
 ## Known Gaps (Pre-Production)
 
-- OS code signing of the desktop client (Windows Authenticode, Apple notarization) is deferred until Enterprise license revenue covers the certificate costs; releases are integrity-protected by checksums and build provenance attestations instead (REQ-182)
 - SBOM generation, dependency scanning and container image signing are required (REQ-191) but not yet implemented
 - No penetration test has been performed; one is planned before v1.0
 

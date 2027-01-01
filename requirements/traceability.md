@@ -5,7 +5,7 @@
 Traceability from use cases through requirements to user stories, derived from the
 frontmatter and reference sections of the artifacts.
 
-**Total UCs**: 26 | **Total REQs**: 240 | **Total USs**: 185
+**Total UCs**: 26 | **Total REQs**: 241 | **Total USs**: 185
 
 ---
 
@@ -49,7 +49,7 @@ frontmatter and reference sections of the artifacts.
 | [REQ-170](req/REQ-170-totp-replay-protection.md) | TOTP replay protection | business-rule | should | – |
 | [REQ-171](req/REQ-171-mfa-privileged-accounts.md) | Mandatory MFA for privileged accounts | business-rule | must | – |
 | [REQ-175](req/REQ-175-security-event-logging.md) | Security event logging | compliance | must | [US-144](user-stories/US-144-assign-and-revoke-local-role.md), [US-145](user-stories/US-145-reject-self-administration.md), [US-147](user-stories/US-147-map-idp-group-to-role.md), [US-148](user-stories/US-148-revoke-access-on-offboarding.md), [US-150](user-stories/US-150-four-eyes-approval-privileged-assignment.md), [US-182](user-stories/US-182-read-audit-log.md) |
-| [REQ-181](req/REQ-181-electron-hardening-local-data.md) | Electron runtime hardening and local data protection | constraint | must | – |
+| [REQ-181](req/REQ-181-electron-hardening-local-data.md) | Electron runtime hardening and local data protection _(rejected)_ | constraint | must | – |
 | [REQ-187](req/REQ-187-http-security-baseline.md) | HTTP security headers, CORS, CSRF and cookie attributes | interface | must | [US-161](user-stories/US-161-diagram-presence.md) |
 | [REQ-193](req/REQ-193-generic-error-responses.md) | Generic error responses without internal details | interface | must | – |
 | [REQ-196](req/REQ-196-user-manual.md) | Multilingual user manual per release | non-functional | must | – |
@@ -82,12 +82,12 @@ frontmatter and reference sections of the artifacts.
 | [REQ-173](req/REQ-173-account-recovery-temporary-passwords.md) | Account recovery and temporary password lifecycle | functional | must | – |
 | [REQ-176](req/REQ-176-machine-credential-lifecycle.md) | Machine credential lifecycle and scoping (OAuth2 client credentials only) | functional | must | [US-149](user-stories/US-149-assign-roles-to-service-account.md) |
 | [REQ-178](req/REQ-178-outbound-request-controls.md) | Controls for server-side outbound requests | constraint | must | [US-072](user-stories/US-072-arc42-mermaid-plantuml.md) |
-| [REQ-182](req/REQ-182-signed-client-updates.md) | Signed client builds and verified updates | constraint | must | – |
+| [REQ-182](req/REQ-182-signed-client-updates.md) | Signed client builds and verified updates _(rejected)_ | constraint | must | – |
 | [REQ-183](req/REQ-183-production-safe-defaults.md) | Production-safe defaults without development authentication bypass | constraint | must | – |
 | [REQ-188](req/REQ-188-secrets-key-management.md) | Secrets and encryption key management | constraint | must | – |
 | [REQ-191](req/REQ-191-supply-chain-integrity.md) | Supply chain integrity | constraint | must | – |
 | [REQ-192](req/REQ-192-ci-least-privilege.md) | Least privilege for CI/CD workflows | constraint | should | – |
-| [REQ-195](req/REQ-195-client-update-control.md) | Steerable client updates and version compatibility | functional | must | – |
+| [REQ-195](req/REQ-195-client-update-control.md) | Steerable client updates and version compatibility _(rejected)_ | functional | must | – |
 | [REQ-196](req/REQ-196-user-manual.md) | Multilingual user manual per release | non-functional | must | – |
 | [REQ-205](req/REQ-205-server-memory-footprint.md) | Server memory footprint | non-functional | should | – |
 | [REQ-233](req/REQ-233-starter-packages.md) | Import and update the shipped starter packages | functional | must | – |
@@ -170,7 +170,7 @@ frontmatter and reference sections of the artifacts.
 | [REQ-145](req/REQ-145-shape-drag-entity-lookup.md) | Shape Drag-to-Canvas with Entity Lookup and Inline Creation | functional | must | [US-171](user-stories/US-171-stencil-list.md) |
 | [REQ-146](req/REQ-146-diagram-delete-vs-entity-delete.md) | Remove from Diagram (DEL) vs. Delete from Repository (Ctrl+DEL) via Context Menu | functional | must | – |
 | [REQ-147](req/REQ-147-api-completeness-automation.md) | API Completeness and Automation Suitability (API-First) | interface | must | – |
-| [REQ-181](req/REQ-181-electron-hardening-local-data.md) | Electron runtime hardening and local data protection | constraint | must | – |
+| [REQ-181](req/REQ-181-electron-hardening-local-data.md) | Electron runtime hardening and local data protection _(rejected)_ | constraint | must | – |
 | [REQ-206](req/REQ-206-documentation-in-solutions.md) | Documentation in solutions | functional | should | [US-158](user-stories/US-158-document-within-a-solution.md), [US-159](user-stories/US-159-document-within-a-plateau-solution.md) |
 | [REQ-234](req/REQ-234-solution-go-live.md) | Go-live of a solution and its open issues | functional | must | [US-152](user-stories/US-152-solution-go-live.md), [US-153](user-stories/US-153-resolve-open-issues.md) |
 
@@ -489,6 +489,7 @@ frontmatter and reference sections of the artifacts.
 | [REQ-203](req/REQ-203-collaboration-security.md) | Authorization and audit of collaboration sessions | non-functional | should | [US-161](user-stories/US-161-diagram-presence.md), [US-162](user-stories/US-162-diagram-co-editing.md), [US-163](user-stories/US-163-live-shape-movement.md), [US-164](user-stories/US-164-offline-diagram-editing.md), [US-165](user-stories/US-165-diagram-notes-and-threads.md), [US-166](user-stories/US-166-diagram-checkpoints.md), [US-167](user-stories/US-167-live-views.md), [US-168](user-stories/US-168-presence-and-concurrent-editing.md), [US-169](user-stories/US-169-save-solution-changes-offline.md), [US-178](user-stories/US-178-write-document-together.md), [US-179](user-stories/US-179-write-document-offline.md) |
 | [REQ-204](req/REQ-204-diagram-checkpoints.md) | Named checkpoints of diagrams | functional | should | [US-166](user-stories/US-166-diagram-checkpoints.md) |
 | [REQ-236](req/REQ-236-edit-diagram-canvas.md) | Edit entities and connections on the diagram canvas | functional | must | [US-162](user-stories/US-162-diagram-co-editing.md) |
+| [REQ-241](req/REQ-241-installable-web-app.md) | Installable web app | functional | should | – |
 
 ### [UC-25](use-cases/UC-25-work-in-main-window.md): Inspect, compare and correct the architecture in one main window
 
@@ -551,7 +552,7 @@ frontmatter and reference sections of the artifacts.
 | [UC-21](use-cases/UC-21-configure-property-visibility.md) | [§6 Core Entity Types](../concept/20-entities/06-core-entity-types.md), [§8 Organization, Roles, and Persons](../concept/20-entities/08-organization-roles-persons.md) | – |
 | [UC-22](use-cases/UC-22-import-current-state-from-source-system.md) | [§21 API Architecture and Modularity](../concept/70-platform/21-api-architecture.md), [§17 ITSM Integration (CMDB and Service Catalog)](../concept/60-integrations/17-itsm-integration.md), [§11 Temporal Model](../concept/30-dynamics/11-temporal-model.md) | [ADR-024](../adrs/ADR-024-audit-separation.md), [ADR-026](../adrs/ADR-026-external-system-integration.md) |
 | [UC-23](use-cases/UC-23-manage-roles-and-role-assignments.md) | [§21 API Architecture and Modularity](../concept/70-platform/21-api-architecture.md), [§8 Organization, Roles, and Persons](../concept/20-entities/08-organization-roles-persons.md) | [ADR-006](../adrs/ADR-006-auth-stack-choice.md), [ADR-026](../adrs/ADR-026-external-system-integration.md), [ADR-032](../adrs/ADR-032-authorization-model.md) |
-| [UC-24](use-cases/UC-24-collaborate-in-real-time.md) | [§21 API Architecture and Modularity](../concept/70-platform/21-api-architecture.md) | [ADR-007](../adrs/ADR-007-canvas-library.md), [ADR-009](../adrs/ADR-009-client-app-framework.md), [ADR-047](../adrs/ADR-047-real-time-collaboration.md) |
+| [UC-24](use-cases/UC-24-collaborate-in-real-time.md) | [§21 API Architecture and Modularity](../concept/70-platform/21-api-architecture.md) | [ADR-007](../adrs/ADR-007-canvas-library.md), [ADR-047](../adrs/ADR-047-real-time-collaboration.md) |
 | [UC-25](use-cases/UC-25-work-in-main-window.md) | [§12 Domain Concept and Views](../concept/30-dynamics/12-domain-views.md) | [ADR-020](../adrs/ADR-020-explorer-navigation-model.md), [ADR-053](../adrs/ADR-053-work-area-tabs.md) |
 | [UC-26](use-cases/UC-26-correct-incomplete-data.md) | [§15 Schema Evolution](../concept/40-extensibility/15-schema-evolution.md) | – |
 
@@ -559,7 +560,7 @@ frontmatter and reference sections of the artifacts.
 
 | Type | Count |
 |---|---|
-| functional | 175 |
+| functional | 176 |
 | non-functional | 22 |
 | constraint | 16 |
 | business-rule | 12 |
@@ -603,7 +604,7 @@ frontmatter and reference sections of the artifacts.
 
 ### REQs without US
 
-[REQ-071](req/REQ-071-catalog-query-latency.md), [REQ-072](req/REQ-072-canvas-rendering-latency.md), [REQ-073](req/REQ-073-system-availability.md), [REQ-074](req/REQ-074-concurrent-user-scalability.md), [REQ-075](req/REQ-075-platform-independent-deployment.md), [REQ-082](req/REQ-082-data-backup-retention.md), [REQ-083](req/REQ-083-audit-log-retention.md), [REQ-129](req/REQ-129-data-encryption.md), [REQ-131](req/REQ-131-graph-traversal-latency.md), [REQ-135](req/REQ-135-dark-mode-system-default.md), [REQ-136](req/REQ-136-local-auth-configurable.md), [REQ-137](req/REQ-137-auto-sso-redirect.md), [REQ-143](req/REQ-143-inline-column-filter.md), [REQ-146](req/REQ-146-diagram-delete-vs-entity-delete.md), [REQ-147](req/REQ-147-api-completeness-automation.md), [REQ-151](req/REQ-151-audit-schema-separation.md), [REQ-156](req/REQ-156-postgresql-only-database.md), [REQ-159](req/REQ-159-object-level-authorization.md), [REQ-163](req/REQ-163-no-anonymous-access.md), [REQ-166](req/REQ-166-oidc-hardening-identity-binding.md), [REQ-168](req/REQ-168-local-auth-throttling.md), [REQ-169](req/REQ-169-password-storage-quality.md), [REQ-170](req/REQ-170-totp-replay-protection.md), [REQ-171](req/REQ-171-mfa-privileged-accounts.md), [REQ-172](req/REQ-172-reauthentication-sensitive-actions.md), [REQ-173](req/REQ-173-account-recovery-temporary-passwords.md), [REQ-174](req/REQ-174-audit-tamper-resistance.md), [REQ-177](req/REQ-177-external-id-ownership.md), [REQ-179](req/REQ-179-secured-raw-query-analytics.md), [REQ-181](req/REQ-181-electron-hardening-local-data.md), [REQ-182](req/REQ-182-signed-client-updates.md), [REQ-183](req/REQ-183-production-safe-defaults.md), [REQ-184](req/REQ-184-safe-import-parsing.md), [REQ-185](req/REQ-185-bounded-expression-evaluation.md), [REQ-186](req/REQ-186-rate-limits-resource-quotas.md), [REQ-188](req/REQ-188-secrets-key-management.md), [REQ-190](req/REQ-190-soft-deleted-data-retention.md), [REQ-191](req/REQ-191-supply-chain-integrity.md), [REQ-192](req/REQ-192-ci-least-privilege.md), [REQ-193](req/REQ-193-generic-error-responses.md), [REQ-195](req/REQ-195-client-update-control.md), [REQ-196](req/REQ-196-user-manual.md), [REQ-205](req/REQ-205-server-memory-footprint.md), [REQ-229](req/REQ-229-portal-catalogs-and-entities.md), [REQ-230](req/REQ-230-entity-details.md), [REQ-231](req/REQ-231-delete-and-restore-entities.md), [REQ-232](req/REQ-232-architecture-layers.md), [REQ-233](req/REQ-233-starter-packages.md), [REQ-235](req/REQ-235-manage-diagrams.md), [REQ-238](req/REQ-238-change-diagram-viewpoint.md)
+[REQ-071](req/REQ-071-catalog-query-latency.md), [REQ-072](req/REQ-072-canvas-rendering-latency.md), [REQ-073](req/REQ-073-system-availability.md), [REQ-074](req/REQ-074-concurrent-user-scalability.md), [REQ-075](req/REQ-075-platform-independent-deployment.md), [REQ-082](req/REQ-082-data-backup-retention.md), [REQ-083](req/REQ-083-audit-log-retention.md), [REQ-129](req/REQ-129-data-encryption.md), [REQ-131](req/REQ-131-graph-traversal-latency.md), [REQ-135](req/REQ-135-dark-mode-system-default.md), [REQ-136](req/REQ-136-local-auth-configurable.md), [REQ-137](req/REQ-137-auto-sso-redirect.md), [REQ-143](req/REQ-143-inline-column-filter.md), [REQ-146](req/REQ-146-diagram-delete-vs-entity-delete.md), [REQ-147](req/REQ-147-api-completeness-automation.md), [REQ-151](req/REQ-151-audit-schema-separation.md), [REQ-156](req/REQ-156-postgresql-only-database.md), [REQ-159](req/REQ-159-object-level-authorization.md), [REQ-163](req/REQ-163-no-anonymous-access.md), [REQ-166](req/REQ-166-oidc-hardening-identity-binding.md), [REQ-168](req/REQ-168-local-auth-throttling.md), [REQ-169](req/REQ-169-password-storage-quality.md), [REQ-170](req/REQ-170-totp-replay-protection.md), [REQ-171](req/REQ-171-mfa-privileged-accounts.md), [REQ-172](req/REQ-172-reauthentication-sensitive-actions.md), [REQ-173](req/REQ-173-account-recovery-temporary-passwords.md), [REQ-174](req/REQ-174-audit-tamper-resistance.md), [REQ-177](req/REQ-177-external-id-ownership.md), [REQ-179](req/REQ-179-secured-raw-query-analytics.md), [REQ-183](req/REQ-183-production-safe-defaults.md), [REQ-184](req/REQ-184-safe-import-parsing.md), [REQ-185](req/REQ-185-bounded-expression-evaluation.md), [REQ-186](req/REQ-186-rate-limits-resource-quotas.md), [REQ-188](req/REQ-188-secrets-key-management.md), [REQ-190](req/REQ-190-soft-deleted-data-retention.md), [REQ-191](req/REQ-191-supply-chain-integrity.md), [REQ-192](req/REQ-192-ci-least-privilege.md), [REQ-193](req/REQ-193-generic-error-responses.md), [REQ-196](req/REQ-196-user-manual.md), [REQ-205](req/REQ-205-server-memory-footprint.md), [REQ-229](req/REQ-229-portal-catalogs-and-entities.md), [REQ-230](req/REQ-230-entity-details.md), [REQ-231](req/REQ-231-delete-and-restore-entities.md), [REQ-232](req/REQ-232-architecture-layers.md), [REQ-233](req/REQ-233-starter-packages.md), [REQ-235](req/REQ-235-manage-diagrams.md), [REQ-238](req/REQ-238-change-diagram-viewpoint.md), [REQ-241](req/REQ-241-installable-web-app.md)
 
 ### REQs without UC reference
 

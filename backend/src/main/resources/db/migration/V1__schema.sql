@@ -376,7 +376,7 @@ CREATE TABLE sessions (
     token_hash                  BYTEA       NOT NULL UNIQUE CHECK (octet_length(token_hash) = 32),
     person_id                   BIGINT      REFERENCES persons (id),
     system_admin_account_id     UUID        REFERENCES system_admin_accounts (id),
-    client_type                 TEXT        NOT NULL CHECK (client_type IN ('web-portal', 'electron')),
+    client_type                 TEXT        NOT NULL CHECK (client_type = 'web-portal'),
     auth_method                 TEXT        NOT NULL,
     auth_provider_id            UUID        REFERENCES auth_providers (id),
     second_factor_verified      BOOLEAN     NOT NULL DEFAULT false,

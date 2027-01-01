@@ -4,9 +4,9 @@ title: OIDC relying-party hardening with mandatory PKCE and immutable identity b
 type: constraint
 priority: must
 status: proposed
-version: 0.3.0
+version: 0.4.0
 created: 2026-10-13
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -21,7 +21,7 @@ references:
     - concept/70-platform/21-api-architecture.md
   adrs:
     - ADR-006
-    - ADR-009
+    - ADR-054
     - ADR-036
 supersedes: []
 superseded_by: []
@@ -31,15 +31,15 @@ superseded_by: []
 
 ## Statement
 
-Every OIDC client of OEA – the Electron client as a public client per RFC 8252 (system browser and loopback redirect) and the web portal – **MUST** use the authorization code flow with PKCE (`S256`); the system **MUST** validate `iss`, `aud`, `exp`, `nbf`, `nonce`, `azp` and the signing algorithm of every ID token, and **MUST** bind a person to the immutable pair (`iss`, `sub`) instead of mutable claims such as e-mail.
+Every OIDC client of OEA – the web application – **MUST** use the authorization code flow with PKCE (`S256`); the system **MUST** validate `iss`, `aud`, `exp`, `nbf`, `nonce`, `azp` and the signing algorithm of every ID token, and **MUST** bind a person to the immutable pair (`iss`, `sub`) instead of mutable claims such as e-mail.
 
 ## Rationale
 
-Matching by the `email` claim allows account takeover where e-mail is mutable or unverified ("nOAuth" pattern). Without PKCE an intercepted authorization code of the public Electron client can be redeemed. Without audience validation tokens for other applications of the same IdP are accepted.
+Matching by the `email` claim allows account takeover where e-mail is mutable or unverified ("nOAuth" pattern). Without PKCE an intercepted authorization code can be redeemed. Without audience validation tokens for other applications of the same IdP are accepted.
 
 ## Context
 
-Source: security review SEC-07 (proposal PR-10); owner decision (2026-10-13, additional): PKCE (S256) is mandatory for every OIDC client including the Electron client and the web portal, priority must. For Entra ID, `tid` + `oid` are the stable identifiers; single-tenant configuration is the default.
+Source: security review SEC-07 (proposal PR-10); owner decision (2026-10-13, additional): PKCE (S256) is mandatory for every OIDC client, priority must. For Entra ID, `tid` + `oid` are the stable identifiers; single-tenant configuration is the default.
 
 ## Type-Specific Fields
 
@@ -67,7 +67,7 @@ Source: security review SEC-07 (proposal PR-10); owner decision (2026-10-13, add
 
 **AC3**:
 
-- Given: an authorization request of the Electron client or the web portal without a PKCE `code_challenge` (method `S256`), or a token request with a wrong `code_verifier`
+- Given: an authorization request of the web application without a PKCE `code_challenge` (method `S256`), or a token request with a wrong `code_verifier`
 - When: processed
 - Then: authentication fails
 
@@ -79,9 +79,7 @@ Source: security review SEC-07 (proposal PR-10); owner decision (2026-10-13, add
 
 **AC5**:
 
-- Given: the Electron client
-- When: it starts a login
-- Then: it opens the system browser and receives the code on a loopback redirect URI; no embedded web view handles IdP credentials
+- Dropped on 2027-01-01 with the Electron client (ADR-054)
 
 **AC6** (Issuer):
 
@@ -97,7 +95,7 @@ Source: security review SEC-07 (proposal PR-10); owner decision (2026-10-13, add
 
 ## Verification Method
 
-- [ ] Method: test (automated, against the development IdP – Keycloak Testcontainer with the versioned dev realm, ADR-036 – plus crafted invalid tokens) + inspection of the Electron login flow
+- [ ] Method: test (automated, against the development IdP – Keycloak Testcontainer with the versioned dev realm, ADR-036 – plus crafted invalid tokens)
 - [ ] Test setup: tokens obtained only through the real authorization code flow with PKCE; wrong `aud` via the client `oea-test-foreign-app`, changed `sub` with matching e-mail via `dev-email-twin`, unverified e-mail via `dev-email-unverified`, expiry via the injectable application clock, `nonce` mismatch by manipulating the authorization request; tokens with `alg: none` or `HS256` crafted in test code; the application never trusts a key other than the IdP's JWKS. The Authentik reference suite runs nightly and before every release
 - [ ] Pass criterion: AC1–AC5 green
 - [ ] Integrated in CI: yes
@@ -124,3 +122,4 @@ Source: security review SEC-07 (proposal PR-10); owner decision (2026-10-13, add
 | 0.1.0 | 2026-10-13 | requirements-engineer | Initial draft from security review SEC-07 (PR-10) with owner decision on mandatory PKCE |
 | 0.2.0 | 2026-10-13 | requirements-engineer | ADR-036 CH-4: verification against the Keycloak Testcontainer plus crafted invalid tokens instead of a mock IdP; test setup added |
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added |
+| 0.4.0 | 2027-01-01 | Lukas Mathis | ADR-054: no Electron client; AC5 dropped |

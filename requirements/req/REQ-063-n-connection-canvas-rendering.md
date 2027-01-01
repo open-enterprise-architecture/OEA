@@ -4,9 +4,9 @@ title: n-Connection canvas rendering (3-dot indicator + connection panel)
 type: functional
 priority: should
 status: proposed
-version: 0.3.0
+version: 0.4.0
 created: 2026-06-26
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -23,7 +23,7 @@ references:
   adrs:
     - ADR-010
     - ADR-007
-    - ADR-009
+    - ADR-054
 supersedes: []
 superseded_by: []
 ---
@@ -32,7 +32,7 @@ superseded_by: []
 
 ## Statement
 
-In the canvas editor of the client app (Electron, ADR-009), the system MUST display, for each connection entity that is referenced as `sourceEntityId` in at least one further connection (n-connection), a **circular 3-dot indicator** (`•••`) on the connection line; double-clicking this indicator MUST open a **connection panel** that lists all n-connections of this connection and is filterable by connection type at the top edge.
+In the canvas editor of the client, the system MUST display, for each connection entity that is referenced as `sourceEntityId` in at least one further connection (n-connection), a **circular 3-dot indicator** (`•••`) on the connection line; double-clicking this indicator MUST open a **connection panel** that lists all n-connections of this connection and is filterable by connection type at the top edge.
 
 ## Rationale
 
@@ -42,7 +42,7 @@ A connection that is itself the source of further connections would be invisibly
 
 Affected by this REQ:
 
-- **Client app** (Electron, ADR-009): full canvas editor (Vue Flow, ADR-007); the 3-dot indicator and connection panel are implemented here
+- **Client**: full canvas editor (Vue Flow, ADR-007); the 3-dot indicator and connection panel are implemented here
 - **Web portal**: read-only; also shows the indicator (but no edit mode in the panel)
 
 The indicator is precalculated server-side when a diagram is loaded: for each connection in the diagram, the system checks whether it occurs as `sourceEntityId` in an n-connection (`SELECT * FROM architecture_entities WHERE source_entity_id = ?`). The result flows into the diagram response as `hasNConnections: bool`.
@@ -137,7 +137,7 @@ The indicator is precalculated server-side when a diagram is loaded: for each co
 
 ## Dependencies
 
-- **Prerequisites**: REQ-061 (carries-data connections must exist); ADR-007 (Vue Flow); ADR-009 (Electron)
+- **Prerequisites**: REQ-061 (carries-data connections must exist); ADR-007 (Vue Flow)
 - **Downstream effects**: no direct ones
 
 ## Implementation Notes
@@ -157,7 +157,7 @@ The indicator is precalculated server-side when a diagram is loaded: for each co
 
 ## Implementation
 
-- ADR(s): [ADR-010](../../adrs/ADR-010-n-connection-data-lineage.md) (accepted), [ADR-007](../../adrs/ADR-007-canvas-library.md), [ADR-009](../../adrs/ADR-009-client-app-framework.md)
+- ADR(s): [ADR-010](../../adrs/ADR-010-n-connection-data-lineage.md) (accepted), [ADR-007](../../adrs/ADR-007-canvas-library.md), [ADR-054](../../adrs/ADR-054-installable-web-app.md)
 - Implemented by: –
 - Tests: –
 - Verification status: not-verified
@@ -169,3 +169,4 @@ The indicator is precalculated server-side when a diagram is loaded: for each co
 | 0.1.0 | 2026-06-26 | requirements-engineer | Initial draft; 3-dot indicator + panel with type filter; Obsidian as reference |
 | 0.2.0 | 2026-11-28 | Change us-066-lineage-view | Implementation note: indicator, panel and n-connections in the save |
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `diagram` added |
+| 0.4.0 | 2027-01-01 | Lukas Mathis | ADR-054: no Electron client; texts name the client |

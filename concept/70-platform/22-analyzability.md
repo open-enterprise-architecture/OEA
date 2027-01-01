@@ -386,7 +386,7 @@ Query audit log (ADR-033, ADR-034):
   - endpoint, query hash and fingerprint without literals (no parameter values)
   - result metadata: row count, truncation, size (never content – data protection)
   - execution time, outcome (executed | rejected)
-  - client (web portal, Electron, script)
+  - client (web application, script)
 ```
 
 The audit log is a separate event stream and can be integrated into SIEM (Splunk, Elastic).

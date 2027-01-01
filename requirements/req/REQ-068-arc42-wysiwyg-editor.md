@@ -4,7 +4,7 @@ title: Arc42 WYSIWYG editor with Mermaid and PlantUML rendering
 type: functional
 priority: should
 status: realized
-version: 0.5.1
+version: 0.6.0
 created: 2026-06-26
 last_updated: 2027-01-01
 author: requirements-engineer
@@ -37,7 +37,7 @@ Arc42 thrives on diagrams: context boundary, building block view, deployment vie
 
 The editor is not a whiteboard canvas (that is ADR-007 / Vue Flow). It is a **rich-text editor** with code block rendering, comparable to Notion or Confluence. The diagrams are generated from text — no drag & drop.
 
-Security review SEC-18 (2026-10-13) and owner decision Q9: Markdown links, Mermaid `click` callbacks and init directives, and PlantUML SVG output are stored-XSS vectors in the web portal and the Electron client; a public PlantUML server receives confidential diagram sources; `!include` of URLs on a server is an SSRF vector. Content does not leave the instance for rendering unless the operator configures an external service explicitly.
+Security review SEC-18 (2026-10-13) and owner decision Q9: Markdown links, Mermaid `click` callbacks and init directives, and PlantUML SVG output are stored-XSS vectors in the client and the web portal; a public PlantUML server receives confidential diagram sources; `!include` of URLs on a server is an SSRF vector. Content does not leave the instance for rendering unless the operator configures an external service explicitly.
 
 ## Type-Specific Fields
 
@@ -123,7 +123,7 @@ Security review SEC-18 (2026-10-13) and owner decision Q9: Markdown links, Merma
 **AC8** (No external rendering by default):
 
 - Given: a fresh installation without `plantumlServerUrl`
-- When: content with Mermaid and PlantUML blocks is rendered in the Electron client and the web portal
+- When: content with Mermaid and PlantUML blocks is rendered in the client and the web portal
 - Then: no network request with diagram source is sent to any host outside the instance
 
 **AC9** (Mermaid hardening):
@@ -157,7 +157,7 @@ Security review SEC-18 (2026-10-13) and owner decision Q9: Markdown links, Merma
 ## Implementation Notes
 
 - Editor library: TipTap or ProseMirror (Vue 3 integration via `@tiptap/vue-3`, ADR-014); custom Mermaid/PlantUML node extension
-- mermaid.js is license-compatible (MIT); plantuml-wasm is GPL → license fit of a shipped renderer must be checked (local WASM in Electron, or a PlantUML server container in the deployment)
+- mermaid.js is license-compatible (MIT); plantuml-wasm is GPL → license fit of a shipped renderer must be checked (a PlantUML server container in the deployment)
 - SVG rendering: always sanitized with an allowlist sanitizer (REQ-180), not a deny list
 
 ## Change History
@@ -170,3 +170,4 @@ Security review SEC-18 (2026-10-13) and owner decision Q9: Markdown links, Merma
 | 0.4.0 | 2026-12-05 | change us-078-plantuml-drawio | PlantUML through a configured server, no WASM; the server URL and its allowed hosts are system settings; owner decision 2026-12-05: container and admin UI |
 | 0.5.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `repository` added |
 | 0.5.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |
+| 0.6.0 | 2027-01-01 | Lukas Mathis | ADR-054: no Electron client; texts name the client |

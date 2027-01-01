@@ -85,7 +85,7 @@ Rules:
 
 ## Icons
 
-The frontend bundles its icons at build time (REQ-075): the Content Security Policy (`connect-src 'self'`, ADR-035) blocks the Iconify API that would otherwise load a missing icon, so a missing icon fails silently at runtime.
+The frontend bundles its icons at build time (REQ-075): the Content Security Policy (`connect-src 'self'`, REQ-187) blocks the Iconify API that would otherwise load a missing icon, so a missing icon fails silently at runtime.
 
 - Write icon names as literal strings `i-<collection>-<name>`, for example `icon="i-lucide-plus"` or `cond ? 'i-lucide-circle-check' : 'i-lucide-circle-alert'`. Names built at runtime from parts are neither bundled nor checked.
 - Only installed collections can be used (`@iconify-json/<collection>` in `frontend/package.json`, currently `lucide`).

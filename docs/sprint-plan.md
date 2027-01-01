@@ -1,6 +1,6 @@
 # Sprint Plan: OEA Implementation Order
 
-**As of:** 2027-01-01 (S34 added; 2026-12-31: S28 to S33 added; 2026-12-26: S25 to S27 added; 2026-10-28: S3 sliced into changes, UC-24 added as S22; re-baselined on 2026-10-22 after the walking-skeleton retrospective, action A6 of [retrospectives/2026-10-walking-skeleton.md](retrospectives/2026-10-walking-skeleton.md); before: 2026-10-13, walking skeleton moved to the beginning)  
+**As of:** 2027-01-01 (S34 to S39 added; 2026-12-31: S28 to S33 added; 2026-12-26: S25 to S27 added; 2026-10-28: S3 sliced into changes, UC-24 added as S22; re-baselined on 2026-10-22 after the walking-skeleton retrospective, action A6 of [retrospectives/2026-10-walking-skeleton.md](retrospectives/2026-10-walking-skeleton.md); before: 2026-10-13, walking skeleton moved to the beginning)  
 **Basic assumptions:**
 
 - Sprints are **content packages** of ~30 SP in a fixed order, not time boxes; the plan carries no calendar dates (owner decision 2026-10-22)
@@ -111,9 +111,9 @@ UC-24 needs diagrams (UC-10, UC-12, S15–S17) and the version history (UC-14, S
 
 ## Milestone 6 — Open Stories and Consolidation
 
-**Goal:** Every user story is `done` or `rejected`, and requirements, use cases, user stories and ADRs say what the specifications say
+**Goal:** Every user story is `done` or `rejected`, requirements, use cases, user stories and ADRs say what the specifications say, and the gaps without a user story are closed
 
-Added on 2026-12-31 (owner decision). The points are those of the open part, estimated after a comparison of each story with the specifications; the points of the story file cover the whole story. The order is a proposal: S28 comes first because the later sprints build on the corrected documents, S34 follows directly (owner decision 2027-01-01; the numbers of the other sprints stay), S33 last because it needs a rule engine.
+Added on 2026-12-31 (owner decision). The points are those of the open part, estimated after a comparison of each story with the specifications; the points of the story file cover the whole story. The order is a proposal: S28 comes first because the later sprints build on the corrected documents, S34 follows directly (owner decision 2027-01-01; the numbers of the other sprints stay), S33 last of the open stories because it needs a rule engine.
 
 | Sprint | UC | Content | SP |
 |--------|----|--------|----|
@@ -124,8 +124,15 @@ Added on 2026-12-31 (owner decision). The points are those of the open part, est
 | **S31** | UC-04, UC-05, UC-13 | Solutions: the interface for the metamodel extension of a solution (US-037; model, API and enforcement exist since S8); new entities captured in a diagram as delta of the solution, with the suggestions of the landscape (US-045; needs diagrams that belong to a solution, which do not exist yet); the remaining categories of a solution in the browser (US-133 AC1 and AC3), as far as their content belongs to a solution | ~16 (estimate) |
 | **S32** | UC-04, UC-23 | Languages and administration: activating languages, language packages and the default language of the instance (US-081; switching between English and German exists); the local administrator account linked to a person (US-145 AC3; the rejection for the own person is implemented by `identity/access-administration`) | ~8 (estimate) |
 | **S33** | UC-11 | Business rules (CEL, [ADR-018](../adrs/ADR-018-business-rule-engine.md)): the rule engine, for which user stories are still missing, and with it the violations as a warning at the go-live of a plateau (US-087 AC2) | to be estimated |
+| **S35** | UC-24 | Installable web app ([ADR-054](../adrs/ADR-054-installable-web-app.md), [REQ-241](../requirements/req/REQ-241-installable-web-app.md)): installation from the browser, start without a connection, update without loss of input. Business question before the start: what a person sees and can edit after a start without a connection | ~8 (estimate) |
+| **S36** | UC-01, UC-06 | Comfort of the interface, in three changes: (1) dark mode with the setting per person (REQ-135); (2) automatic redirect to the identity provider (REQ-137); (3) filter row below the column headers of the catalog (REQ-143, priority must) | ~13 (estimate) |
+| **S37** | UC-22 | Webhooks: registration with the permission `webhook:manage`, signed and filtered deliveries, controlled targets (REQ-147 AC5 and AC7 to AC9, REQ-178, [ADR-026](../adrs/ADR-026-external-system-integration.md)) | ~13 (estimate) |
+| **S38** | UC-02 | Operation, in three changes: (1) Helm chart (REQ-075 AC3); (2) audit trail in an external database (REQ-151 AC3, [ADR-024](../adrs/ADR-024-audit-separation.md)); (3) SBOM, signature of the image and check of dependencies for known vulnerabilities (REQ-191) | ~18 (estimate) |
+| **S39** | UC-23 | End of the data life cycle, in two changes: (1) final deletion of soft-deleted content after a retention period (REQ-190, [ADR-019](../adrs/ADR-019-soft-delete-strategy.md)); (2) anonymization of a person (REQ-189 AC2) | ~16 (estimate) |
 
-Before S30 to S34 start, their business questions go to the owner, and stories that no longer fit the product built since are realigned or rejected.
+S35 to S39 were added on 2027-01-01 (owner decision, also on the order). They close gaps for which requirements, but no user stories exist; the stories are written at the start of each sprint.
+
+Before S29 to S39 start, their business questions go to the owner, and stories that no longer fit the product built since are realigned or rejected.
 
 ---
 
@@ -138,7 +145,7 @@ Before S30 to S34 start, their business questions go to the owner, and stories t
 | EA views | S15–S18 | Navigation + dashboard + processes | UC-10, UC-12, UC-13 | UC-07, UC-08 |
 | SHOULD features | S19–S21 | Arc42 + continuum + TRM | — | UC-09, UC-17, UC-18, UC-19, UC-20 |
 | v1.x | S22–S27 | Real-time collaboration, Draw.io label synchronization, main window of the client, alignment in diagrams, exchange of metamodels, CSV export and audit log | — | UC-04, UC-05, UC-06, UC-08, UC-09, UC-13, UC-23, UC-24 |
-| Open stories and consolidation | S28–S34 | Link check and comparison of the documents, custom roles, deleting catalogs, export of personal data, portal diagrams, capturing entities, extensions and diagrams of solutions, languages, business rules | — | UC-04, UC-05, UC-06, UC-08, UC-10, UC-11, UC-13, UC-22, UC-23 |
+| Open stories and consolidation | S28–S39 | Link check and comparison of the documents, custom roles, deleting catalogs, export of personal data, portal diagrams, capturing entities, extensions and diagrams of solutions, languages, business rules, installable web app, dark mode and filter row, webhooks, operation, end of the data life cycle | — | UC-01, UC-02, UC-04, UC-05, UC-06, UC-08, UC-10, UC-11, UC-13, UC-22, UC-23, UC-24 |
 
 ---
 

@@ -29,7 +29,7 @@ context: |
   - Migrations: Flyway (ADR-015)
   - API: REST + OpenAPI 3.x, contract in api/openapi.yaml (ADR-013)
   - Frontend: Vue 3 + TypeScript (ADR-011), Nuxt UI 4 + Tailwind CSS 4 + TipTap (ADR-014, ADR-040)
-  - Client: Electron + web portal, dual-track GUI (ADR-008, ADR-009)
+  - Client: one installable web application with the modeling client and the read-only web portal; no desktop client (ADR-008, ADR-054)
   - Auth: OIDC-based IdP integration (ADR-006)
   - Soft delete (ADR-019), audit in separate schema (ADR-024), i18n (ADR-025)
   - Tests: Cucumber/Gherkin on JUnit Platform (ADR-029)

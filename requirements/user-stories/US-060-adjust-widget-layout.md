@@ -50,7 +50,7 @@ As a Lead Enterprise Architect, I want to position the widgets on a dashboard vi
 
 ## Technical Notes
 
-- Drag and drop only in the **client app** (Electron); web portal renders statically
+- Drag and drop only in the **client**; web portal renders statically
 - Recommended library: `react-grid-layout` or similar; no dedicated ADR needed
 - GridPosition update: `PUT /api/v1/dashboards/{id}/widgets/{widgetId}` with only changed GridPosition fields
 - Batch update (moving multiple widgets at once): optional in v1.0; alternatively sequential PUTs

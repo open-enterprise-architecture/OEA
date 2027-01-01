@@ -35,12 +35,12 @@ More details: [business-analysis/vision.md](business-analysis/vision.md)
 |---|---|
 | Stakeholder profiles | 8 |
 | Use Cases | 26 |
-| Requirements | 240 |
+| Requirements | 241 |
 | User Stories | 185 |
-| ADRs | 53 |
+| ADRs | 54 |
 | Business Objects | 33 |
 
-_Concept: v0.20.1 · Last update: 2027-01-01._
+_Concept: v0.20.2 · Last update: 2027-01-01._
 <!-- /AUTO-GENERATED: stats -->
 
 ### Lines of Code
@@ -52,7 +52,7 @@ _Concept: v0.20.1 · Last update: 2027-01-01._
 | TypeScript | 715 | 24,172 | 85,881 | 110,053 |
 | Vue | 242 | 41,362 | 0 | 41,362 |
 | Gherkin (Cucumber) | 282 | 0 | 15,688 | 15,688 |
-| Python | 18 | 2,445 | 441 | 2,886 |
+| Python | 18 | 2,442 | 441 | 2,883 |
 | SQL | 3 | 2,125 | 0 | 2,125 |
 | JavaScript | 13 | 1,528 | 287 | 1,815 |
 | Shell | 6 | 1,492 | 0 | 1,492 |
@@ -60,16 +60,16 @@ _Concept: v0.20.1 · Last update: 2027-01-01._
 | CSS | 4 | 156 | 0 | 156 |
 | Dockerfile | 1 | 33 | 0 | 33 |
 | HTML | 2 | 30 | 0 | 30 |
-| **Total** | **2,626** | **156,798** | **253,535** | **410,333** |
+| **Total** | **2,626** | **156,795** | **253,535** | **410,330** |
 
-_Lines without blank lines and comments, counted with [cloc](https://github.com/AlDanial/cloc). In addition 137,603 lines of documentation (Markdown, PlantUML) and 57,047 lines of data and configuration (YAML, JSON, XML, SVG)._
+_Lines without blank lines and comments, counted with [cloc](https://github.com/AlDanial/cloc). In addition 137,803 lines of documentation (Markdown, PlantUML) and 56,946 lines of data and configuration (YAML, JSON, XML, SVG)._
 <!-- /AUTO-GENERATED: code -->
 
 **Next step**: the go-live of solutions in project mode and the plateaus with their go-live (S14), which completes Milestone 2.
 
 - Concept: complete (24 chapters + changelog), see [`concept/`](concept/); its version is shown in the table above
 - Requirements: the requirements phase was completed in October 2026; use cases, requirements, user stories and ADRs are maintained with every change (counts in the table above)
-- Tech stack: decided (Java 25 / Vue 3 / PostgreSQL 15 / Electron)
+- Tech stack: decided (Java 25 / Vue 3 / PostgreSQL 15 / installable web app)
 - Code: walking skeleton done; implemented so far – login and administration of accounts, roles, second factors and service accounts with access tokens; metamodel with packages and extensions; catalogs with joins, filters and views; portal; property visibility; solutions with deltas, diff and conflict warnings; change history with full and partial restore. See [Development](#development)
 - v1.0-Release: TBD
 
@@ -120,7 +120,7 @@ OEA is **not yet ready for production use**. If you want to contribute: [CONTRIB
 | [ADR-006](adrs/ADR-006-auth-stack-choice.md) | Auth Stack Choice (Identity Provider Integrations) | accepted |
 | [ADR-007](adrs/ADR-007-canvas-library.md) | Canvas Library for Interactive Diagram Editing | accepted |
 | [ADR-008](adrs/ADR-008-gui-architecture-dual-track.md) | GUI Architecture – Client App + Web Portal (Dual-Track Delivery) | accepted |
-| [ADR-009](adrs/ADR-009-client-app-framework.md) | Client App Framework – Electron vs. Tauri | accepted |
+| [ADR-009](adrs/ADR-009-client-app-framework.md) | Client App Framework – Electron vs. Tauri | superseded |
 | [ADR-010](adrs/ADR-010-n-connection-data-lineage.md) | Modeling the DataFlow↔DataObject Relationship (n-Connection vs. Property String) | accepted |
 | [ADR-011](adrs/ADR-011-frontend-framework.md) | Frontend Framework – Vue 3 + TypeScript | accepted |
 | [ADR-012](adrs/ADR-012-backend-stack.md) | Backend Stack – Java 21 + Spring Boot 3 + Hibernate | accepted |
@@ -146,7 +146,7 @@ OEA is **not yet ready for production use**. If you want to contribute: [CONTRIB
 | [ADR-032](adrs/ADR-032-authorization-model.md) | Authorization Model – RBAC with a Fixed Permission Catalog and Configurable Roles | accepted |
 | [ADR-033](adrs/ADR-033-audit-trail-hardening.md) | Audit Trail Hardening – Owner/Runtime Role Separation, Hash Chain in All Editions, Retention Floor and Pseudonymous Actors | accepted |
 | [ADR-034](adrs/ADR-034-secured-raw-analytics.md) | Secured Raw SQL Analytics on a Masked Reporting Schema; Cypher Deferred | accepted |
-| [ADR-035](adrs/ADR-035-electron-security-baseline.md) | Electron Security Baseline – Hardened Runtime, Local Data Protection and Release Integrity | accepted |
+| [ADR-035](adrs/ADR-035-electron-security-baseline.md) | Electron Security Baseline – Hardened Runtime, Local Data Protection and Release Integrity | superseded |
 | [ADR-036](adrs/ADR-036-dev-test-identity-provider.md) | Development and Test Identity Provider Without Authentication Stub | accepted |
 | [ADR-037](adrs/ADR-037-database-roles-provisioning.md) | Database Roles and Provisioning | accepted |
 | [ADR-038](adrs/ADR-038-spring-boot-4.md) | Spring Boot 4.1 Instead of Spring Boot 3 | accepted |
@@ -165,6 +165,7 @@ OEA is **not yet ready for production use**. If you want to contribute: [CONTRIB
 | [ADR-051](adrs/ADR-051-backend-module-cut.md) | Backend Module Cut — Feature Packages, Access Between Features, SQL Only in Core | accepted |
 | [ADR-052](adrs/ADR-052-optimistic-locking-shared-resources.md) | Optimistic Locking on Shared Mutable Resources | accepted |
 | [ADR-053](adrs/ADR-053-work-area-tabs.md) | Tabs of the Work Area – Pages Kept Alive, One Address, Quiet Background | accepted |
+| [ADR-054](adrs/ADR-054-installable-web-app.md) | Installable Web App Instead of a Desktop Client | accepted |
 <!-- /AUTO-GENERATED: adrs -->
 
 ## Development

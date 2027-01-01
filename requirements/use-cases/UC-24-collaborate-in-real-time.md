@@ -176,7 +176,7 @@ Architecture is shaped in workshops, reviews and parallel work of several archit
 ## Implementation Notes
 
 - Co-editing uses server-ordered operations on the OEA model, a text CRDT only for documents – [ADR-047](../../adrs/ADR-047-real-time-collaboration.md) (accepted); the first task of the implementing change is a spike for client rebase and latency
-- The canvas (Vue Flow, ADR-007) and the client app (Electron, ADR-009) move from explicit saving to continuous saving (UC-10 step 9)
+- The canvas (Vue Flow, ADR-007) and the client move from explicit saving to continuous saving (UC-10 step 9)
 - Expected load: up to 20 simultaneous participants per diagram, up to 200 concurrent sessions per instance (REQ-202)
 
 ## Realizing Components

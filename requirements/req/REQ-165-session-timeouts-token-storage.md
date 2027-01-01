@@ -4,9 +4,9 @@ title: Session timeouts and client token storage
 type: non-functional
 priority: must
 status: proposed
-version: 0.3.0
+version: 0.4.0
 created: 2026-10-13
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -22,7 +22,7 @@ references:
     - concept/70-platform/21-api-architecture.md
   adrs:
     - ADR-008
-    - ADR-009
+    - ADR-054
     - ADR-032
 supersedes: []
 superseded_by: []
@@ -32,7 +32,7 @@ superseded_by: []
 
 ## Statement
 
-The system **MUST** enforce an OEA-controlled idle timeout and absolute session lifetime independent of IdP token lifetimes, **MUST** rotate refresh tokens on use with reuse detection, and **MUST NOT** store session or refresh tokens in browser `localStorage` or `sessionStorage` (web portal: `HttpOnly`, `Secure`, `SameSite` cookies; Electron: OS-protected storage). For sessions established through an IdP, the system **MUST** re-evaluate the IdP group claims at every token refresh and at the latest 15 minutes after the previous evaluation, so that removal of a person from an IdP group removes the roles derived from that group (ADR-032 IdP group mappings) within 15 minutes; changes of local role assignments remain effective within 60 seconds (REQ-003, REQ-164).
+The system **MUST** enforce an OEA-controlled idle timeout and absolute session lifetime independent of IdP token lifetimes, **MUST** rotate refresh tokens on use with reuse detection, and **MUST NOT** store session or refresh tokens in browser `localStorage` or `sessionStorage` (the browser holds the session in an `HttpOnly`, `Secure`, `SameSite` cookie). For sessions established through an IdP, the system **MUST** re-evaluate the IdP group claims at every token refresh and at the latest 15 minutes after the previous evaluation, so that removal of a person from an IdP group removes the roles derived from that group (ADR-032 IdP group mappings) within 15 minutes; changes of local role assignments remain effective within 60 seconds (REQ-003, REQ-164).
 
 ## Rationale
 
@@ -85,9 +85,7 @@ Owner decision Q16 (2026-10-13), ADR-032 §7: IdP group claims are re-evaluated 
 
 **AC4**:
 
-- Given: the Electron client after login
-- When: its storage is inspected
-- Then: tokens are stored only in the OS-protected credential store
+- Dropped on 2027-01-01 with the Electron client (ADR-054); AC3 covers every browser
 
 **AC5** (IdP group removal within 15 minutes):
 
@@ -115,7 +113,7 @@ Owner decision Q16 (2026-10-13), ADR-032 §7: IdP group claims are re-evaluated 
 
 ## Verification Method
 
-- [ ] Method: test (automated, controlled clock, IdP stub with changeable group membership) + inspection (browser storage, Electron storage)
+- [ ] Method: test (automated, controlled clock, IdP stub with changeable group membership) + inspection (browser storage)
 - [ ] Pass criterion: AC1–AC6 green
 - [ ] Integrated in CI: yes (AC1–AC3, AC5, AC6)
 
@@ -140,3 +138,4 @@ Owner decision Q16 (2026-10-13), ADR-032 §7: IdP group claims are re-evaluated 
 | 0.1.0 | 2026-10-13 | requirements-engineer | Initial draft from security review SEC-06 (PR-09) |
 | 0.2.0 | 2026-10-13 | requirements-engineer | ADR-032 / owner decision Q16: IdP group claims re-evaluated at every token refresh and at the latest every 15 min; local role changes stay within 60 s; target values, AC5–AC6 added |
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added; a rejected refresh ends the session (AC6, AC7) |
+| 0.4.0 | 2027-01-01 | Lukas Mathis | ADR-054: no Electron client; AC4 dropped |
