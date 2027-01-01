@@ -620,7 +620,7 @@
 <header>
   <div class="wrap">
     <h1>Manifest Debugger</h1>
-    <div class="summary"><a class="filter-pill all" data-k="all" href="#filter-all">All</a><a class="filter-pill err" data-k="errors" href="#filter-errors">1/47 API error</a><a class="filter-pill info" data-k="infos" href="#filter-infos">47/47 infos</a><span class="filter-pill ok" aria-disabled="true">540 stories ok</span><a class="filter-pill info" data-k="story-warnings" href="#filter-story-warnings">505/540 incomplete snippets</a></div>
+    <div class="summary"><a class="filter-pill all" data-k="all" href="#filter-all">All</a><a class="filter-pill err" data-k="errors" href="#filter-errors">1/47 API error</a><a class="filter-pill info" data-k="infos" href="#filter-infos">47/47 infos</a><span class="filter-pill ok" aria-disabled="true">543 stories ok</span><a class="filter-pill info" data-k="story-warnings" href="#filter-story-warnings">508/543 incomplete snippets</a></div>
   </div>
 </header>
 <main>
@@ -1105,7 +1105,7 @@ export type AuthorizationRolesPageProps = {
       <div class="badges">
         <label for="c-3-screens-scr-020-catalog-browser-props" class="badge ok as-toggle">API description</label>
         <label for="c-3-screens-scr-020-catalog-browser-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-3-screens-scr-020-catalog-browser-stories" class="badge ok as-toggle">29 stories · 25 incomplete</label>
+        <label for="c-3-screens-scr-020-catalog-browser-stories" class="badge ok as-toggle">32 stories · 28 incomplete</label>
         
         
       </div>
@@ -1449,6 +1449,36 @@ export type CatalogsPageProps = {
               </div>
               
               <div class="hint">&quot;Show details&quot; on the name of a row: a right click opens the details modal (SCR-012, us-066-lineage-view).</div>
+              
+              <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Delete With Dashboards</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">&quot;Delete&quot; while two dashboards show the catalog: they are named and can be deleted with it (US-184 AC4).</div>
+              
+              <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Kept By Others</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">A personal dashboard of somebody else keeps the catalog; only the number is told (owner decision 2027-01-01).</div>
+              
+              <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Share Personal Catalog</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">&quot;Share with everyone&quot; makes a personal catalog shared (US-184 AC7).</div>
               
               <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
             </div>

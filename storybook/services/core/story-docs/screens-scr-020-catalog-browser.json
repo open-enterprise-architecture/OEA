@@ -152,6 +152,24 @@
           "name": "Show Details",
           "description": "\"Show details\" on the name of a row: a right click opens the details modal (SCR-012, us-066-lineage-view).",
           "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-020-catalog-browser--delete-with-dashboards": {
+          "id": "screens-scr-020-catalog-browser--delete-with-dashboards",
+          "name": "Delete With Dashboards",
+          "description": "\"Delete\" while two dashboards show the catalog: they are named and can be deleted with it (US-184 AC4).",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-020-catalog-browser--kept-by-others": {
+          "id": "screens-scr-020-catalog-browser--kept-by-others",
+          "name": "Kept By Others",
+          "description": "A personal dashboard of somebody else keeps the catalog; only the number is told (owner decision 2027-01-01).",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-020-catalog-browser--share-personal-catalog": {
+          "id": "screens-scr-020-catalog-browser--share-personal-catalog",
+          "name": "Share Personal Catalog",
+          "description": "\"Share with everyone\" makes a personal catalog shared (US-184 AC7).",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
         }
       }
     }
