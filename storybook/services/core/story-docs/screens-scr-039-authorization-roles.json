@@ -31,6 +31,24 @@
           "name": "New Role Waits For Approval",
           "description": "The 202 of \"New role\": the role exists, its administrative permissions wait for approval.",
           "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-039-authorization-roles--edit-role": {
+          "id": "screens-scr-039-authorization-roles--edit-role",
+          "name": "Edit Role",
+          "description": "\"Edit\" of a custom role (US-183).",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-039-authorization-roles--delete-role": {
+          "id": "screens-scr-039-authorization-roles--delete-role",
+          "name": "Delete Role",
+          "description": "\"Delete\" of a custom role nothing uses (US-183).",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-039-authorization-roles--role-in-use": {
+          "id": "screens-scr-039-authorization-roles--role-in-use",
+          "name": "Role In Use",
+          "description": "A role that is still in use: the dialog names what uses it (US-183 AC3).",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
         }
       }
     }
