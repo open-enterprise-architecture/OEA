@@ -950,14 +950,25 @@ A catalog was created ([US-046](../requirements/user-stories/US-046-create-catal
 
 ### `catalog.updated`
 
-The name or the description of a catalog was changed ([US-174](../requirements/user-stories/US-174-edit-in-properties-panel.md), [REQ-043](../requirements/req/REQ-043-create-catalog.md); change us-174-edit-in-properties-panel). A change with no difference and rejected changes (name collision, invalid input, stale version, missing permission) are not audited.
+The name, the description or the scope of a catalog was changed ([US-174](../requirements/user-stories/US-174-edit-in-properties-panel.md), [US-184](../requirements/user-stories/US-184-delete-catalog.md), [REQ-043](../requirements/req/REQ-043-create-catalog.md); change us-174-edit-in-properties-panel). A change with no difference and rejected changes (name collision, invalid input, stale version, missing permission) are not audited.
 
 | Field | Value |
 |---|---|
 | Category / severity / outcome | `change` / `info` / `success` |
 | Actor | the person with `catalog:manage`, or the creator of a personal catalog |
 | Target | `catalog`, ID of the catalog |
-| Details | `changed` (`name` and/or `description`), `oldName` and `name` if the name changed |
+| Details | `changed` (`name`, `description`, `scope`), `oldName` and `name` if the name changed, `scope` (`instance`) if a personal catalog was shared |
+
+### `catalog.deleted`
+
+A catalog was deleted for good ([US-184](../requirements/user-stories/US-184-delete-catalog.md), [REQ-239](../requirements/req/REQ-239-delete-catalog.md); change us-184-delete-catalog D5). Each dashboard deleted with it has its own `dashboard.deleted`. Rejected deletions are not audited.
+
+| Field | Value |
+|---|---|
+| Category / severity / outcome | `change` / `info` / `success` |
+| Actor | the person with `catalog:manage`, or the creator of a personal catalog |
+| Target | `catalog`, ID of the catalog |
+| Details | `name`, `scope`, `dashboards` (the number of dashboards deleted with it) |
 
 ### `catalog.columns-changed`
 
@@ -1034,7 +1045,7 @@ A dashboard was created, changed or deleted ([US-055](../requirements/user-stori
 | Category / severity / outcome | `change` / `info` / `success` |
 | Actor | the creating person; for a change or deletion the person with `dashboard:manage` (shared dashboard) or the owner (personal dashboard) |
 | Target | `dashboard`, ID of the dashboard |
-| Details | `dashboardId`, `scope` (`instance` or `personal`, after the change). `dashboard.updated` also has `changed`, the list of changed fields (`name`, `description`, `scope` or `layout`), and for a widget change `widgets`, a list of `{widgetId, action}` with the action `added`, `changed` or `removed` |
+| Details | `dashboardId`, `scope` (`instance` or `personal`, after the change). `dashboard.updated` also has `changed`, the list of changed fields (`name`, `description`, `scope` or `layout`), and for a widget change `widgets`, a list of `{widgetId, action}` with the action `added`, `changed` or `removed`. `dashboard.deleted` has `cause: catalog-deleted` when the dashboard was deleted together with a catalog it showed (US-184) |
 
 ### `visibility.changed`
 

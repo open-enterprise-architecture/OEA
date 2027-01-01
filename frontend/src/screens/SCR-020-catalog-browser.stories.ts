@@ -12,6 +12,7 @@ import {
   CATALOG,
   CATALOGS,
   catalogApi,
+  catalogUse,
   COMPACT_VIEW,
   FLOW_CATALOG,
   FLOWS,
@@ -49,7 +50,7 @@ function overviewApi(me: unknown, catalogs: unknown[]): typeof fetch {
 function catalog(
   applications: Application[],
   query: Record<string, string | string[]> = {},
-  options: { catalog?: { id: string; [key: string]: unknown }; metatypes?: unknown[]; me?: unknown; staleOnce?: boolean } = {},
+  options: { catalog?: { id: string; [key: string]: unknown }; metatypes?: unknown[]; me?: unknown; staleOnce?: boolean; shownBy?: ReturnType<typeof catalogUse> } = {},
 ): Story {
   return {
     render: () => ({
@@ -430,5 +431,44 @@ export const ShowDetails: Story = {
   play: async ({ canvasElement }) => {
     await within(canvasElement).findByText('CRM System')
     await showDetails(canvasElement, 'CRM System')
+  },
+}
+
+async function confirmDeletion(canvasElement: HTMLElement) {
+  await userEvent.click(await within(canvasElement).findByRole('button', { name: 'Delete' }))
+  const dialog = within(await within(canvasElement.ownerDocument.body).findByTestId('catalog-delete-dialog'))
+  await userEvent.click(dialog.getByRole('button', { name: 'Delete' }))
+  return dialog
+}
+
+/** "Delete" while two dashboards show the catalog: they are named and can be deleted with it (US-184 AC4). */
+export const DeleteWithDashboards: Story = {
+  ...catalog(APPLICATIONS, {}, { shownBy: catalogUse([{ name: 'IT Investment Planning' }, { name: 'My analysis', scope: 'personal' }]) }),
+  play: async ({ canvasElement }) => {
+    const dialog = await confirmDeletion(canvasElement)
+    await expect(await dialog.findByText('IT Investment Planning')).toBeInTheDocument()
+    await expect(dialog.getByRole('button', { name: 'Delete catalog and 2 dashboards' })).toBeInTheDocument()
+  },
+}
+
+/** A personal dashboard of somebody else keeps the catalog; only the number is told (owner decision 2027-01-01). */
+export const KeptByOthers: Story = {
+  ...catalog(APPLICATIONS, {}, { shownBy: catalogUse([], { otherPersonalDashboards: 2 }) }),
+  play: async ({ canvasElement }) => {
+    const dialog = await confirmDeletion(canvasElement)
+    await expect(await dialog.findByText(/2 personal dashboards of others/)).toBeInTheDocument()
+    await expect(dialog.queryByRole('button', { name: /Delete/ })).toBeNull()
+  },
+}
+
+/** "Share with everyone" makes a personal catalog shared (US-184 AC7). */
+export const SharePersonalCatalog: Story = {
+  ...catalog(APPLICATIONS, {}, { catalog: { ...CATALOG, scope: 'personal' } }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByRole('button', { name: 'Share with everyone' }))
+    const dialog = within(await within(canvasElement.ownerDocument.body).findByTestId('catalog-share-dialog'))
+    await userEvent.click(dialog.getByRole('button', { name: 'Share with everyone' }))
+    await expect(await canvas.findByText('Shared')).toBeInTheDocument()
   },
 }

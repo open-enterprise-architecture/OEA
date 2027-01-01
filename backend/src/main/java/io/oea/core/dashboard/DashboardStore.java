@@ -109,6 +109,22 @@ public class DashboardStore {
 				(Object) ids.toArray(UUID[]::new));
 	}
 
+	/** The dashboards with a table widget on the catalog, whatever their visibility, by name (us-184-delete-catalog). */
+	public List<StoredDashboard> showingCatalog(UUID catalogId) {
+		return this.jdbc.query(SELECT + """
+				 WHERE EXISTS (SELECT 1 FROM dashboard_widgets s
+				               WHERE s.dashboard_id = d.id AND s.type = 'table' AND s.config ->> 'catalogId' = ?)
+				ORDER BY lower(d.name), d.id""", DashboardStore::dashboard, catalogId.toString());
+	}
+
+	/** Locks the dashboards with these IDs until the transaction ends, in the order of the IDs. */
+	public void lock(java.util.Collection<UUID> ids) {
+		if (!ids.isEmpty()) {
+			this.jdbc.queryForList("SELECT id FROM dashboards WHERE id = ANY (?) ORDER BY id FOR UPDATE", UUID.class,
+					(Object) ids.toArray(UUID[]::new));
+		}
+	}
+
 	/** The dashboard as {@link #find}, locked until the transaction ends. */
 	public Optional<StoredDashboard> findForUpdate(UUID id) {
 		return this.jdbc.query(SELECT + " WHERE d.id = ? FOR UPDATE OF d", DashboardStore::dashboard, id)

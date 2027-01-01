@@ -217,7 +217,7 @@ public class ChangeHub {
 		if (stored != null) {
 			return new CatalogOwnerOf("instance".equals(stored.scope()), stored.ownerId());
 		}
-		// not found (no catalog is deleted today): the scope of the event, or personal for its actor
+		// not found, the catalog was deleted: the scope of the event, or personal for its actor
 		return new CatalogOwnerOf("instance".equals(change.scope()), change.actorPersonId());
 	}
 

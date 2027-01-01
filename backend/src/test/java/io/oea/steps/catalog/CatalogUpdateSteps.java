@@ -57,7 +57,7 @@ public class CatalogUpdateSteps {
 		String id = shared().oidc().single("SELECT id::text FROM catalogs WHERE name = '" + catalog + "'");
 		String version = shared().oidc().single("SELECT version::text FROM catalogs WHERE name = '" + catalog + "'");
 		this.response = shared().send("PUT", "/api/v1/catalogs/" + id,
-				JsonMapper.shared().createObjectNode().put("name", name).put("description", description).toString(),
+				JsonMapper.shared().createObjectNode().put("name", name).put("description", description).put("scope", "instance").toString(),
 				session, Map.of("If-Match", "\"" + version + "\""));
 	}
 

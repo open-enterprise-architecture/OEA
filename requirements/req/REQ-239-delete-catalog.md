@@ -3,8 +3,8 @@ id: REQ-239
 title: Delete a catalog
 type: functional
 priority: should
-status: proposed
-version: 0.2.0
+status: realized
+version: 0.3.0
 created: 2027-01-01
 last_updated: 2027-01-01
 author: requirements-engineer
@@ -32,7 +32,7 @@ superseded_by: []
 
 ## Statement
 
-The system SHOULD let holders of `catalog:manage` delete a shared catalog and every person delete their own personal catalog. Deleting a catalog MUST NOT change an entity. A catalog that a dashboard shows MUST NOT be deleted unless the person deletes these dashboards with it and may delete each of them.
+The system SHOULD let holders of `catalog:manage` delete a shared catalog and every person delete their own personal catalog. Deleting a catalog MUST NOT change an entity. A catalog that a dashboard shows MUST NOT be deleted unless the person deletes these dashboards with it and may delete each of them. The creator of a personal catalog holding `catalog:manage` SHOULD be able to share it.
 
 ## Rationale
 
@@ -40,7 +40,7 @@ Catalogs can be created and changed but not removed, so outdated ones stay in th
 
 ## Context
 
-Not implemented; the contract has no operation for it. A deleted catalog leaves the navigation tree ([Catalog](../../business-objects/catalog.md)). Owner decisions of 2027-01-01 ([US-184](../user-stories/US-184-delete-catalog.md)): it cannot be restored, as a dashboard cannot; the deletion is rejected while a widget shows it, or includes these dashboards on request.
+Implemented by the OpenSpec change `us-184-delete-catalog`. A deleted catalog leaves the navigation tree ([Catalog](../../business-objects/catalog.md)). Owner decisions of 2027-01-01 ([US-184](../user-stories/US-184-delete-catalog.md)): it cannot be restored, as a dashboard cannot; the deletion is rejected while a widget shows it, or includes these dashboards on request; the personal dashboard of another person keeps the catalog too, and only the number of such dashboards is told.
 
 ## Type-Specific Fields
 
@@ -52,7 +52,7 @@ Not implemented; the contract has no operation for it. A deleted catalog leaves 
 
 **Output / Behavior**: the catalog with its columns, joins, filters and views is no longer offered
 
-**Error cases**: missing permission 403; unknown catalog or the personal catalog of another person 404; shown by a dashboard 409
+**Error cases**: missing permission 403; unknown catalog or the personal catalog of another person 404; changed meanwhile 412; shown by a dashboard 409
 
 ## Acceptance Criteria
 
@@ -81,19 +81,31 @@ Not implemented; the contract has no operation for it. A deleted catalog leaves 
 - When: he deletes it together with these dashboards and may delete each of them
 - Then: the catalog and the dashboards are deleted
 - When: he may not delete one of them
-- Then: nothing is deleted
+- Then: it is rejected with 403, and nothing is deleted
+- When: the personal dashboard of another person shows the catalog
+- Then: it is rejected with 409, telling only the number of such dashboards
+- When: more than 100 dashboards show the catalog
+- Then: the first 100 are named, and the catalog cannot be deleted together with them
 
 **AC5** (Audit):
 
 - When: a catalog is deleted
 - Then: the deletion is audited with actor, name and scope; a rejected attempt changes nothing
 
+**AC6** (Share a personal catalog):
+
+- Given: Franz owns a personal catalog
+- When: he changes its scope to shared
+- Then: with `catalog:manage` everybody who reads catalogs sees it; without, it is rejected with 403
+- When: a shared catalog is changed to personal
+- Then: it is rejected with 422
+
 ## Verification Method
 
-- [ ] Method: test (automated)
+- [x] Method: test (automated)
 - [ ] Test setup: integration tests of the deletion, the navigation tree and the widget; component tests of the dialog
 - [ ] Pass criterion: all acceptance criteria green
-- [ ] Integrated in CI: planned
+- [x] Integrated in CI: yes
 
 ## Dependencies
 
@@ -114,3 +126,4 @@ Not implemented; the contract has no operation for it. A deleted catalog leaves 
 |---|---|---|---|
 | 0.1.0 | 2027-01-01 | requirements-engineer | Initial draft (owner decision 2027-01-01, sprint S34) |
 | 0.2.0 | 2027-01-01 | requirements-engineer | Owner decisions: no restoring; AC4 rejects the deletion while a dashboard shows the catalog and allows deleting both |
+| 0.3.0 | 2027-01-01 | Change us-184-delete-catalog | Implemented; personal dashboards of others, limit of 100 dashboards, AC6 (sharing a personal catalog) |

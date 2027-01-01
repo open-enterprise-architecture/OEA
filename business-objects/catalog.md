@@ -2,7 +2,7 @@
 identifier: catalog
 name_de: Katalog
 name_en: Catalog
-version: 0.9.0
+version: 0.10.0
 status: draft
 maturity: initial
 owner_role: Lead Enterprise Architect
@@ -110,7 +110,7 @@ As implemented (change us-053-saved-views, owner decisions 2026-11-06), a SavedV
 | defaultJoinMode | enum | required | `aggregate` | `[rows, aggregate]` | Global default for all joins of the catalog; can be overridden per JoinDefinition and by visitors |
 | savedFilters | SavedFilter[] | required | [] | | Named, reusable filter conditions |
 | savedViews | SavedView[] | required | [] | | Named combinations of columns, filters, and join mode |
-| scope | enum | required | `instance` | `[instance, personal]` | Visibility of the catalog |
+| scope | enum | required | `instance` | `[instance, personal]` | Visibility of the catalog; `personal` can become `instance`, not the other way round (BR-14) |
 | createdBy | reference | required | | target: person | Creating person |
 | createdAt | datetime | required | | ISO 8601, UTC | Time of creation |
 | version | integer | required | 1 | >= 1; raised by every change by one (ADR-052) | Version for optimistic locking: the `If-Match` of every write, also the `ETag`; one version for the columns, joins, saved filters and saved views together, shared and personal catalogs alike |
@@ -215,6 +215,8 @@ A catalog has at most 20 SavedViews, in creation order (change us-053-saved-view
 | BR-10 | The target columns of a join follow BR-07 for the target metatype and carry no `defaultSortDirection`; removing a join removes the `joinModeOverrides`, filters and sort of SavedViews that refer to it | onCreate, onUpdate, onDelete | REQ-045 AC4, AC5, US-053 |
 | BR-11 | A column with `endpoint` is allowed only in `columns` of a catalog whose primary metatype is a connection metatype, never in join target columns; its property MUST be mapped to an allowed endpoint metatype of that side, one of its subtypes or their base types, or to any metatype if the side has no constraint; an attribute appears at most once per endpoint | onUpdate | REQ-065, US-080 AC2 |
 | BR-12 | The operator of a filter MUST fit the type of its column: text (`name`, `description`, `externalId`, properties `string`, `text`, `url`) takes `eq`, `neq`, `contains`, `startsWith`, `in`, `notIn`, `isNull`, `isNotNull`; enum takes `eq`, `neq`, `in`, `notIn`, `isNull`, `isNotNull`; boolean takes `eq`, `neq`, `isNull`, `isNotNull`; number (`entityVersion`, `integer`, `reference` by entity ID) and date (`createdAt`, `updatedAt` by UTC day, `date`) take `eq`, `neq`, `gt`, `lt`, `gte`, `lte`, `isNull`, `isNotNull`. Text compares ignoring case; `neq` and `notIn` also hold without a value | onQuery, onCreate | REQ-047, US-051 AC5 |
+| BR-13 | A catalog MUST NOT be deleted while a table widget of a [dashboard](./dashboard.md) shows it, unless these dashboards are deleted with it by a person who may delete each of them; the personal dashboard of another person keeps it too | onDelete | REQ-239, US-184 |
+| BR-14 | Only the creator holding `catalog:manage` changes `scope` from `personal` to `instance`; `instance` never becomes `personal` | onUpdate | REQ-239 AC6, ADR-032 |
 
 ## Notes
 
@@ -228,7 +230,7 @@ A catalog has at most 20 SavedViews, in creation order (change us-053-saved-view
 
 ## Lifecycle
 
-Catalogs have no formal status lifecycle. They are configuration objects that can be created, edited, and deleted. Deleted catalogs are removed from the [TreeNode](./tree-node.md).
+Catalogs have no formal status lifecycle. They are configuration objects that can be created, edited, and deleted. The deletion is final (owner decision 2027-01-01): the catalog with its columns, joins, filters and views is removed, entities stay, and its entries in the [TreeNode](./tree-node.md) are no longer shown.
 
 ## Examples
 
@@ -305,3 +307,4 @@ savedViews:
 | 0.3.0 | 2026-11-05 | Change us-047-configure-columns | ColumnConfig as implemented: `field` or `propertyDefId` instead of `attributeName`, list order instead of `sortOrder`; BR-07 to BR-09; stale columns |
 | 0.8.0 | 2026-12-06 | Change api-2-if-match-shared-resources | Attribute `version` of the catalog (ADR-052) |
 | 0.9.0 | 2026-12-30 | Change us-181-catalog-csv-export | Delimitation: the CSV export of the result; the column of the query result names its property definition and whether its header was configured (no stored attribute) |
+| 0.10.0 | 2027-01-01 | Change us-184-delete-catalog | Deletion (BR-13) and change of the scope (BR-14); lifecycle |

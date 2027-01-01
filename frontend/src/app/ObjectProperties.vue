@@ -37,8 +37,8 @@ interface Facts {
   description: string
   version: number
   editable: boolean
-  /** a dashboard sends its scope with name and description */
-  scope?: string
+  /** a catalog and a dashboard send their scope with name and description */
+  scope?: 'personal' | 'instance'
   rows: { label: string; value: string }[]
 }
 
@@ -106,6 +106,7 @@ async function read(fetchFn?: typeof fetch): Promise<Facts | undefined> {
       version: catalog.version,
       // an instance catalog needs catalog:manage; a visible personal catalog is one's own (US-047)
       editable: catalog.scope === 'personal' || granted('catalog:manage'),
+      scope: catalog.scope,
       rows: [
         { label: t('mainWindow.properties.scope'), value: catalog.scope === 'personal' ? t('navigation.personal') : catalog.primaryMetatypeName },
         { label: t('mainWindow.properties.createdBy'), value: catalog.createdBy.displayName },
@@ -248,8 +249,8 @@ function discard() {
 function write(value: Facts, name: string, description: string) {
   const { kind, id } = props.subject
   if (kind === 'diagram') return updateDiagram(id, { name, description: description === '' ? null : description }, value.version, props.fetchFn)
-  if (kind === 'catalog') return updateCatalog(id, { name, description }, value.version, props.fetchFn)
-  return updateDashboard(id, { name, description, scope: (value.scope ?? 'personal') as 'personal' | 'instance' }, value.version, props.fetchFn)
+  if (kind === 'catalog') return updateCatalog(id, { name, description, scope: value.scope ?? 'personal' }, value.version, props.fetchFn)
+  return updateDashboard(id, { name, description, scope: value.scope ?? 'personal' }, value.version, props.fetchFn)
 }
 
 function showRejection(rejection: Rejection) {

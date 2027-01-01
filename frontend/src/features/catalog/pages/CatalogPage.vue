@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 import {
   exportCatalog,
   fetchCatalog,
   filterOf,
   filterText,
+  updateCatalog,
   type Catalog,
   type CatalogFilter,
   type CatalogFilterMode,
@@ -28,6 +30,7 @@ import PresenceParticipants from '../../../shared/presence/PresenceParticipants.
 import { summarize, type EntityUndeleteResult, type RestoreNoticeData, type RestoreTarget } from '../../entity/api/deletedEntities'
 import CatalogColumnsDialog from '../components/CatalogColumnsDialog.vue'
 import CatalogFilterBar, { type FilterColumn } from '../components/CatalogFilterBar.vue'
+import CatalogDeleteDialog from '../components/CatalogDeleteDialog.vue'
 import CatalogJoinsDialog from '../components/CatalogJoinsDialog.vue'
 import PlaceInNavigation from '../../../shared/components/PlaceInNavigation.vue'
 import type { Placement } from '../../../shared/api/navigation'
@@ -55,6 +58,7 @@ const props = defineProps<{ id: string; fetchFn?: typeof fetch }>()
 // the others on the object (US-168); a view without a connection shows nothing
 const presence = usePresence({ path: () => `/catalogs/${props.id}/presence` })
 const { t, te } = useI18n()
+const router = useRouter()
 
 const catalog = ref<Catalog>()
 // the properties panel renamed this catalog: the page that holds the version the save started from takes the new one over (US-174, design D8)
@@ -78,6 +82,53 @@ const canConfigure = computed(
     catalog.value?.scope === 'personal' ||
     (session.me?.permissions.some((entry) => entry.permission === 'catalog:manage') ?? false),
 )
+// a personal catalog becomes shared with catalog:manage (US-184, design D4 and D6 of us-184-delete-catalog)
+const canShare = computed(
+  () => catalog.value?.scope === 'personal' && (session.me?.permissions.some((entry) => entry.permission === 'catalog:manage') ?? false),
+)
+const deleting = ref(false)
+const sharing = ref(false)
+const shareFailure = ref<string>()
+const shareWorking = ref(false)
+
+function askShare() {
+  shareFailure.value = undefined
+  sharing.value = true
+}
+
+async function share() {
+  const current = catalog.value
+  if (!current) return
+  shareFailure.value = undefined
+  shareWorking.value = true
+  try {
+    const outcome = await updateCatalog(
+      current.id,
+      { name: current.name, description: current.description, scope: 'instance' },
+      current.version,
+      props.fetchFn,
+    )
+    if (outcome.ok) {
+      catalog.value = outcome.value
+      sharing.value = false
+    } else if (outcome.rejection.status === 412) {
+      await reloadCatalog()
+      shareFailure.value = t('catalog.share.stale')
+    } else {
+      shareFailure.value =
+        outcome.rejection.status === 403 ? t('catalog.share.forbidden') : (rateLimitMessage(outcome.rejection) ?? t('catalog.share.failed'))
+    }
+  } catch {
+    shareFailure.value = t('catalog.share.failed')
+  } finally {
+    shareWorking.value = false
+  }
+}
+
+async function catalogDeleted() {
+  deleting.value = false
+  await router.replace('/catalogs')
+}
 // placing the catalog or an entity in the navigation tree needs viewpoint:manage and entity:read, because
 // every change of the tree answers with the names of its entries (US-054, US-095; design D7 of us-095)
 const canPlace = computed(() => {
@@ -355,7 +406,7 @@ function fingerprints(rows: CatalogRow[]): Map<string, string> {
 }
 
 function busy(): boolean {
-  return configuring.value || joining.value || restoreOpen.value || detailsState.stack.length > 0 || querying.value
+  return configuring.value || joining.value || deleting.value || sharing.value || restoreOpen.value || detailsState.stack.length > 0 || querying.value
 }
 
 useLiveView({
@@ -491,6 +542,24 @@ watch(() => props.id, loadCatalog)
               :label="t('catalog.joins.title')"
               @click="joining = true"
             />
+            <UButton
+              v-if="canShare"
+              data-testid="share-catalog"
+              icon="i-lucide-users"
+              color="neutral"
+              variant="outline"
+              :label="t('catalog.share.action')"
+              @click="askShare"
+            />
+            <UButton
+              v-if="canConfigure"
+              data-testid="delete-catalog"
+              icon="i-lucide-trash-2"
+              color="error"
+              variant="outline"
+              :label="t('catalog.delete.action')"
+              @click="deleting = true"
+            />
           </div>
         </div>
         <p data-testid="catalog-type" class="text-muted">{{ metatypeName }}</p>
@@ -566,6 +635,32 @@ watch(() => props.id, loadCatalog)
             @reload="reloadCatalog"
             @cancel="configuring = false"
           />
+        </template>
+      </UModal>
+
+      <UModal v-model:open="deleting" :title="t('catalog.delete.title')">
+        <template #body>
+          <CatalogDeleteDialog
+            :key="catalog.version"
+            :catalog="catalog"
+            :fetch-fn="fetchFn"
+            @deleted="catalogDeleted"
+            @reload="reloadCatalog"
+            @cancel="deleting = false"
+          />
+        </template>
+      </UModal>
+
+      <UModal v-model:open="sharing" :title="t('catalog.share.title')">
+        <template #body>
+          <div class="flex flex-col gap-4" data-testid="catalog-share-dialog">
+            <p class="text-sm">{{ t('catalog.share.text', { name: catalog.name }) }}</p>
+            <UAlert v-if="shareFailure" data-testid="catalog-share-failure" color="error" variant="subtle" role="alert" :description="shareFailure" />
+            <div class="flex justify-end gap-2">
+              <UButton data-testid="catalog-share-cancel" color="neutral" variant="ghost" :label="t('common.cancel')" @click="sharing = false" />
+              <UButton data-testid="catalog-share-ok" :loading="shareWorking" :label="t('catalog.share.action')" @click="share" />
+            </div>
+          </div>
         </template>
       </UModal>
 

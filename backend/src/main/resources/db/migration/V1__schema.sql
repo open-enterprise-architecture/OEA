@@ -878,8 +878,8 @@ CREATE TABLE catalogs (
 CREATE UNIQUE INDEX catalogs_name ON catalogs (lower(btrim(name)));
 CREATE INDEX catalogs_created_by ON catalogs (created_by) WHERE scope = 'personal';
 
--- Runtime role: deleting catalogs follows later (ADR-019)
-GRANT SELECT, INSERT, UPDATE ON catalogs TO oea_app;
+-- Runtime role: catalogs are deleted for real (us-184-delete-catalog D1; no architecture content)
+GRANT SELECT, INSERT, UPDATE, DELETE ON catalogs TO oea_app;
 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- Local role assignments (change us-144-local-role-assignments; ADR-032 DM-4; docs/data-model.puml).
@@ -1588,6 +1588,8 @@ CREATE TABLE dashboard_widgets (
 );
 
 CREATE INDEX dashboard_widgets_dashboard ON dashboard_widgets (dashboard_id);
+-- the dashboards that show a catalog keep it from being deleted (us-184-delete-catalog D2)
+CREATE INDEX dashboard_widgets_catalog ON dashboard_widgets ((config ->> 'catalogId')) WHERE type = 'table';
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON dashboard_widgets TO oea_app;
 

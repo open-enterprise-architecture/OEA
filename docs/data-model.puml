@@ -2420,6 +2420,7 @@ package "Navigation & Presentation" #EDE7F6 {
     .. CHECK IN (rows, aggregate) ..
     + scope               : TEXT          {NN} DEFAULT 'instance'
     .. CHECK IN (instance, personal); personal = creator only ..
+    .. personal → instance possible, not back; deleted for real (us-184) ..
     .. both scopes share one name namespace ..
     + created_by          : BIGINT        {NN} {FK→persons.id}
     + created_at          : TIMESTAMPTZ   {NN} DEFAULT NOW()
@@ -2486,6 +2487,7 @@ package "Navigation & Presentation" #EDE7F6 {
     + height       : INTEGER      {NN}
     .. CHECK 1–6 ..
     + config       : JSONB        {NN}
+    .. INDEX on config ->> catalogId of table widgets: they keep the catalog (us-184) ..
     .. text: {content} (max. 10 000 characters, Markdown); table: {catalogId, savedViewId?, pageSize 5–100} ..
     .. kpi: {dataSource, aggregation, unit?, comparison, targetValue?}; chart: {dataSource, aggregation, unit?, chartType, showLegend, showDataLabels} ..
     .. aggregation: {metatypeId?, propertyDefId?, function count|sum|avg|min|max, groupBy? {kind property|metatype|layer, propertyDefId?}} (IDs are soft references) ..

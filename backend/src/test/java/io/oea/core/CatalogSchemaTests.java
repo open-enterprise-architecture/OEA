@@ -58,12 +58,14 @@ class CatalogSchemaTests {
 		}
 	}
 
+	/** A catalog is deleted for good (US-184); only row by row, a TRUNCATE stays forbidden. */
 	@Test
-	void runtimeRoleCannotDeleteCatalogs() throws SQLException {
+	void runtimeRoleDeletesCatalogsButDoesNotTruncateThem() throws SQLException {
 		try (Connection app = OeaDatabases.asRole(postgres, "oea_app"); Statement statement = app.createStatement()) {
-			insert(statement, "'Deletable'", "'instance'", "'aggregate'");
+			String id = insert(statement, "'Deletable'", "'instance'", "'aggregate'");
+			assertThat(statement.executeUpdate("DELETE FROM catalogs WHERE id = '" + id + "'")).isEqualTo(1);
 			assertThatExceptionOfType(SQLException.class)
-				.isThrownBy(() -> statement.executeUpdate("DELETE FROM catalogs"))
+				.isThrownBy(() -> statement.executeUpdate("TRUNCATE catalogs"))
 				.withMessageContaining("permission denied");
 		}
 	}

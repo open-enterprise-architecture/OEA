@@ -2,7 +2,7 @@
 title: Kataloge
 covers:
   screens: [SCR-020, SCR-028]
-  stories: [US-046, US-047, US-048, US-049, US-050, US-051, US-052, US-053, US-080, US-167, US-168, US-181]
+  stories: [US-046, US-047, US-048, US-049, US-050, US-051, US-052, US-053, US-080, US-167, US-168, US-181, US-184]
 ---
 
 # Kataloge
@@ -182,6 +182,24 @@ Du bestimmst, welche Attribute ein Katalog zeigt, in welcher Reihenfolge und unt
 Eine Eigenschaft, die dem Entitätstyp nicht mehr zugeordnet ist, erscheint als *Nicht verfügbar* und wird beim Speichern entfernt. Jede Änderung wird im Audit-Trail festgehalten.
 
 Über die API ersetzt `PUT /catalogs/{id}/columns` die Liste. Jede Spalte nennt ein Feld (`"field": "name"`, `description`, `externalId`, `createdAt`, `updatedAt`, `entityVersion`) oder eine Eigenschaft (`"propertyDefId": "…"`), mit `displayLabel`, `visible`, `sortable` und höchstens einer `defaultSortDirection` (`asc` oder `desc`). Eine leere Liste stellt die Standardspalten wieder her.
+
+## Katalog teilen oder löschen {#share-or-delete}
+
+Im Kopf eines Katalogs, den du konfigurieren darfst, findest du zwei weitere Aktionen.
+
+**Mit allen teilen** macht aus deinem persönlichen Katalog einen geteilten. Du brauchst die Berechtigung `catalog:manage`. Ein geteilter Katalog lässt sich nicht wieder persönlich machen.
+
+**Löschen** entfernt den Katalog mit Spalten, Joins, Filtern und Ansichten, nach einer Rückfrage. Das lässt sich nicht rückgängig machen. Die Entitäten bleiben. Für einen geteilten Katalog brauchst du `catalog:manage`; deinen eigenen persönlichen Katalog löschst du selbst.
+
+Ein Katalog, den ein [Dashboard](./dashboards) zeigt, wird zunächst nicht gelöscht. Der Dialog nennt die Dashboards:
+
+- Darfst du sie alle löschen, löscht *Katalog und … Dashboards löschen* sie zusammen mit dem Katalog.
+- Darfst du eines davon nicht löschen, entferne den Katalog zuerst aus diesem Dashboard oder frage jemanden, der es darf.
+- Auch persönliche Dashboards anderer Personen halten den Katalog. Du siehst nur, wie viele es sind, nicht wem sie gehören.
+
+Wer den Katalog gerade offen hat, sieht nach dem Löschen *Katalog nicht gefunden*.
+
+Über die API braucht `DELETE /catalogs/{id}` den Header `If-Match` mit der `version` des Katalogs. Solange ein Dashboard ihn zeigt, ist die Antwort 409 `catalog-in-use` mit den Dashboards in `shownBy`; wiederhole die Anfrage mit `deleteDashboard={id}` für jedes davon, höchstens 100. `PUT /catalogs/{id}` mit `name`, `description` und `"scope": "instance"` teilt einen persönlichen Katalog.
 
 ## Joins {#joins}
 

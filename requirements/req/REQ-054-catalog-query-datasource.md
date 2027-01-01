@@ -4,9 +4,9 @@ title: Configure and validate CatalogQuery DataSource
 type: functional
 priority: should
 status: proposed
-version: 0.3.0
+version: 0.4.0
 created: 2026-06-26
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -56,7 +56,7 @@ Embedding catalog data in a dashboard table widget avoids duplicating the query 
 |---|---|---|
 | BR-01 | `catalogId` must reference an existing catalog that is visible to the requester | onCreate, onUpdate |
 | BR-02 | `savedViewId` (if set) must be a SavedView in the referenced catalog; otherwise 422 | onCreate, onUpdate |
-| BR-03 | If the referenced catalog is deleted, the widget returns an isolated error status on the next data retrieval; the dashboard as a whole remains functional | onCatalogDelete |
+| BR-03 | A referenced catalog is not deleted while the widget shows it ([REQ-239](REQ-239-delete-catalog.md) AC4). If the catalog is not available to the reader nevertheless, the widget returns an isolated error status on the next data retrieval; the dashboard as a whole remains functional | onCatalogDelete |
 | BR-04 | A `scope=personal` catalog of another user must not be used as a DataSource → 403 | onCreate, onUpdate |
 
 ### Output During Data Calculation (REQ-055)
@@ -135,3 +135,4 @@ The output corresponds to the catalog query response from REQ-046, restricted to
 | 0.1.0 | 2026-06-26 | Requirements Engineer | Initial draft; delegation to catalog API, error isolation, BR-01–04 |
 | 0.2.0 | 2026-11-18 | Fullstack Engineer | us-055-dashboards: a shared dashboard shows shared catalogs only (422 naming `catalogId`); the data runs through the catalog query as the reader (channel `dashboard`); `additionalFilters` and column overrides are not implemented yet |
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | AC6 to AC8 and error codes from the specification `dashboard/widgets`; `additionalFilters` marked as not implemented |
+| 0.4.0 | 2027-01-01 | Change us-184-delete-catalog | BR-03: a widget keeps its catalog from being deleted |

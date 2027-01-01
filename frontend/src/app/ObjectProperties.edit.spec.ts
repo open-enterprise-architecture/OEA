@@ -100,6 +100,8 @@ describe('ObjectProperties editing', () => {
     expect(saved).toEqual([expect.objectContaining({ kind, from: before, to: before + 1, name: 'Renamed' })])
     expect(wrapper.get('[data-testid="properties-name"]').text()).toBe('Renamed')
     expect(hasDraft()).toBe(false)
+    // a catalog and a dashboard keep their scope: the contract asks for it on every change (US-184)
+    expect(api.writes[0]!.body.scope).toBe(kind === 'diagram' ? undefined : 'instance')
   })
 
   it('shows no inputs without the permission', async () => {

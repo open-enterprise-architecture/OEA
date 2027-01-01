@@ -2,7 +2,7 @@
 title: Catalogs
 covers:
   screens: [SCR-020, SCR-028]
-  stories: [US-046, US-047, US-048, US-049, US-050, US-051, US-052, US-053, US-080, US-167, US-168, US-181]
+  stories: [US-046, US-047, US-048, US-049, US-050, US-051, US-052, US-053, US-080, US-167, US-168, US-181, US-184]
 ---
 
 # Catalogs
@@ -182,6 +182,24 @@ You decide which attributes a catalog shows, in which order and under which head
 A property that is no longer assigned to the entity type shows as *Not available* and is removed when you save. Every change is recorded in the audit trail.
 
 Through the API, `PUT /catalogs/{id}/columns` replaces the list. Each column names a field (`"field": "name"`, `description`, `externalId`, `createdAt`, `updatedAt`, `entityVersion`) or a property (`"propertyDefId": "…"`), with `displayLabel`, `visible`, `sortable` and at most one `defaultSortDirection` (`asc` or `desc`). An empty list restores the default columns.
+
+## Share or delete a catalog {#share-or-delete}
+
+In the header of a catalog you may configure, you find two more actions.
+
+**Share with everyone** turns your personal catalog into a shared one. You need the permission `catalog:manage`. A shared catalog cannot become personal again.
+
+**Delete** removes the catalog with its columns, joins, filters and views, after a confirmation. This cannot be undone. The entities stay. A shared catalog needs `catalog:manage`; your own personal catalog you delete yourself.
+
+A catalog that a [dashboard](./dashboards) shows is not deleted at first. The dialog names the dashboards:
+
+- If you may delete all of them, *Delete catalog and … dashboards* deletes them together with the catalog.
+- If you may not delete one of them, remove the catalog from that dashboard first, or ask somebody who may.
+- Personal dashboards of other people keep the catalog too. You see only how many there are, not whose they are.
+
+Somebody who has the catalog open sees *Catalog not found* after the deletion.
+
+Through the API, `DELETE /catalogs/{id}` needs the header `If-Match` with the `version` of the catalog. While a dashboard shows it, the answer is 409 `catalog-in-use` with the dashboards in `shownBy`; repeat the request with `deleteDashboard={id}` for each of them, at most 100. `PUT /catalogs/{id}` with `name`, `description` and `"scope": "instance"` shares a personal catalog.
 
 ## Joins {#joins}
 
