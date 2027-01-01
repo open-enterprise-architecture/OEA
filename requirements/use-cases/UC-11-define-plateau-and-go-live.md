@@ -18,7 +18,7 @@ references:
     - solution
     - entity
     - person
-    - role
+    - authorization-role
   adrs:
     - adrs/ADR-016-persistence-strategy.md
     - adrs/ADR-017-architecture-layer-strategy.md
@@ -231,7 +231,7 @@ OEA supports this process by allowing Kurt to create the initial baseline, plan 
 | [solution](../../business-objects/solution.md) | read, update | Status overview in the confirmation dialog; the active solutions go live with their plateau |
 | [architecture](../../business-objects/architecture.md) | read | Operating mode check (plateau mode required) |
 | [person](../../business-objects/person.md) | read | Authentication; `createdBy` on creation |
-| [role](../../business-objects/role.md) | read | Permission check: `plateau:write`, `plateau:go-live` |
+| [authorization-role](../../business-objects/authorization-role.md) | read | Permission check: `plateau:write`, `plateau:go-live` |
 
 ## Acceptance Criteria
 

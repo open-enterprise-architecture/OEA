@@ -14,11 +14,11 @@ The owner also asked to make the job "Backend unit and integration tests" faster
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-24: Collaborate on the architecture in real time](../../../requirements/use-cases/UC-24-collaborate-in-real-time.md) (steps 7 to 10) |
-| User Story | [US-165: Discuss a diagram with sticky notes and comment threads](../../../requirements/user-stories/US-165-diagram-notes-and-threads.md) |
-| Requirements | [REQ-200: Sticky notes in diagrams](../../../requirements/req/REQ-200-sticky-notes-in-diagrams.md), [REQ-201: Comment threads in diagrams](../../../requirements/req/REQ-201-comment-threads-in-diagrams.md), [REQ-203: Authorization and audit of collaboration sessions](../../../requirements/req/REQ-203-collaboration-security.md), [REQ-130: Accessibility WCAG 2.1 Level AA](../../../requirements/req/REQ-130-wcag-accessibility.md) |
-| ADRs | [ADR-047: Architecture of real-time collaboration](../../../adrs/ADR-047-real-time-collaboration.md) |
-| Sprint / Milestone | S22 / Milestone 5 ([Sprint-Plan](../../../docs/sprint-plan.md)) |
+| Use Case | [UC-24: Collaborate on the architecture in real time](../../../../requirements/use-cases/UC-24-collaborate-in-real-time.md) (steps 7 to 10) |
+| User Story | [US-165: Discuss a diagram with sticky notes and comment threads](../../../../requirements/user-stories/US-165-diagram-notes-and-threads.md) |
+| Requirements | [REQ-200: Sticky notes in diagrams](../../../../requirements/req/REQ-200-sticky-notes-in-diagrams.md), [REQ-201: Comment threads in diagrams](../../../../requirements/req/REQ-201-comment-threads-in-diagrams.md), [REQ-203: Authorization and audit of collaboration sessions](../../../../requirements/req/REQ-203-collaboration-security.md), [REQ-130: Accessibility WCAG 2.1 Level AA](../../../../requirements/req/REQ-130-wcag-accessibility.md) |
+| ADRs | [ADR-047: Architecture of real-time collaboration](../../../../adrs/ADR-047-real-time-collaboration.md) |
+| Sprint / Milestone | S22 / Milestone 5 ([Sprint-Plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

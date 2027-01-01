@@ -12,12 +12,12 @@ This is S9 change 3 of the cut of 2026-11-05 (see `us-048-catalog-joins`).
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-06: Create, Configure and Use an Architecture Catalog](../../../requirements/use-cases/UC-06-create-and-use-catalog.md) (A1, A2, main flow step 13) |
-| User Stories | [US-051: Set an Ad-Hoc Filter](../../../requirements/user-stories/US-051-ad-hoc-filter.md), [US-052: Save a Set Filter](../../../requirements/user-stories/US-052-saved-filter.md), [US-080](../../../requirements/user-stories/US-080-catalog-join-connection-type-primary.md) AC5, AC6 |
-| Requirements | [REQ-047: Set Filters and Save as SavedFilter](../../../requirements/req/REQ-047-set-and-save-filters.md), [REQ-046](../../../requirements/req/REQ-046-catalog-query.md) AC3 (filters in the query), [REQ-064](../../../requirements/req/REQ-064-gdpr-catalog-filter.md) (GDPR example) |
-| ADRs | [ADR-044: View State in the URL](../../../adrs/ADR-044-view-state-in-url.md), [ADR-032: Authorization Model](../../../adrs/ADR-032-authorization-model.md) (§8), [ADR-031](../../../adrs/ADR-031-ui-prototyping-storybook.md), [ADR-045: User Manual](../../../adrs/ADR-045-user-manual.md) |
+| Use Case | [UC-06: Create, Configure and Use an Architecture Catalog](../../../../requirements/use-cases/UC-06-create-and-use-catalog.md) (A1, A2, main flow step 13) |
+| User Stories | [US-051: Set an Ad-Hoc Filter](../../../../requirements/user-stories/US-051-ad-hoc-filter.md), [US-052: Save a Set Filter](../../../../requirements/user-stories/US-052-saved-filter.md), [US-080](../../../../requirements/user-stories/US-080-catalog-join-connection-type-primary.md) AC5, AC6 |
+| Requirements | [REQ-047: Set Filters and Save as SavedFilter](../../../../requirements/req/REQ-047-set-and-save-filters.md), [REQ-046](../../../../requirements/req/REQ-046-catalog-query.md) AC3 (filters in the query), [REQ-064](../../../../requirements/req/REQ-064-gdpr-catalog-filter.md) (GDPR example) |
+| ADRs | [ADR-044: View State in the URL](../../../../adrs/ADR-044-view-state-in-url.md), [ADR-032: Authorization Model](../../../../adrs/ADR-032-authorization-model.md) (§8), [ADR-031](../../../../adrs/ADR-031-ui-prototyping-storybook.md), [ADR-045: User Manual](../../../../adrs/ADR-045-user-manual.md) |
 | Screen | SCR-020 Catalog Browser |
-| Sprint / Milestone | S9 / Milestone 2 ([Sprint-Plan](../../../docs/sprint-plan.md)) |
+| Sprint / Milestone | S9 / Milestone 2 ([Sprint-Plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

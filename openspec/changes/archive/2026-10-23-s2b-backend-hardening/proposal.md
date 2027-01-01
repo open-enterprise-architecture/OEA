@@ -10,10 +10,10 @@ The walking-skeleton retrospective and the security re-review found three backen
 |---|---|
 | Use Case | – (technical package, no user goal) |
 | User Stories | – |
-| Requirements | [REQ-186: Rate limits and resource quotas](../../../requirements/req/REQ-186-rate-limits-resource-quotas.md) (request-size limit; rate limits follow in #74), [REQ-184: Safe import parsing](../../../requirements/req/REQ-184-safe-import-parsing.md) (package limit kept), [REQ-187: HTTP security baseline](../../../requirements/req/REQ-187-http-security-baseline.md) (generic problem responses) |
-| ADRs | [ADR-013](../../../adrs/ADR-013-api-style.md) (spec-first contract), [ADR-028](../../../adrs/ADR-028-backend-layered-architecture.md) (layers), [ADR-029](../../../adrs/ADR-029-cucumber-test-framework.md) (Cucumber), [ADR-030](../../../adrs/ADR-030-postgresql-only.md) (PostgreSQL with Testcontainers) |
-| Findings | [Retrospective](../../../docs/retrospectives/2026-10-walking-skeleton.md) A2 (F2) and A3 (F3); [security re-review](../../../security-reviews/walking-skeleton-2026-10.md) WS-02 |
-| Sprint / Milestone | S2b / Milestone 1 ([Sprint plan](../../../docs/sprint-plan.md)) |
+| Requirements | [REQ-186: Rate limits and resource quotas](../../../../requirements/req/REQ-186-rate-limits-resource-quotas.md) (request-size limit; rate limits follow in #74), [REQ-184: Safe import parsing](../../../../requirements/req/REQ-184-safe-import-parsing.md) (package limit kept), [REQ-187: HTTP security baseline](../../../../requirements/req/REQ-187-http-security-baseline.md) (generic problem responses) |
+| ADRs | [ADR-013](../../../../adrs/ADR-013-api-style.md) (spec-first contract), [ADR-028](../../../../adrs/ADR-028-backend-layered-architecture.md) (layers), [ADR-029](../../../../adrs/ADR-029-cucumber-test-framework.md) (Cucumber), [ADR-030](../../../../adrs/ADR-030-postgresql-only.md) (PostgreSQL with Testcontainers) |
+| Findings | [Retrospective](../../../../docs/retrospectives/2026-10-walking-skeleton.md) A2 (F2) and A3 (F3); [security re-review](../../../../security-reviews/walking-skeleton-2026-10.md) WS-02 |
+| Sprint / Milestone | S2b / Milestone 1 ([Sprint plan](../../../../docs/sprint-plan.md)) |
 
 The change name follows the package (`s2b-`) instead of a user story, like `ws-01-project-setup`, because it implements retrospective actions and a security finding, not a story.
 

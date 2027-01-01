@@ -2,17 +2,17 @@
 
 ## Why
 
-After change 5 the repository contains entities, but there is no way to look at them: walking-skeleton steps 7 and 8 ([docs/walking-skeleton.md](../../../docs/walking-skeleton.md)) need a persisted catalog whose primary entity type selects the rows. This change adds the catalog as a configuration object and its creation; the table of catalog data follows in the next change (US-049).
+After change 5 the repository contains entities, but there is no way to look at them: walking-skeleton steps 7 and 8 ([docs/walking-skeleton.md](../../../../docs/walking-skeleton.md)) need a persisted catalog whose primary entity type selects the rows. This change adds the catalog as a configuration object and its creation; the table of catalog data follows in the next change (US-049).
 
 ## Traceability
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-06: Create, Configure and Use an Architecture Catalog](../../../requirements/use-cases/UC-06-create-and-use-catalog.md) (basic flow steps 1–5, A4) |
-| User Stories | [US-046: Create a Catalog](../../../requirements/user-stories/US-046-create-catalog.md) (AC1–AC4, AC4 adapted to ADR-032, see below) |
-| Requirements | [REQ-043: Create a catalog](../../../requirements/req/REQ-043-create-catalog.md) (AC1–AC5, AC5 adapted to ADR-032) |
-| ADRs | [ADR-032](../../../adrs/ADR-032-authorization-model.md) (`catalog:manage` for shared catalogs, personal objects with `entity:read` and ownership), [ADR-033](../../../adrs/ADR-033-audit-trail-hardening.md) (audit event), [ADR-030](../../../adrs/ADR-030-postgresql-only.md) (catalog configuration as JSONB), [ADR-031](../../../adrs/ADR-031-ui-prototyping-storybook.md) (screen stories) |
-| Sprint / Milestone | S2 / Milestone 1, walking skeleton 2/2 ([Sprint plan](../../../docs/sprint-plan.md)) |
+| Use Case | [UC-06: Create, Configure and Use an Architecture Catalog](../../../../requirements/use-cases/UC-06-create-and-use-catalog.md) (basic flow steps 1–5, A4) |
+| User Stories | [US-046: Create a Catalog](../../../../requirements/user-stories/US-046-create-catalog.md) (AC1–AC4, AC4 adapted to ADR-032, see below) |
+| Requirements | [REQ-043: Create a catalog](../../../../requirements/req/REQ-043-create-catalog.md) (AC1–AC5, AC5 adapted to ADR-032) |
+| ADRs | [ADR-032](../../../../adrs/ADR-032-authorization-model.md) (`catalog:manage` for shared catalogs, personal objects with `entity:read` and ownership), [ADR-033](../../../../adrs/ADR-033-audit-trail-hardening.md) (audit event), [ADR-030](../../../../adrs/ADR-030-postgresql-only.md) (catalog configuration as JSONB), [ADR-031](../../../../adrs/ADR-031-ui-prototyping-storybook.md) (screen stories) |
+| Sprint / Milestone | S2 / Milestone 1, walking skeleton 2/2 ([Sprint plan](../../../../docs/sprint-plan.md)) |
 
 Walking-skeleton change 6. Owner decisions of 2026-10-19:
 

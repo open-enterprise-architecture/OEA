@@ -16,7 +16,7 @@ secondary_actors:
 references:
   business_objects:
     - person
-    - role
+    - authorization-role
     - system-admin-account
   concept:
     - concept/70-platform/21-api-architecture.md

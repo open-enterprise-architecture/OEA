@@ -28,7 +28,7 @@ As {{role}}, I want {{action}} so that {{benefit}}.
 ## Reference
 
 **Use Case**: [UC-NN: Title](../use-cases/UC-NN-kurzname.md)
-**Persona**: [SH-NN: Name](../stakeholders/SH-NN-kurzname.md)
+**Persona**: [SH-NN: Name](../../business-analysis/stakeholders/SH-NN-kurzname.md)
 
 ## Acceptance Criteria
 

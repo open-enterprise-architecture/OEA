@@ -6,10 +6,10 @@ Change 3 (`us-084-plateaus`) brought plateaus and solutions that target them, bu
 
 This change brings:
 
-- the go-live with its confirmation by name ([US-086](../../../requirements/user-stories/US-086-go-live-confirmation.md));
-- the warnings that do not block it ([US-087](../../../requirements/user-stories/US-087-go-live-no-enforcement.md));
-- the atomic transition ([US-088](../../../requirements/user-stories/US-088-go-live-atomic-transition.md));
-- the solutions of the plateau going live with it ([US-157](../../../requirements/user-stories/US-157-plateau-solutions-go-live.md), new).
+- the go-live with its confirmation by name ([US-086](../../../../requirements/user-stories/US-086-go-live-confirmation.md));
+- the warnings that do not block it ([US-087](../../../../requirements/user-stories/US-087-go-live-no-enforcement.md));
+- the atomic transition ([US-088](../../../../requirements/user-stories/US-088-go-live-atomic-transition.md));
+- the solutions of the plateau going live with it ([US-157](../../../../requirements/user-stories/US-157-plateau-solutions-go-live.md), new).
 
 This is S14 change 4, the last change of S14.
 
@@ -17,11 +17,11 @@ This is S14 change 4, the last change of S14.
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-11](../../../requirements/use-cases/UC-11-define-plateau-and-go-live.md) (basic flow, E2, E3, E4); [UC-05](../../../requirements/use-cases/UC-05-describe-architecture-vision.md) (go-live of solutions) |
-| User Story | [US-086](../../../requirements/user-stories/US-086-go-live-confirmation.md) (AC1–AC3), [US-087](../../../requirements/user-stories/US-087-go-live-no-enforcement.md) (AC1, AC3; AC2 deferred), [US-088](../../../requirements/user-stories/US-088-go-live-atomic-transition.md) (AC1, AC2), [US-157: Take the Solutions of a Plateau Live with It](../../../requirements/user-stories/US-157-plateau-solutions-go-live.md) (new, AC1–AC4), [US-152](../../../requirements/user-stories/US-152-solution-go-live.md) |
-| Requirements | [REQ-086](../../../requirements/req/REQ-086-go-live-two-step-confirmation.md), [REQ-087](../../../requirements/req/REQ-087-go-live-no-enforcement.md), [REQ-088](../../../requirements/req/REQ-088-go-live-atomic-transition.md), [REQ-041](../../../requirements/req/REQ-041-diff-view.md) |
-| ADRs | [ADR-017](../../../adrs/ADR-017-architecture-layer-strategy.md), [ADR-018](../../../adrs/ADR-018-business-rule-engine.md) (CEL rules, deferred), [ADR-032](../../../adrs/ADR-032-authorization-model.md) (`plateau:go-live`), [ADR-051](../../../adrs/ADR-051-backend-module-cut.md) |
-| Sprint / Milestone | S14 / Milestone 2 ([Sprint-Plan](../../../docs/sprint-plan.md)) |
+| Use Case | [UC-11](../../../../requirements/use-cases/UC-11-define-plateau-and-go-live.md) (basic flow, E2, E3, E4); [UC-05](../../../../requirements/use-cases/UC-05-describe-architecture-vision.md) (go-live of solutions) |
+| User Story | [US-086](../../../../requirements/user-stories/US-086-go-live-confirmation.md) (AC1–AC3), [US-087](../../../../requirements/user-stories/US-087-go-live-no-enforcement.md) (AC1, AC3; AC2 deferred), [US-088](../../../../requirements/user-stories/US-088-go-live-atomic-transition.md) (AC1, AC2), [US-157: Take the Solutions of a Plateau Live with It](../../../../requirements/user-stories/US-157-plateau-solutions-go-live.md) (new, AC1–AC4), [US-152](../../../../requirements/user-stories/US-152-solution-go-live.md) |
+| Requirements | [REQ-086](../../../../requirements/req/REQ-086-go-live-two-step-confirmation.md), [REQ-087](../../../../requirements/req/REQ-087-go-live-no-enforcement.md), [REQ-088](../../../../requirements/req/REQ-088-go-live-atomic-transition.md), [REQ-041](../../../../requirements/req/REQ-041-diff-view.md) |
+| ADRs | [ADR-017](../../../../adrs/ADR-017-architecture-layer-strategy.md), [ADR-018](../../../../adrs/ADR-018-business-rule-engine.md) (CEL rules, deferred), [ADR-032](../../../../adrs/ADR-032-authorization-model.md) (`plateau:go-live`), [ADR-051](../../../../adrs/ADR-051-backend-module-cut.md) |
+| Sprint / Milestone | S14 / Milestone 2 ([Sprint-Plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

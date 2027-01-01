@@ -16,7 +16,7 @@ references:
   business_objects:
     - metamodel-configuration
     - entity
-    - role
+    - authorization-role
     - person
   adrs: []
   concept:

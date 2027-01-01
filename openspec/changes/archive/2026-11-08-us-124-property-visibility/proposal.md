@@ -2,7 +2,7 @@
 
 ## Why
 
-Properties such as investment costs or security classifications must not be visible to every reader of an entity ([UC-21](../../../requirements/use-cases/UC-21-configure-property-visibility.md)).
+Properties such as investment costs or security classifications must not be visible to every reader of an entity ([UC-21](../../../../requirements/use-cases/UC-21-configure-property-visibility.md)).
 
 - **Today:** every property is `public`. The catalog leaves out other properties, and writing them is rejected, so nothing leaks. But nobody can restrict a property, and the planned operation `updatePropertyVisibility` answers 501.
 - **This change:** security administration can configure the visibility of each property definition. The rules that enforce it on reads follow in the next changes.
@@ -13,11 +13,11 @@ This is S10 change 1 of the cut of 2026-11-07 (see below).
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-21: Configure Property Visibility](../../../requirements/use-cases/UC-21-configure-property-visibility.md) |
-| User Stories | [US-124: Configure the visibility mode](../../../requirements/user-stories/US-124-configure-property-visibilitymode.md), [US-125: Visibility configuration form](../../../requirements/user-stories/US-125-property-visibility-configuration-form.md) |
-| Requirements | [REQ-124: visibilityMode of a property definition](../../../requirements/req/REQ-124-propertydefinition-visibilitymode.md), [REQ-125: Visibility configuration form](../../../requirements/req/REQ-125-property-visibility-configuration-form.md), [REQ-161: Governance of the visibility configuration](../../../requirements/req/REQ-161-visibility-configuration-governance.md) |
-| ADRs | [ADR-032: Authorization model](../../../adrs/ADR-032-authorization-model.md) (§5, SoD-2, SoD-6), [ADR-013: API Style](../../../adrs/ADR-013-api-style.md) (spec-first), [ADR-031: UI prototyping with Storybook](../../../adrs/ADR-031-ui-prototyping-storybook.md) |
-| Sprint / Milestone | S10 / Milestone 2 ([Sprint-Plan](../../../docs/sprint-plan.md)) |
+| Use Case | [UC-21: Configure Property Visibility](../../../../requirements/use-cases/UC-21-configure-property-visibility.md) |
+| User Stories | [US-124: Configure the visibility mode](../../../../requirements/user-stories/US-124-configure-property-visibilitymode.md), [US-125: Visibility configuration form](../../../../requirements/user-stories/US-125-property-visibility-configuration-form.md) |
+| Requirements | [REQ-124: visibilityMode of a property definition](../../../../requirements/req/REQ-124-propertydefinition-visibilitymode.md), [REQ-125: Visibility configuration form](../../../../requirements/req/REQ-125-property-visibility-configuration-form.md), [REQ-161: Governance of the visibility configuration](../../../../requirements/req/REQ-161-visibility-configuration-governance.md) |
+| ADRs | [ADR-032: Authorization model](../../../../adrs/ADR-032-authorization-model.md) (§5, SoD-2, SoD-6), [ADR-013: API Style](../../../../adrs/ADR-013-api-style.md) (spec-first), [ADR-031: UI prototyping with Storybook](../../../../adrs/ADR-031-ui-prototyping-storybook.md) |
+| Sprint / Milestone | S10 / Milestone 2 ([Sprint-Plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

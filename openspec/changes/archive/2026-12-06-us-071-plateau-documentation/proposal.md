@@ -2,17 +2,17 @@
 
 ## Why
 
-Change 4 (`us-071-solution-documentation`) brought the documentation in solutions of project mode, with the merge into the repository at the go-live. In a plateau-mode solution the documentation is read-only (`plateau-mode`). This is S19 change 5 of 5 ([sprint plan](../../../docs/sprint-plan.md)). It brings the documentation to plateau-mode solutions: they build on the state of their predecessor plateau, and a plateau go-live applies the documents of its solutions in order.
+Change 4 (`us-071-solution-documentation`) brought the documentation in solutions of project mode, with the merge into the repository at the go-live. In a plateau-mode solution the documentation is read-only (`plateau-mode`). This is S19 change 5 of 5 ([sprint plan](../../../../docs/sprint-plan.md)). It brings the documentation to plateau-mode solutions: they build on the state of their predecessor plateau, and a plateau go-live applies the documents of its solutions in order.
 
 ## Traceability
 
 | Artifact | Reference |
 |---|---|
-| User stories | new US-159 "Document within a plateau solution", [US-158](../../../requirements/user-stories/US-158-document-within-a-solution.md), [US-157](../../../requirements/user-stories/US-157-plateau-solutions-go-live.md) |
-| Requirements | [REQ-206](../../../requirements/req/REQ-206-documentation-in-solutions.md) (plateau mode), REQ-088 |
-| Use cases | [UC-09](../../../requirements/use-cases/UC-09-document-solution-architecture-arc42.md), UC-11 (plateau go-live) |
+| User stories | new US-159 "Document within a plateau solution", [US-158](../../../../requirements/user-stories/US-158-document-within-a-solution.md), [US-157](../../../../requirements/user-stories/US-157-plateau-solutions-go-live.md) |
+| Requirements | [REQ-206](../../../../requirements/req/REQ-206-documentation-in-solutions.md) (plateau mode), REQ-088 |
+| Use cases | [UC-09](../../../../requirements/use-cases/UC-09-document-solution-architecture-arc42.md), UC-11 (plateau go-live) |
 | Screens | SCR-069 (the source choice, the predecessor notice), SCR-070 (solution against solution), SCR-066 (documentation conflicts per solution) |
-| Sprint / Milestone | S19 / Milestone 4 ([sprint plan](../../../docs/sprint-plan.md)) |
+| Sprint / Milestone | S19 / Milestone 4 ([sprint plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

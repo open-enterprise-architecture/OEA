@@ -2,7 +2,7 @@
 
 ## Why
 
-Metamodel administrators can only read metatypes and import packages so far; organization-specific types such as `SecurityZone` cannot be created ([UC-04](../../../requirements/use-cases/UC-04-configure-metamodel.md), [US-032](../../../requirements/user-stories/US-032-create-entitytype.md), [REQ-032](../../../requirements/req/REQ-032-entitytype-gui-configuration.md)). Most metatypes of an instance come from the imported starter package and are immutable (ADR-002), so administrators also need their own properties on those types.
+Metamodel administrators can only read metatypes and import packages so far; organization-specific types such as `SecurityZone` cannot be created ([UC-04](../../../../requirements/use-cases/UC-04-configure-metamodel.md), [US-032](../../../../requirements/user-stories/US-032-create-entitytype.md), [REQ-032](../../../../requirements/req/REQ-032-entitytype-gui-configuration.md)). Most metatypes of an instance come from the imported starter package and are immutable (ADR-002), so administrators also need their own properties on those types.
 
 The owner decided on 2026-10-30 and 2026-10-31:
 
@@ -18,11 +18,11 @@ The owner decided on 2026-10-30 and 2026-10-31:
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-04: Configure metamodel](../../../requirements/use-cases/UC-04-configure-metamodel.md) (basic flow) |
-| User Stories | [US-032: Create entity type](../../../requirements/user-stories/US-032-create-entitytype.md) (AC1 without relation, AC2, AC3) |
-| Requirements | [REQ-032](../../../requirements/req/REQ-032-entitytype-gui-configuration.md); [REQ-114](../../../requirements/req/REQ-114-atomic-import-conflict-handling.md); [REQ-149](../../../requirements/req/REQ-149-property-validation-necessity.md) |
-| ADRs | [ADR-002](../../../adrs/ADR-002-continuum-repository.md) (scopes), [ADR-022](../../../adrs/ADR-022-structured-property-model.md) (property model), [ADR-032](../../../adrs/ADR-032-authorization-model.md) (`metamodel:write`), [ADR-033](../../../adrs/ADR-033-audit-trail-hardening.md) (audit), [ADR-013](../../../adrs/ADR-013-api-style.md) |
-| Sprint / Milestone | S7 change 1 ([Sprint plan](../../../docs/sprint-plan.md)) |
+| Use Case | [UC-04: Configure metamodel](../../../../requirements/use-cases/UC-04-configure-metamodel.md) (basic flow) |
+| User Stories | [US-032: Create entity type](../../../../requirements/user-stories/US-032-create-entitytype.md) (AC1 without relation, AC2, AC3) |
+| Requirements | [REQ-032](../../../../requirements/req/REQ-032-entitytype-gui-configuration.md); [REQ-114](../../../../requirements/req/REQ-114-atomic-import-conflict-handling.md); [REQ-149](../../../../requirements/req/REQ-149-property-validation-necessity.md) |
+| ADRs | [ADR-002](../../../../adrs/ADR-002-continuum-repository.md) (scopes), [ADR-022](../../../../adrs/ADR-022-structured-property-model.md) (property model), [ADR-032](../../../../adrs/ADR-032-authorization-model.md) (`metamodel:write`), [ADR-033](../../../../adrs/ADR-033-audit-trail-hardening.md) (audit), [ADR-013](../../../../adrs/ADR-013-api-style.md) |
+| Sprint / Milestone | S7 change 1 ([Sprint plan](../../../../docs/sprint-plan.md)) |
 
 **Realigned sections** (non-binding details made concrete by this change):
 

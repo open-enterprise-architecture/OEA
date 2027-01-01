@@ -8,10 +8,10 @@ Change 4 of S24, owner request of 2026-12-23. Today the element types are a row 
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-10: Model business processes](../../../requirements/use-cases/UC-10-model-business-processes.md) |
-| User Story | [US-171: Drag Objects from a Stencil List onto the Diagram](../../../requirements/user-stories/US-171-stencil-list.md) |
-| Requirements | [REQ-144: Shape palette panel](../../../requirements/req/REQ-144-shape-palette-panel.md), [REQ-145: Entity lookup after the drop](../../../requirements/req/REQ-145-shape-drag-entity-lookup.md), [REQ-208: Side panels](../../../requirements/req/REQ-208-side-panels-collapse-resize.md), [REQ-130: Accessibility](../../../requirements/req/REQ-130-wcag-accessibility.md) |
-| Sprint / Milestone | S24 / v1.x ([Sprint-Plan](../../../docs/sprint-plan.md)) |
+| Use Case | [UC-10: Model business processes](../../../../requirements/use-cases/UC-10-model-business-processes.md) |
+| User Story | [US-171: Drag Objects from a Stencil List onto the Diagram](../../../../requirements/user-stories/US-171-stencil-list.md) |
+| Requirements | [REQ-144: Shape palette panel](../../../../requirements/req/REQ-144-shape-palette-panel.md), [REQ-145: Entity lookup after the drop](../../../../requirements/req/REQ-145-shape-drag-entity-lookup.md), [REQ-208: Side panels](../../../../requirements/req/REQ-208-side-panels-collapse-resize.md), [REQ-130: Accessibility](../../../../requirements/req/REQ-130-wcag-accessibility.md) |
+| Sprint / Milestone | S24 / v1.x ([Sprint-Plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

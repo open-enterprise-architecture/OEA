@@ -19,10 +19,10 @@ This is S13 change 3. The owner chose these issues on 2026-11-15.
 | Artifact | Reference |
 |---|---|
 | Issues | [#256](https://github.com/open-enterprise-architecture/OEA/issues/256), [#263](https://github.com/open-enterprise-architecture/OEA/issues/263) (T-1 only), [#262](https://github.com/open-enterprise-architecture/OEA/issues/262) (API-3, API-5, API-6), [#237](https://github.com/open-enterprise-architecture/OEA/issues/237) |
-| Reviews | [Application security audit 2026-11](../../../security-reviews/application-audit-2026-11.md) (AA-02, T-1), [Architecture review 2026-11](../../../docs/reviews/architecture-2026-11.md) (API-3, API-5, API-6) |
-| Requirements | [REQ-160](../../../requirements/req/REQ-160-visibility-on-all-read-channels.md), [REQ-186](../../../requirements/req/REQ-186-rate-limits-resource-quotas.md), [REQ-114](../../../requirements/req/REQ-114-atomic-import-conflict-handling.md), [REQ-028](../../../requirements/req/REQ-028-password-policies.md), [REQ-173](../../../requirements/req/REQ-173-account-recovery-temporary-passwords.md) |
+| Reviews | [Application security audit 2026-11](../../../../security-reviews/application-audit-2026-11.md) (AA-02, T-1), [Architecture review 2026-11](../../../../docs/reviews/architecture-2026-11.md) (API-3, API-5, API-6) |
+| Requirements | [REQ-160](../../../../requirements/req/REQ-160-visibility-on-all-read-channels.md), [REQ-186](../../../../requirements/req/REQ-186-rate-limits-resource-quotas.md), [REQ-114](../../../../requirements/req/REQ-114-atomic-import-conflict-handling.md), [REQ-028](../../../../requirements/req/REQ-028-password-policies.md), [REQ-173](../../../../requirements/req/REQ-173-account-recovery-temporary-passwords.md) |
 | User Stories | US-040 (deltas `new`), US-027 (password policy), US-037 (solution extensions) |
-| Sprint / Milestone | S13 / Milestone 2 ([Sprint-Plan](../../../docs/sprint-plan.md)) |
+| Sprint / Milestone | S13 / Milestone 2 ([Sprint-Plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

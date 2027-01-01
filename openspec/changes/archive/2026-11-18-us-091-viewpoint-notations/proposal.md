@@ -6,9 +6,9 @@ The viewpoints of change 1 (`us-090-viewpoints`) are generic: they name entity a
 
 This change covers:
 
-- [US-091](../../../requirements/user-stories/US-091-viewpoint-notation-mapping.md): a consistent notation mapping;
-- [US-092](../../../requirements/user-stories/US-092-system-viewpoint-readonly.md): read-only system viewpoints;
-- the notation part of [US-090](../../../requirements/user-stories/US-090-viewpoint-crud.md).
+- [US-091](../../../../requirements/user-stories/US-091-viewpoint-notation-mapping.md): a consistent notation mapping;
+- [US-092](../../../../requirements/user-stories/US-092-system-viewpoint-readonly.md): read-only system viewpoints;
+- the notation part of [US-090](../../../../requirements/user-stories/US-090-viewpoint-crud.md).
 
 This is S15 change 3.
 
@@ -16,11 +16,11 @@ This is S15 change 3.
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-12](../../../requirements/use-cases/UC-12-manage-viewpoints.md) (basic flow steps 4, 8, 9; A1; the system-defined group of step 2); [UC-04](../../../requirements/use-cases/UC-04-configure-metamodel.md) (package import) |
-| User Story | [US-091](../../../requirements/user-stories/US-091-viewpoint-notation-mapping.md) (AC1–AC3), [US-092](../../../requirements/user-stories/US-092-system-viewpoint-readonly.md) (AC1–AC3), [US-090](../../../requirements/user-stories/US-090-viewpoint-crud.md) (notation) |
-| Requirements | [REQ-090](../../../requirements/req/REQ-090-create-edit-delete-viewpoint.md), [REQ-091](../../../requirements/req/REQ-091-viewpoint-notation-mapping.md), [REQ-092](../../../requirements/req/REQ-092-system-viewpoint-read-only.md), [REQ-059](../../../requirements/req/REQ-059-viewpoint-import-export.md) (import of viewpoints in packages), [REQ-033](../../../requirements/req/REQ-033-metamodel-import.md) |
-| ADRs | [ADR-002](../../../adrs/ADR-002-continuum-repository.md) (package content is read-only), [ADR-051](../../../adrs/ADR-051-backend-module-cut.md) |
-| Sprint / Milestone | S15 / Milestone 3 ([Sprint-Plan](../../../docs/sprint-plan.md)) |
+| Use Case | [UC-12](../../../../requirements/use-cases/UC-12-manage-viewpoints.md) (basic flow steps 4, 8, 9; A1; the system-defined group of step 2); [UC-04](../../../../requirements/use-cases/UC-04-configure-metamodel.md) (package import) |
+| User Story | [US-091](../../../../requirements/user-stories/US-091-viewpoint-notation-mapping.md) (AC1–AC3), [US-092](../../../../requirements/user-stories/US-092-system-viewpoint-readonly.md) (AC1–AC3), [US-090](../../../../requirements/user-stories/US-090-viewpoint-crud.md) (notation) |
+| Requirements | [REQ-090](../../../../requirements/req/REQ-090-create-edit-delete-viewpoint.md), [REQ-091](../../../../requirements/req/REQ-091-viewpoint-notation-mapping.md), [REQ-092](../../../../requirements/req/REQ-092-system-viewpoint-read-only.md), [REQ-059](../../../../requirements/req/REQ-059-viewpoint-import-export.md) (import of viewpoints in packages), [REQ-033](../../../../requirements/req/REQ-033-metamodel-import.md) |
+| ADRs | [ADR-002](../../../../adrs/ADR-002-continuum-repository.md) (package content is read-only), [ADR-051](../../../../adrs/ADR-051-backend-module-cut.md) |
+| Sprint / Milestone | S15 / Milestone 3 ([Sprint-Plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

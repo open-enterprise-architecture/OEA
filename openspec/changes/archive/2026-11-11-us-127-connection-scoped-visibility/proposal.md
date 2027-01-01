@@ -2,18 +2,18 @@
 
 ## Why
 
-A `connection-scoped` property such as a security classification can be configured since S10 change 1, but nobody can read or write it ([US-127](../../../requirements/user-stories/US-127-connection-scoped-property-domain-architect.md)): OEA does not know which element of the EA model a logged-in person is, so it cannot follow the scoping connection from the person to an entity. This change links person accounts to their element and enforces `connection-scoped` on the channels of change 2. It is S10 change 3 and closes [#68](https://github.com/open-enterprise-architecture/OEA/issues/68).
+A `connection-scoped` property such as a security classification can be configured since S10 change 1, but nobody can read or write it ([US-127](../../../../requirements/user-stories/US-127-connection-scoped-property-domain-architect.md)): OEA does not know which element of the EA model a logged-in person is, so it cannot follow the scoping connection from the person to an entity. This change links person accounts to their element and enforces `connection-scoped` on the channels of change 2. It is S10 change 3 and closes [#68](https://github.com/open-enterprise-architecture/OEA/issues/68).
 
 ## Traceability
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-21: Configure Property Visibility](../../../requirements/use-cases/UC-21-configure-property-visibility.md) |
-| User Stories | [US-127: Connection-scoped property for the domain architect](../../../requirements/user-stories/US-127-connection-scoped-property-domain-architect.md) |
-| Requirements | [REQ-127: Enforcement of connection-scoped visibility](../../../requirements/req/REQ-127-property-visibility-enforcement-connection-scoped.md), [REQ-160: Visibility on all read channels](../../../requirements/req/REQ-160-visibility-on-all-read-channels.md), [REQ-162: Write protection on all write paths](../../../requirements/req/REQ-162-property-write-protection-all-paths.md), [REQ-161: Governance](../../../requirements/req/REQ-161-visibility-configuration-governance.md) |
+| Use Case | [UC-21: Configure Property Visibility](../../../../requirements/use-cases/UC-21-configure-property-visibility.md) |
+| User Stories | [US-127: Connection-scoped property for the domain architect](../../../../requirements/user-stories/US-127-connection-scoped-property-domain-architect.md) |
+| Requirements | [REQ-127: Enforcement of connection-scoped visibility](../../../../requirements/req/REQ-127-property-visibility-enforcement-connection-scoped.md), [REQ-160: Visibility on all read channels](../../../../requirements/req/REQ-160-visibility-on-all-read-channels.md), [REQ-162: Write protection on all write paths](../../../../requirements/req/REQ-162-property-write-protection-all-paths.md), [REQ-161: Governance](../../../../requirements/req/REQ-161-visibility-configuration-governance.md) |
 | Issues | [#68: role-restricted and connection-scoped properties in catalog rows](https://github.com/open-enterprise-architecture/OEA/issues/68) |
-| ADRs | [ADR-032: Authorization model](../../../adrs/ADR-032-authorization-model.md) (SoD-1, DM-7 account link), [ADR-033: Audit trail hardening](../../../adrs/ADR-033-audit-trail-hardening.md), [ADR-013: API Style](../../../adrs/ADR-013-api-style.md) |
-| Sprint / Milestone | S10 / Milestone 2 ([Sprint-Plan](../../../docs/sprint-plan.md)) |
+| ADRs | [ADR-032: Authorization model](../../../../adrs/ADR-032-authorization-model.md) (SoD-1, DM-7 account link), [ADR-033: Audit trail hardening](../../../../adrs/ADR-033-audit-trail-hardening.md), [ADR-013: API Style](../../../../adrs/ADR-013-api-style.md) |
+| Sprint / Milestone | S10 / Milestone 2 ([Sprint-Plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

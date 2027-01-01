@@ -2,17 +2,17 @@
 
 ## Why
 
-External systems such as scanners, CI pipelines and the CMDB importer must write to the API without a human login. Their writes must be identifiable as machine-originated, and a leaked secret must never grant administration ([UC-02](../../../requirements/use-cases/UC-02-system-admin-bootstrapping.md), [UC-23](../../../requirements/use-cases/UC-23-manage-roles-and-role-assignments.md)). The contract declares the service account operations as `planned`, and no table holds their secrets yet. This is S12 change 3. It creates the accounts that the token endpoint of change 4 (`s12-client-credentials-token`) authenticates.
+External systems such as scanners, CI pipelines and the CMDB importer must write to the API without a human login. Their writes must be identifiable as machine-originated, and a leaked secret must never grant administration ([UC-02](../../../../requirements/use-cases/UC-02-system-admin-bootstrapping.md), [UC-23](../../../../requirements/use-cases/UC-23-manage-roles-and-role-assignments.md)). The contract declares the service account operations as `planned`, and no table holds their secrets yet. This is S12 change 3. It creates the accounts that the token endpoint of change 4 (`s12-client-credentials-token`) authenticates.
 
 ## Traceability
 
 | Artifact | Reference |
 |---|---|
-| Use Cases | [UC-02: System Administration Bootstrapping](../../../requirements/use-cases/UC-02-system-admin-bootstrapping.md), [UC-23: Manage Roles and Role Assignments](../../../requirements/use-cases/UC-23-manage-roles-and-role-assignments.md) (A4, E2) |
-| User Stories | [US-142: Create a Service Account for External Systems](../../../requirements/user-stories/US-142-create-service-account.md) (AC1, AC3 for the secret; AC4 realigned), [US-149: Assign Roles to a Service Account](../../../requirements/user-stories/US-149-assign-roles-to-service-account.md) (AC1, AC3, AC4) |
-| Requirements | [REQ-155: Service Account Management for External Systems](../../../requirements/req/REQ-155-service-account-management.md) (AC1, AC4; inputs realigned), [REQ-176: Machine credential lifecycle and scoping](../../../requirements/req/REQ-176-machine-credential-lifecycle.md) (AC1; secret expiry and the 14-day notice of AC2), [REQ-172: Re-authentication](../../../requirements/req/REQ-172-reauthentication-sensitive-actions.md), [REQ-157: Permission model](../../../requirements/req/REQ-157-permission-model.md) |
-| ADRs | [ADR-026: External system integration](../../../adrs/ADR-026-external-system-integration.md), [ADR-032: Authorization model](../../../adrs/ADR-032-authorization-model.md) (SoD-4), [ADR-050: Access tokens of service accounts](../../../adrs/ADR-050-service-account-access-tokens.md), [ADR-031: Screen prototypes](../../../adrs/ADR-031-ui-prototyping-storybook.md) |
-| Sprint / Milestone | S12 / Milestone 2 ([Sprint-Plan](../../../docs/sprint-plan.md)) |
+| Use Cases | [UC-02: System Administration Bootstrapping](../../../../requirements/use-cases/UC-02-system-admin-bootstrapping.md), [UC-23: Manage Roles and Role Assignments](../../../../requirements/use-cases/UC-23-manage-roles-and-role-assignments.md) (A4, E2) |
+| User Stories | [US-142: Create a Service Account for External Systems](../../../../requirements/user-stories/US-142-create-service-account.md) (AC1, AC3 for the secret; AC4 realigned), [US-149: Assign Roles to a Service Account](../../../../requirements/user-stories/US-149-assign-roles-to-service-account.md) (AC1, AC3, AC4) |
+| Requirements | [REQ-155: Service Account Management for External Systems](../../../../requirements/req/REQ-155-service-account-management.md) (AC1, AC4; inputs realigned), [REQ-176: Machine credential lifecycle and scoping](../../../../requirements/req/REQ-176-machine-credential-lifecycle.md) (AC1; secret expiry and the 14-day notice of AC2), [REQ-172: Re-authentication](../../../../requirements/req/REQ-172-reauthentication-sensitive-actions.md), [REQ-157: Permission model](../../../../requirements/req/REQ-157-permission-model.md) |
+| ADRs | [ADR-026: External system integration](../../../../adrs/ADR-026-external-system-integration.md), [ADR-032: Authorization model](../../../../adrs/ADR-032-authorization-model.md) (SoD-4), [ADR-050: Access tokens of service accounts](../../../../adrs/ADR-050-service-account-access-tokens.md), [ADR-031: Screen prototypes](../../../../adrs/ADR-031-ui-prototyping-storybook.md) |
+| Sprint / Milestone | S12 / Milestone 2 ([Sprint-Plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

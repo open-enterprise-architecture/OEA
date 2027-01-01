@@ -69,3 +69,4 @@ operations:
     guidance:
       - Before archiving, set the status of the referenced user stories to realized and record the implementation hash (AGENTS.md)
       - Regenerate requirements/traceability.md (python3 scripts/generate_traceability.py)
+      - After moving the change to the archive, correct its links (python3 scripts/validate_links.py --fix)

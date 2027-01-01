@@ -2,17 +2,17 @@
 
 ## Why
 
-After changes 1–3 an instance has administrators and persons, but no metamodel: without entity types there is nothing to create, import or show in a catalog. Walking-skeleton step 5 ([docs/walking-skeleton.md](../../../docs/walking-skeleton.md)) therefore imports the starter package `oea-starter-togaf-classic` (ADR-005), so that the following changes (US-141 batch entities, US-046 catalog, US-049 catalog data) have `Application Component` and the other TOGAF types available.
+After changes 1–3 an instance has administrators and persons, but no metamodel: without entity types there is nothing to create, import or show in a catalog. Walking-skeleton step 5 ([docs/walking-skeleton.md](../../../../docs/walking-skeleton.md)) therefore imports the starter package `oea-starter-togaf-classic` (ADR-005), so that the following changes (US-141 batch entities, US-046 catalog, US-049 catalog data) have `Application Component` and the other TOGAF types available.
 
 ## Traceability
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-04: Configure the Metamodel Collaboratively](../../../requirements/use-cases/UC-04-configure-metamodel.md) (import alternative), [UC-18: Import Continuum Package](../../../requirements/use-cases/UC-18-import-continuum-package.md) (embedded packages) |
-| User Stories | [US-033: Import Metamodel from File](../../../requirements/user-stories/US-033-import-metamodel.md) (walking-skeleton part: package import and AC1 with a shipped package; AC2–AC4 later) |
-| Requirements | [REQ-033](../../../requirements/req/REQ-033-metamodel-import.md) (validation and audit; preview later), [REQ-112](../../../requirements/req/REQ-112-activate-builtin-packages.md) (embedded package list with summary, import without upload), [REQ-114](../../../requirements/req/REQ-114-atomic-import-conflict-handling.md) (atomic import, update only of `imported` content of the same package), [REQ-184](../../../requirements/req/REQ-184-safe-import-parsing.md) (size limit, schema validation) |
-| ADRs | [ADR-002](../../../adrs/ADR-002-continuum-repository.md) (scope model, package import), [ADR-005](../../../adrs/ADR-005-app-vs-tech-default.md) (starter packages), [ADR-022](../../../adrs/ADR-022-structured-property-model.md) (property definitions), [ADR-026](../../../adrs/ADR-026-external-system-integration.md) (package format), [ADR-032](../../../adrs/ADR-032-authorization-model.md) (`metamodel:write`, SoD-8) |
-| Sprint / Milestone | S2 / Walking skeleton 2/2 ([Sprint plan](../../../docs/sprint-plan.md)) |
+| Use Case | [UC-04: Configure the Metamodel Collaboratively](../../../../requirements/use-cases/UC-04-configure-metamodel.md) (import alternative), [UC-18: Import Continuum Package](../../../../requirements/use-cases/UC-18-import-continuum-package.md) (embedded packages) |
+| User Stories | [US-033: Import Metamodel from File](../../../../requirements/user-stories/US-033-import-metamodel.md) (walking-skeleton part: package import and AC1 with a shipped package; AC2–AC4 later) |
+| Requirements | [REQ-033](../../../../requirements/req/REQ-033-metamodel-import.md) (validation and audit; preview later), [REQ-112](../../../../requirements/req/REQ-112-activate-builtin-packages.md) (embedded package list with summary, import without upload), [REQ-114](../../../../requirements/req/REQ-114-atomic-import-conflict-handling.md) (atomic import, update only of `imported` content of the same package), [REQ-184](../../../../requirements/req/REQ-184-safe-import-parsing.md) (size limit, schema validation) |
+| ADRs | [ADR-002](../../../../adrs/ADR-002-continuum-repository.md) (scope model, package import), [ADR-005](../../../../adrs/ADR-005-app-vs-tech-default.md) (starter packages), [ADR-022](../../../../adrs/ADR-022-structured-property-model.md) (property definitions), [ADR-026](../../../../adrs/ADR-026-external-system-integration.md) (package format), [ADR-032](../../../../adrs/ADR-032-authorization-model.md) (`metamodel:write`, SoD-8) |
+| Sprint / Milestone | S2 / Walking skeleton 2/2 ([Sprint plan](../../../../docs/sprint-plan.md)) |
 
 Walking-skeleton change 4, the first of part 2/2. Owner decisions of 2026-10-15: walking-skeleton part of US-033 only; import through the API plus a small card in the frontend; only `oea-starter-togaf-classic` for now.
 

@@ -19,10 +19,10 @@ This change brings:
 
 The S15 row of the sprint plan lists the stories:
 
-- [US-095](../../../requirements/user-stories/US-095-navigation-tree-item-soft-reference.md);
-- [US-096](../../../requirements/user-stories/US-096-navigation-tree-drag-drop.md);
-- [US-097](../../../requirements/user-stories/US-097-navigation-tree-multiple-placement.md);
-- [US-094](../../../requirements/user-stories/US-094-navigation-tree-folder-crud.md), which is only set to done.
+- [US-095](../../../../requirements/user-stories/US-095-navigation-tree-item-soft-reference.md);
+- [US-096](../../../../requirements/user-stories/US-096-navigation-tree-drag-drop.md);
+- [US-097](../../../../requirements/user-stories/US-097-navigation-tree-multiple-placement.md);
+- [US-094](../../../../requirements/user-stories/US-094-navigation-tree-folder-crud.md), which is only set to done.
 
 This is S15 change 2. It is implemented before change 3 (`us-091-viewpoint-notations`), so it takes migration V40.
 
@@ -30,11 +30,11 @@ This is S15 change 2. It is implemented before change 3 (`us-091-viewpoint-notat
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-13](../../../requirements/use-cases/UC-13-manage-navigation-tree.md) |
-| User Story | [US-094](../../../requirements/user-stories/US-094-navigation-tree-folder-crud.md) (AC1–AC4, met by S9), [US-095](../../../requirements/user-stories/US-095-navigation-tree-item-soft-reference.md) (AC1, AC2), [US-096](../../../requirements/user-stories/US-096-navigation-tree-drag-drop.md) (AC1–AC3), [US-097](../../../requirements/user-stories/US-097-navigation-tree-multiple-placement.md) (AC1, AC2) |
-| Requirements | [REQ-094](../../../requirements/req/REQ-094-navigation-tree-folder-crud.md), [REQ-095](../../../requirements/req/REQ-095-navigation-tree-item-soft-reference.md), [REQ-096](../../../requirements/req/REQ-096-navigation-tree-drag-drop.md), [REQ-097](../../../requirements/req/REQ-097-navigation-tree-multiple-placement.md) |
-| ADRs | [ADR-032](../../../adrs/ADR-032-authorization-model.md) (`viewpoint:manage`), [ADR-051](../../../adrs/ADR-051-backend-module-cut.md) (SQL only in `core`) |
-| Sprint / Milestone | S15 / Milestone 3 ([Sprint-Plan](../../../docs/sprint-plan.md)) |
+| Use Case | [UC-13](../../../../requirements/use-cases/UC-13-manage-navigation-tree.md) |
+| User Story | [US-094](../../../../requirements/user-stories/US-094-navigation-tree-folder-crud.md) (AC1–AC4, met by S9), [US-095](../../../../requirements/user-stories/US-095-navigation-tree-item-soft-reference.md) (AC1, AC2), [US-096](../../../../requirements/user-stories/US-096-navigation-tree-drag-drop.md) (AC1–AC3), [US-097](../../../../requirements/user-stories/US-097-navigation-tree-multiple-placement.md) (AC1, AC2) |
+| Requirements | [REQ-094](../../../../requirements/req/REQ-094-navigation-tree-folder-crud.md), [REQ-095](../../../../requirements/req/REQ-095-navigation-tree-item-soft-reference.md), [REQ-096](../../../../requirements/req/REQ-096-navigation-tree-drag-drop.md), [REQ-097](../../../../requirements/req/REQ-097-navigation-tree-multiple-placement.md) |
+| ADRs | [ADR-032](../../../../adrs/ADR-032-authorization-model.md) (`viewpoint:manage`), [ADR-051](../../../../adrs/ADR-051-backend-module-cut.md) (SQL only in `core`) |
+| Sprint / Milestone | S15 / Milestone 3 ([Sprint-Plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

@@ -13,11 +13,11 @@ Solutions themselves follow from S10. This change prepares extensions in the met
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-04: Configure Metamodel](../../../requirements/use-cases/UC-04-configure-metamodel.md) |
-| User Stories | [US-035: Metamodel Lock Mode](../../../requirements/user-stories/US-035-metamodel-lock-mode.md), [US-037: Try Out an Architecture Metamodel](../../../requirements/user-stories/US-037-try-out-architecture-metamodel.md) |
-| Requirements | [REQ-035: Metamodel Lock Mode](../../../requirements/req/REQ-035-metamodel-lock-mode.md), [REQ-037: Solution-Specific Metamodel Extension](../../../requirements/req/REQ-037-architecture-metamodel-extension.md) |
-| ADRs | [ADR-032: Authorization Model](../../../adrs/ADR-032-authorization-model.md) (amended: new permission), [ADR-002](../../../adrs/ADR-002-continuum-repository.md), [ADR-045: User Manual](../../../adrs/ADR-045-user-manual.md) |
-| Sprint / Milestone | S8 / Milestone 1 ([Sprint-Plan](../../../docs/sprint-plan.md)) |
+| Use Case | [UC-04: Configure Metamodel](../../../../requirements/use-cases/UC-04-configure-metamodel.md) |
+| User Stories | [US-035: Metamodel Lock Mode](../../../../requirements/user-stories/US-035-metamodel-lock-mode.md), [US-037: Try Out an Architecture Metamodel](../../../../requirements/user-stories/US-037-try-out-architecture-metamodel.md) |
+| Requirements | [REQ-035: Metamodel Lock Mode](../../../../requirements/req/REQ-035-metamodel-lock-mode.md), [REQ-037: Solution-Specific Metamodel Extension](../../../../requirements/req/REQ-037-architecture-metamodel-extension.md) |
+| ADRs | [ADR-032: Authorization Model](../../../../adrs/ADR-032-authorization-model.md) (amended: new permission), [ADR-002](../../../../adrs/ADR-002-continuum-repository.md), [ADR-045: User Manual](../../../../adrs/ADR-045-user-manual.md) |
+| Sprint / Milestone | S8 / Milestone 1 ([Sprint-Plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

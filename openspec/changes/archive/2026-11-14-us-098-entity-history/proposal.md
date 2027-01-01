@@ -2,17 +2,17 @@
 
 ## Why
 
-Architects and auditors must be able to trace who changed an entity when, for reviews and compliance ([UC-14](../../../requirements/use-cases/UC-14-view-change-history.md)). Every entity write already records a version since V6 (ADR-022), but nothing shows it: `getEntityHistory` is still `planned`. [US-098](../../../requirements/user-stories/US-098-version-history-timeline.md) makes the history visible as a timeline. It is S12 change 1; the values and the diff of two versions follow in change 2 (`us-099-version-diff`).
+Architects and auditors must be able to trace who changed an entity when, for reviews and compliance ([UC-14](../../../../requirements/use-cases/UC-14-view-change-history.md)). Every entity write already records a version since V6 (ADR-022), but nothing shows it: `getEntityHistory` is still `planned`. [US-098](../../../../requirements/user-stories/US-098-version-history-timeline.md) makes the history visible as a timeline. It is S12 change 1; the values and the diff of two versions follow in change 2 (`us-099-version-diff`).
 
 ## Traceability
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-14: View Change History](../../../requirements/use-cases/UC-14-view-change-history.md) |
-| User Stories | [US-098: View an Entity's Change History as a Timeline](../../../requirements/user-stories/US-098-version-history-timeline.md) (AC1–AC3, realigned) |
-| Requirements | [REQ-098: Version history timeline](../../../requirements/req/REQ-098-version-history-timeline.md) (statement and implementation notes, realigned), [REQ-160: Visibility on all read channels](../../../requirements/req/REQ-160-visibility-on-all-read-channels.md), [REQ-127: Enforcement of connection-scoped visibility](../../../requirements/req/REQ-127-property-visibility-enforcement-connection-scoped.md) |
-| ADRs | [ADR-022: Structured property model and delta versioning](../../../adrs/ADR-022-structured-property-model.md), [ADR-032: Authorization model](../../../adrs/ADR-032-authorization-model.md), [ADR-033: Audit trail hardening](../../../adrs/ADR-033-audit-trail-hardening.md), [ADR-031: Screen prototypes](../../../adrs/ADR-031-ui-prototyping-storybook.md) |
-| Sprint / Milestone | S12 / Milestone 2 ([Sprint-Plan](../../../docs/sprint-plan.md)) |
+| Use Case | [UC-14: View Change History](../../../../requirements/use-cases/UC-14-view-change-history.md) |
+| User Stories | [US-098: View an Entity's Change History as a Timeline](../../../../requirements/user-stories/US-098-version-history-timeline.md) (AC1–AC3, realigned) |
+| Requirements | [REQ-098: Version history timeline](../../../../requirements/req/REQ-098-version-history-timeline.md) (statement and implementation notes, realigned), [REQ-160: Visibility on all read channels](../../../../requirements/req/REQ-160-visibility-on-all-read-channels.md), [REQ-127: Enforcement of connection-scoped visibility](../../../../requirements/req/REQ-127-property-visibility-enforcement-connection-scoped.md) |
+| ADRs | [ADR-022: Structured property model and delta versioning](../../../../adrs/ADR-022-structured-property-model.md), [ADR-032: Authorization model](../../../../adrs/ADR-032-authorization-model.md), [ADR-033: Audit trail hardening](../../../../adrs/ADR-033-audit-trail-hardening.md), [ADR-031: Screen prototypes](../../../../adrs/ADR-031-ui-prototyping-storybook.md) |
+| Sprint / Milestone | S12 / Milestone 2 ([Sprint-Plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

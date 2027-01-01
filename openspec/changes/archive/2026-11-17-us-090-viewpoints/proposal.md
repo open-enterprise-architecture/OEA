@@ -6,8 +6,8 @@ UC-12 lets the architecture team define organization-specific perspectives on th
 
 This change brings user-defined viewpoints in their generic form: a name, a description, the allowed metatypes and the allowed connection types.
 
-- [US-090](../../../requirements/user-stories/US-090-viewpoint-crud.md): create, edit and delete a viewpoint (AC1, AC3; AC2 with the diagrams);
-- [US-093](../../../requirements/user-stories/US-093-viewpoint-delete-warning.md): delete with a confirmation (AC2; AC1, the diagram count, with the diagrams).
+- [US-090](../../../../requirements/user-stories/US-090-viewpoint-crud.md): create, edit and delete a viewpoint (AC1, AC3; AC2 with the diagrams);
+- [US-093](../../../../requirements/user-stories/US-093-viewpoint-delete-warning.md): delete with a confirmation (AC2; AC1, the diagram count, with the diagrams).
 
 This is S15 change 1. Change 2 completes the navigation tree (US-094 to US-097).
 
@@ -15,11 +15,11 @@ This is S15 change 1. Change 2 completes the navigation tree (US-094 to US-097).
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-12](../../../requirements/use-cases/UC-12-manage-viewpoints.md) (basic flow without the notation steps, A1, A2) |
-| User Story | [US-090](../../../requirements/user-stories/US-090-viewpoint-crud.md) (AC1, AC3), [US-093](../../../requirements/user-stories/US-093-viewpoint-delete-warning.md) (AC2) |
-| Requirements | [REQ-090](../../../requirements/req/REQ-090-create-edit-delete-viewpoint.md), [REQ-093](../../../requirements/req/REQ-093-viewpoint-delete-warning.md) |
-| ADRs | [ADR-032](../../../adrs/ADR-032-authorization-model.md) (`viewpoint:manage`), [ADR-051](../../../adrs/ADR-051-backend-module-cut.md) (SQL only in `core`) |
-| Sprint / Milestone | S15 / Milestone 3 ([Sprint-Plan](../../../docs/sprint-plan.md)) |
+| Use Case | [UC-12](../../../../requirements/use-cases/UC-12-manage-viewpoints.md) (basic flow without the notation steps, A1, A2) |
+| User Story | [US-090](../../../../requirements/user-stories/US-090-viewpoint-crud.md) (AC1, AC3), [US-093](../../../../requirements/user-stories/US-093-viewpoint-delete-warning.md) (AC2) |
+| Requirements | [REQ-090](../../../../requirements/req/REQ-090-create-edit-delete-viewpoint.md), [REQ-093](../../../../requirements/req/REQ-093-viewpoint-delete-warning.md) |
+| ADRs | [ADR-032](../../../../adrs/ADR-032-authorization-model.md) (`viewpoint:manage`), [ADR-051](../../../../adrs/ADR-051-backend-module-cut.md) (SQL only in `core`) |
+| Sprint / Milestone | S15 / Milestone 3 ([Sprint-Plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

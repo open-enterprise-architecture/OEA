@@ -2,7 +2,7 @@
 
 ## Context
 
-The package format ([ADR-026](../../../adrs/ADR-026-external-system-integration.md) §9, `MetamodelPackage`) carries the content of one publisher under one `packageId`. The import marks all of it as `imported` and read-only ([ADR-002](../../../adrs/ADR-002-continuum-repository.md)). An instance holds built-in types, the content of several packages, own content (`scope=organization`) and organization entries on package types ([ADR-049](../../../adrs/ADR-049-organization-extensions-of-packages.md)). [ADR-032](../../../adrs/ADR-032-authorization-model.md) gives the package export to `metamodel:write`.
+The package format ([ADR-026](../../../../adrs/ADR-026-external-system-integration.md) §9, `MetamodelPackage`) carries the content of one publisher under one `packageId`. The import marks all of it as `imported` and read-only ([ADR-002](../../../../adrs/ADR-002-continuum-repository.md)). An instance holds built-in types, the content of several packages, own content (`scope=organization`) and organization entries on package types ([ADR-049](../../../../adrs/ADR-049-organization-extensions-of-packages.md)). [ADR-032](../../../../adrs/ADR-032-authorization-model.md) gives the package export to `metamodel:write`.
 
 Owner decisions of 2026-12-29:
 

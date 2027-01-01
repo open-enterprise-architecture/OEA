@@ -2,17 +2,17 @@
 
 ## Why
 
-Change 2 (`us-071-entity-documentation`) brought the documentation of an entity with Markdown, Mermaid and embedded OEA diagrams. `plantuml` and `drawio` blocks are still shown as code. This is S19 change 3 of 4 ([sprint plan](../../../docs/sprint-plan.md)). It renders PlantUML through a PlantUML server and embeds the Draw.io editor. Both ship as containers of their own and are switched on by an administrator. The safeguards come with it: outbound request controls (REQ-178), sanitizing (REQ-180) and a separate origin for the editor.
+Change 2 (`us-071-entity-documentation`) brought the documentation of an entity with Markdown, Mermaid and embedded OEA diagrams. `plantuml` and `drawio` blocks are still shown as code. This is S19 change 3 of 4 ([sprint plan](../../../../docs/sprint-plan.md)). It renders PlantUML through a PlantUML server and embeds the Draw.io editor. Both ship as containers of their own and are switched on by an administrator. The safeguards come with it: outbound request controls (REQ-178), sanitizing (REQ-180) and a separate origin for the editor.
 
 ## Traceability
 
 | Artifact | Reference |
 |---|---|
-| User stories | [US-072](../../../requirements/user-stories/US-072-arc42-mermaid-plantuml.md) (AC2, AC3), [US-077](../../../requirements/user-stories/US-077-embed-drawio-diagram.md) |
-| Requirements | [REQ-068](../../../requirements/req/REQ-068-arc42-wysiwyg-editor.md) (PlantUML), [REQ-078](../../../requirements/req/REQ-078-embed-drawio.md), [REQ-178](../../../requirements/req/REQ-178-outbound-request-controls.md), [REQ-180](../../../requirements/req/REQ-180-safe-rendering-user-content.md) |
+| User stories | [US-072](../../../../requirements/user-stories/US-072-arc42-mermaid-plantuml.md) (AC2, AC3), [US-077](../../../../requirements/user-stories/US-077-embed-drawio-diagram.md) |
+| Requirements | [REQ-068](../../../../requirements/req/REQ-068-arc42-wysiwyg-editor.md) (PlantUML), [REQ-078](../../../../requirements/req/REQ-078-embed-drawio.md), [REQ-178](../../../../requirements/req/REQ-178-outbound-request-controls.md), [REQ-180](../../../../requirements/req/REQ-180-safe-rendering-user-content.md) |
 | Use cases | UC-09, UC-02 (system settings) |
 | Screens | SCR-069 "Entity documentation" (PlantUML and Draw.io blocks), SCR-038 "System settings" (the section "Diagram rendering") |
-| Sprint / Milestone | S19 / Milestone 4 ([sprint plan](../../../docs/sprint-plan.md)) |
+| Sprint / Milestone | S19 / Milestone 4 ([sprint plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

@@ -12,16 +12,16 @@ It also resolves issue [#259](https://github.com/open-enterprise-architecture/OE
 
 With the store empty, the rule `applicationLayerAddsNoSql` stops being frozen and becomes a plain ArchUnit rule. The freeze store and its configuration are removed.
 
-This is S17 change 4 ([sprint plan](../../../docs/sprint-plan.md)).
+This is S17 change 4 ([sprint plan](../../../../docs/sprint-plan.md)).
 
 ## Traceability
 
 | Artifact | Reference |
 |---|---|
-| ADR | [ADR-051](../../../adrs/ADR-051-backend-module-cut.md) |
+| ADR | [ADR-051](../../../../adrs/ADR-051-backend-module-cut.md) |
 | Issue | [#259](https://github.com/open-enterprise-architecture/OEA/issues/259) (ARCH-4: shared entity read API) |
-| Review | [Architecture review 2026-11](../../../docs/reviews/architecture-2026-11.md), finding ARCH-4 |
-| Sprint / Milestone | S17 / Milestone 3 ([sprint plan](../../../docs/sprint-plan.md)) |
+| Review | [Architecture review 2026-11](../../../../docs/reviews/architecture-2026-11.md), finding ARCH-4 |
+| Sprint / Milestone | S17 / Milestone 3 ([sprint plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

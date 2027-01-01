@@ -2,7 +2,7 @@
 
 ## Why
 
-UC-09 documents entities in a structured way, for example a system according to Arc42. Change 1 (`us-070-document-collections`) brought the document collections with their chapter templates and the Arc42 template. Nobody can write documentation yet. This is S19 change 2 ([sprint plan](../../../docs/sprint-plan.md)). It covers the documentation of an entity in the repository:
+UC-09 documents entities in a structured way, for example a system according to Arc42. Change 1 (`us-070-document-collections`) brought the document collections with their chapter templates and the Arc42 template. Nobody can write documentation yet. This is S19 change 2 ([sprint plan](../../../../docs/sprint-plan.md)). It covers the documentation of an entity in the repository:
 
 - a page per entity and collection;
 - free chapters and subchapters;
@@ -14,12 +14,12 @@ UC-09 documents entities in a structured way, for example a system according to 
 
 | Artifact | Reference |
 |---|---|
-| User stories | [US-071](../../../requirements/user-stories/US-071-answer-arc42-question.md), [US-129](../../../requirements/user-stories/US-129-create-document-item.md), [US-130](../../../requirements/user-stories/US-130-document-item-nesting.md) |
-| Requirements | [REQ-069](../../../requirements/req/REQ-069-edit-arc42-documentation.md), [REQ-132](../../../requirements/req/REQ-132-document-item-structure.md), [REQ-133](../../../requirements/req/REQ-133-document-item-nesting.md), [REQ-068](../../../requirements/req/REQ-068-arc42-wysiwyg-editor.md) (Markdown and Mermaid), [REQ-180](../../../requirements/req/REQ-180-safe-rendering-user-content.md) |
+| User stories | [US-071](../../../../requirements/user-stories/US-071-answer-arc42-question.md), [US-129](../../../../requirements/user-stories/US-129-create-document-item.md), [US-130](../../../../requirements/user-stories/US-130-document-item-nesting.md) |
+| Requirements | [REQ-069](../../../../requirements/req/REQ-069-edit-arc42-documentation.md), [REQ-132](../../../../requirements/req/REQ-132-document-item-structure.md), [REQ-133](../../../../requirements/req/REQ-133-document-item-nesting.md), [REQ-068](../../../../requirements/req/REQ-068-arc42-wysiwyg-editor.md) (Markdown and Mermaid), [REQ-180](../../../../requirements/req/REQ-180-safe-rendering-user-content.md) |
 | Use case | UC-09 |
-| Business object | [document collection](../../../business-objects/document-collection.md) |
+| Business object | [document collection](../../../../business-objects/document-collection.md) |
 | Screens | SCR-069 "Entity documentation" (new), SCR-012 "Entity details" (tab "Documentation") |
-| Sprint / Milestone | S19 / Milestone 4 ([sprint plan](../../../docs/sprint-plan.md)) |
+| Sprint / Milestone | S19 / Milestone 4 ([sprint plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

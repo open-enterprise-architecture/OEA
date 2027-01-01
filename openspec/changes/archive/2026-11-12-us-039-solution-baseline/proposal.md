@@ -2,17 +2,17 @@
 
 ## Why
 
-A solution architect captures the changes of an initiative against what already exists ([UC-05](../../../requirements/use-cases/UC-05-describe-architecture-vision.md)). Since S10 a solution exists in project mode, but it shows nothing of the current landscape. [US-039](../../../requirements/user-stories/US-039-show-landscape-baseline.md) adds the baseline: the current IT landscape as a searchable list within the solution. It is S11 change 1 and the base of the entity deltas, the diff view and the conflict warning of S11.
+A solution architect captures the changes of an initiative against what already exists ([UC-05](../../../../requirements/use-cases/UC-05-describe-architecture-vision.md)). Since S10 a solution exists in project mode, but it shows nothing of the current landscape. [US-039](../../../../requirements/user-stories/US-039-show-landscape-baseline.md) adds the baseline: the current IT landscape as a searchable list within the solution. It is S11 change 1 and the base of the entity deltas, the diff view and the conflict warning of S11.
 
 ## Traceability
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-05: Describe the Architecture Vision of a Change Initiative](../../../requirements/use-cases/UC-05-describe-architecture-vision.md) |
-| User Stories | [US-039: Show the Current IT Landscape as the Baseline of a Solution](../../../requirements/user-stories/US-039-show-landscape-baseline.md) (AC1–AC5, realigned) |
-| Requirements | [REQ-039: Show the current IT landscape as the solution baseline](../../../requirements/req/REQ-039-landscape-baseline.md) |
-| ADRs | [ADR-028: Backend layered architecture](../../../adrs/ADR-028-backend-layered-architecture.md), [ADR-032: Authorization model](../../../adrs/ADR-032-authorization-model.md), [ADR-019: Soft delete](../../../adrs/ADR-019-soft-delete-strategy.md), [ADR-031: Screen prototypes](../../../adrs/ADR-031-ui-prototyping-storybook.md) |
-| Sprint / Milestone | S11 / Milestone 2 ([Sprint-Plan](../../../docs/sprint-plan.md)) |
+| Use Case | [UC-05: Describe the Architecture Vision of a Change Initiative](../../../../requirements/use-cases/UC-05-describe-architecture-vision.md) |
+| User Stories | [US-039: Show the Current IT Landscape as the Baseline of a Solution](../../../../requirements/user-stories/US-039-show-landscape-baseline.md) (AC1–AC5, realigned) |
+| Requirements | [REQ-039: Show the current IT landscape as the solution baseline](../../../../requirements/req/REQ-039-landscape-baseline.md) |
+| ADRs | [ADR-028: Backend layered architecture](../../../../adrs/ADR-028-backend-layered-architecture.md), [ADR-032: Authorization model](../../../../adrs/ADR-032-authorization-model.md), [ADR-019: Soft delete](../../../../adrs/ADR-019-soft-delete-strategy.md), [ADR-031: Screen prototypes](../../../../adrs/ADR-031-ui-prototyping-storybook.md) |
+| Sprint / Milestone | S11 / Milestone 2 ([Sprint-Plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

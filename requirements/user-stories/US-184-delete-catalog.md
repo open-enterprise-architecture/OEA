@@ -13,7 +13,7 @@ As Kurt – Lead EA, I want to delete a catalog that nobody needs any more, so t
 
 **Use Case**: [UC-06: Create, Configure and Use an Architecture Catalog](../use-cases/UC-06-create-and-use-catalog.md) (A9)
 **Persona**: [SH-03: Kurt – Lead EA](../../business-analysis/stakeholders/SH-03-kurt-lead-enterprise-architect.md)
-**Requirements**: [REQ-239: Delete a catalog](../req/REQ-239-delete-catalog.md), [REQ-054: Catalog query as data source](../req/REQ-054-catalog-query-datasource.md)
+**Requirements**: [REQ-239: Delete a catalog](../req/REQ-239-delete-catalog.md), [REQ-054: Configure and validate CatalogQuery DataSource](../req/REQ-054-catalog-query-datasource.md)
 
 ## Acceptance Criteria
 

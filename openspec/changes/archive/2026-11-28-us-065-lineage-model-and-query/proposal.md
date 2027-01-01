@@ -2,18 +2,18 @@
 
 ## Why
 
-UC-08 models how data flows between systems and processes, and asks where data comes from and where it goes. ADR-010 decided that a data flow carries its data objects through a connection of its own, "Carries Data", which starts at the data flow: an n-connection. Neither the types nor a lineage query exist yet. This is S18 change 1 of 2 ([sprint plan](../../../docs/sprint-plan.md)). Change 2, `us-066-lineage-view`, brings the lineage page SCR-023, the n-connection indicator and the connection panel.
+UC-08 models how data flows between systems and processes, and asks where data comes from and where it goes. ADR-010 decided that a data flow carries its data objects through a connection of its own, "Carries Data", which starts at the data flow: an n-connection. Neither the types nor a lineage query exist yet. This is S18 change 1 of 2 ([sprint plan](../../../../docs/sprint-plan.md)). Change 2, `us-066-lineage-view`, brings the lineage page SCR-023, the n-connection indicator and the connection panel.
 
 ## Traceability
 
 | Artifact | Reference |
 |---|---|
-| User stories | [US-063](../../../requirements/user-stories/US-063-create-data-object.md), [US-064](../../../requirements/user-stories/US-064-carries-data-connection.md), [US-065](../../../requirements/user-stories/US-065-lineage-query.md), [US-068](../../../requirements/user-stories/US-068-gdpr-catalog-filter.md) AC1, AC2 |
-| Requirements | [REQ-060](../../../requirements/req/REQ-060-create-data-object.md), [REQ-061](../../../requirements/req/REQ-061-n-connection-carries-data.md), [REQ-062](../../../requirements/req/REQ-062-lineage-graph-api.md), [REQ-064](../../../requirements/req/REQ-064-gdpr-catalog-filter.md) AC1, AC2, [REQ-081](../../../requirements/req/REQ-081-bpmn-dataobject-process-lineage.md) AC6 |
+| User stories | [US-063](../../../../requirements/user-stories/US-063-create-data-object.md), [US-064](../../../../requirements/user-stories/US-064-carries-data-connection.md), [US-065](../../../../requirements/user-stories/US-065-lineage-query.md), [US-068](../../../../requirements/user-stories/US-068-gdpr-catalog-filter.md) AC1, AC2 |
+| Requirements | [REQ-060](../../../../requirements/req/REQ-060-create-data-object.md), [REQ-061](../../../../requirements/req/REQ-061-n-connection-carries-data.md), [REQ-062](../../../../requirements/req/REQ-062-lineage-graph-api.md), [REQ-064](../../../../requirements/req/REQ-064-gdpr-catalog-filter.md) AC1, AC2, [REQ-081](../../../../requirements/req/REQ-081-bpmn-dataobject-process-lineage.md) AC6 |
 | Use case | UC-08 |
-| ADRs | [ADR-010](../../../adrs/ADR-010-n-connection-data-lineage.md), [ADR-013](../../../adrs/ADR-013-api-style.md) |
+| ADRs | [ADR-010](../../../../adrs/ADR-010-n-connection-data-lineage.md), [ADR-013](../../../../adrs/ADR-013-api-style.md) |
 | Screen | SCR-030 "Metamodel" (section "Lineage model") |
-| Sprint / Milestone | S18 / Milestone 3 ([sprint plan](../../../docs/sprint-plan.md)) |
+| Sprint / Milestone | S18 / Milestone 3 ([sprint plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

@@ -8,11 +8,11 @@ Third change of S25. Every connection is drawn as a straight line. In dense diag
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-05: Describe the architecture vision](../../../requirements/use-cases/UC-05-describe-architecture-vision.md), [UC-12: Manage viewpoints](../../../requirements/use-cases/UC-12-manage-viewpoints.md) |
-| User Story | [US-122: Choose connection routing mode](../../../requirements/user-stories/US-122-connection-routing-modes.md) |
-| Requirements | [REQ-122](../../../requirements/req/REQ-122-connection-routing-modes.md), [REQ-121](../../../requirements/req/REQ-121-canvas-grid.md), [REQ-130](../../../requirements/req/REQ-130-wcag-accessibility.md) |
-| ADRs | [ADR-007](../../../adrs/ADR-007-canvas-library.md) (Vue Flow), [ADR-013](../../../adrs/ADR-013-api-style.md) (spec-first), [ADR-047](../../../adrs/ADR-047-real-time-collaboration.md) (operations) |
-| Sprint / Milestone | S25 / v1.x ([Sprint-Plan](../../../docs/sprint-plan.md)) |
+| Use Case | [UC-05: Describe the architecture vision](../../../../requirements/use-cases/UC-05-describe-architecture-vision.md), [UC-12: Manage viewpoints](../../../../requirements/use-cases/UC-12-manage-viewpoints.md) |
+| User Story | [US-122: Choose connection routing mode](../../../../requirements/user-stories/US-122-connection-routing-modes.md) |
+| Requirements | [REQ-122](../../../../requirements/req/REQ-122-connection-routing-modes.md), [REQ-121](../../../../requirements/req/REQ-121-canvas-grid.md), [REQ-130](../../../../requirements/req/REQ-130-wcag-accessibility.md) |
+| ADRs | [ADR-007](../../../../adrs/ADR-007-canvas-library.md) (Vue Flow), [ADR-013](../../../../adrs/ADR-013-api-style.md) (spec-first), [ADR-047](../../../../adrs/ADR-047-real-time-collaboration.md) (operations) |
+| Sprint / Milestone | S25 / v1.x ([Sprint-Plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

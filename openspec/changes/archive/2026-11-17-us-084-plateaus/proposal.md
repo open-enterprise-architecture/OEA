@@ -6,10 +6,10 @@ OEA supports only the project mode so far. A solution cannot reference plateaus 
 
 This change brings:
 
-- plateaus with their overview and their read-only protection ([US-084](../../../requirements/user-stories/US-084-create-plateau.md), [US-085](../../../requirements/user-stories/US-085-plateau-overview.md), [US-089](../../../requirements/user-stories/US-089-plateau-realized-readonly.md));
-- solutions that work toward a plateau ([US-038](../../../requirements/user-stories/US-038-create-solution.md) AC3, AC4);
-- the basis of a plateau ([US-155](../../../requirements/user-stories/US-155-plateau-basis.md), new);
-- the metamodel question of US-154, asked per plateau ([US-156](../../../requirements/user-stories/US-156-metamodel-change-per-plateau.md), new).
+- plateaus with their overview and their read-only protection ([US-084](../../../../requirements/user-stories/US-084-create-plateau.md), [US-085](../../../../requirements/user-stories/US-085-plateau-overview.md), [US-089](../../../../requirements/user-stories/US-089-plateau-realized-readonly.md));
+- solutions that work toward a plateau ([US-038](../../../../requirements/user-stories/US-038-create-solution.md) AC3, AC4);
+- the basis of a plateau ([US-155](../../../../requirements/user-stories/US-155-plateau-basis.md), new);
+- the metamodel question of US-154, asked per plateau ([US-156](../../../../requirements/user-stories/US-156-metamodel-change-per-plateau.md), new).
 
 This is S14 change 3.
 
@@ -17,11 +17,11 @@ This is S14 change 3.
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-11](../../../requirements/use-cases/UC-11-define-plateau-and-go-live.md) (A1, A2, A3, the overview, BR-03); [UC-05](../../../requirements/use-cases/UC-05-describe-architecture-vision.md) (solutions in plateau mode); [UC-04](../../../requirements/use-cases/UC-04-configure-metamodel.md) (metamodel changes) |
-| User Story | [US-084](../../../requirements/user-stories/US-084-create-plateau.md) (AC1–AC3), [US-085](../../../requirements/user-stories/US-085-plateau-overview.md) (AC1, AC2), [US-089](../../../requirements/user-stories/US-089-plateau-realized-readonly.md) (AC1, AC2), [US-038](../../../requirements/user-stories/US-038-create-solution.md) (AC3, AC4), [US-155: Choose the Basis of a Plateau](../../../requirements/user-stories/US-155-plateau-basis.md) (new, AC1–AC4), [US-156: Decide a Metamodel Change per Plateau](../../../requirements/user-stories/US-156-metamodel-change-per-plateau.md) (new, AC1–AC3) |
-| Requirements | [REQ-084](../../../requirements/req/REQ-084-create-plateau.md), [REQ-085](../../../requirements/req/REQ-085-plateau-overview.md), [REQ-089](../../../requirements/req/REQ-089-plateau-realized-read-only.md), [REQ-038](../../../requirements/req/REQ-038-create-solution.md) (BR-01), [REQ-039](../../../requirements/req/REQ-039-landscape-baseline.md), [REQ-037](../../../requirements/req/REQ-037-architecture-metamodel-extension.md) |
-| ADRs | [ADR-017](../../../adrs/ADR-017-architecture-layer-strategy.md) (operating modes), [ADR-032](../../../adrs/ADR-032-authorization-model.md) (permissions), [ADR-051](../../../adrs/ADR-051-backend-module-cut.md) (SQL only in `core`) |
-| Sprint / Milestone | S14 / Milestone 2 ([Sprint-Plan](../../../docs/sprint-plan.md)) |
+| Use Case | [UC-11](../../../../requirements/use-cases/UC-11-define-plateau-and-go-live.md) (A1, A2, A3, the overview, BR-03); [UC-05](../../../../requirements/use-cases/UC-05-describe-architecture-vision.md) (solutions in plateau mode); [UC-04](../../../../requirements/use-cases/UC-04-configure-metamodel.md) (metamodel changes) |
+| User Story | [US-084](../../../../requirements/user-stories/US-084-create-plateau.md) (AC1–AC3), [US-085](../../../../requirements/user-stories/US-085-plateau-overview.md) (AC1, AC2), [US-089](../../../../requirements/user-stories/US-089-plateau-realized-readonly.md) (AC1, AC2), [US-038](../../../../requirements/user-stories/US-038-create-solution.md) (AC3, AC4), [US-155: Choose the Basis of a Plateau](../../../../requirements/user-stories/US-155-plateau-basis.md) (new, AC1–AC4), [US-156: Decide a Metamodel Change per Plateau](../../../../requirements/user-stories/US-156-metamodel-change-per-plateau.md) (new, AC1–AC3) |
+| Requirements | [REQ-084](../../../../requirements/req/REQ-084-create-plateau.md), [REQ-085](../../../../requirements/req/REQ-085-plateau-overview.md), [REQ-089](../../../../requirements/req/REQ-089-plateau-realized-read-only.md), [REQ-038](../../../../requirements/req/REQ-038-create-solution.md) (BR-01), [REQ-039](../../../../requirements/req/REQ-039-landscape-baseline.md), [REQ-037](../../../../requirements/req/REQ-037-architecture-metamodel-extension.md) |
+| ADRs | [ADR-017](../../../../adrs/ADR-017-architecture-layer-strategy.md) (operating modes), [ADR-032](../../../../adrs/ADR-032-authorization-model.md) (permissions), [ADR-051](../../../../adrs/ADR-051-backend-module-cut.md) (SQL only in `core`) |
+| Sprint / Milestone | S14 / Milestone 2 ([Sprint-Plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

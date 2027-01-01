@@ -8,11 +8,11 @@ Change 6 of S24, owner decision of 2026-12-23. Readers of the web portal work wi
 
 | Artifact | Reference |
 |---|---|
-| Use Cases | [UC-25: Work in the main window](../../../requirements/use-cases/UC-25-work-in-main-window.md) (A4), [UC-07: Dashboard in the web portal](../../../requirements/use-cases/UC-07-create-and-use-dashboard.md) |
-| User Story | [US-175: The same frame in the web portal](../../../requirements/user-stories/US-175-portal-main-window.md) |
-| Requirements | [REQ-219: Frame of the portal](../../../requirements/req/REQ-219-portal-main-window.md), [REQ-220: The explorer of the portal reveals nothing hidden](../../../requirements/req/REQ-220-portal-explorer-reveals-nothing.md), [REQ-160: Visibility on all read channels](../../../requirements/req/REQ-160-visibility-on-all-read-channels.md), [REQ-130: Accessibility](../../../requirements/req/REQ-130-wcag-accessibility.md) |
-| ADRs | [ADR-032](../../../adrs/ADR-032-authorization-model.md), [ADR-053](../../../adrs/ADR-053-work-area-tabs.md) |
-| Sprint / Milestone | S24 / v1.x ([Sprint-Plan](../../../docs/sprint-plan.md)) |
+| Use Cases | [UC-25: Work in the main window](../../../../requirements/use-cases/UC-25-work-in-main-window.md) (A4), [UC-07: Dashboard in the web portal](../../../../requirements/use-cases/UC-07-create-and-use-dashboard.md) |
+| User Story | [US-175: The same frame in the web portal](../../../../requirements/user-stories/US-175-portal-main-window.md) |
+| Requirements | [REQ-219: Frame of the portal](../../../../requirements/req/REQ-219-portal-main-window.md), [REQ-220: The explorer of the portal reveals nothing hidden](../../../../requirements/req/REQ-220-portal-explorer-reveals-nothing.md), [REQ-160: Visibility on all read channels](../../../../requirements/req/REQ-160-visibility-on-all-read-channels.md), [REQ-130: Accessibility](../../../../requirements/req/REQ-130-wcag-accessibility.md) |
+| ADRs | [ADR-032](../../../../adrs/ADR-032-authorization-model.md), [ADR-053](../../../../adrs/ADR-053-work-area-tabs.md) |
+| Sprint / Milestone | S24 / v1.x ([Sprint-Plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

@@ -16,7 +16,7 @@ references:
     - viewpoint
     - metamodel-configuration
     - person
-    - role
+    - authorization-role
   requirements:
     - requirements/req/REQ-059-viewpoint-import-export.md
   user_stories:
@@ -219,7 +219,7 @@ The export of several viewpoints at once is the export of the metamodel with the
 | [viewpoint](../../business-objects/viewpoint.md) | create, update, delete | Core object; only user-defined editable |
 | [metamodel-configuration](../../business-objects/metamodel-configuration.md) | read, update | Viewpoints are part of the MetamodelConfiguration |
 | [person](../../business-objects/person.md) | read | `createdBy`; permission check |
-| [role](../../business-objects/role.md) | read | `viewpoint:manage` required |
+| [authorization-role](../../business-objects/authorization-role.md) | read | `viewpoint:manage` required |
 
 ## Acceptance Criteria
 

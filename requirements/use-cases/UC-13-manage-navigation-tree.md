@@ -18,7 +18,7 @@ references:
     - entity
     - solution
     - person
-    - role
+    - authorization-role
   user_stories:
     - requirements/user-stories/US-054-catalog-navigation-tree.md
     - requirements/user-stories/US-094-navigation-tree-folder-crud.md
@@ -233,7 +233,7 @@ Important: The navigation tree is pure navigation. It stores no content; it refe
 | [catalog](../../business-objects/catalog.md) | read | Referenceable as item target; unchanged in content |
 | [entity](../../business-objects/entity.md) | read | Referenceable as item target; unchanged in content |
 | [person](../../business-objects/person.md) | read | `createdBy`; permission check |
-| [role](../../business-objects/role.md) | read | Check repository organization permission |
+| [authorization-role](../../business-objects/authorization-role.md) | read | Check repository organization permission |
 
 ## Acceptance Criteria
 

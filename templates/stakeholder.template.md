@@ -59,7 +59,7 @@ How would this person recognize that the tool works for them?
 
 Which use cases does this persona have as primary actor?
 
-- [UC-NN: Title](../use-cases/UC-NN-titel.md)
+- [UC-NN: Title](../../requirements/use-cases/UC-NN-titel.md)
 
 ## Concept References
 

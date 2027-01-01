@@ -2,18 +2,18 @@
 
 ## Why
 
-BPMN process diagrams (changes 18 to 19) show the flow and who performs it, but not which data a task reads or changes. US-083 places data objects and data stores in a process, connects them to tasks and records what a task does with the data (REQ-081). This completes the open parts AC2 and AC3 of US-074. It is S17 change 20 ([sprint plan](../../../docs/sprint-plan.md)).
+BPMN process diagrams (changes 18 to 19) show the flow and who performs it, but not which data a task reads or changes. US-083 places data objects and data stores in a process, connects them to tasks and records what a task does with the data (REQ-081). This completes the open parts AC2 and AC3 of US-074. It is S17 change 20 ([sprint plan](../../../../docs/sprint-plan.md)).
 
 ## Traceability
 
 | Artifact | Reference |
 |---|---|
-| User story | [US-083](../../../requirements/user-stories/US-083-bpmn-dataobject-enrichment.md), [US-074](../../../requirements/user-stories/US-074-create-process-diagram-and-place-bpmn-elements.md) AC2, AC3 |
-| Requirement | [REQ-081](../../../requirements/req/REQ-081-bpmn-dataobject-process-lineage.md) AC1–AC5, AC7; [REQ-076](../../../requirements/req/REQ-076-bpmn-process-types-metamodel.md) |
+| User story | [US-083](../../../../requirements/user-stories/US-083-bpmn-dataobject-enrichment.md), [US-074](../../../../requirements/user-stories/US-074-create-process-diagram-and-place-bpmn-elements.md) AC2, AC3 |
+| Requirement | [REQ-081](../../../../requirements/req/REQ-081-bpmn-dataobject-process-lineage.md) AC1–AC5, AC7; [REQ-076](../../../../requirements/req/REQ-076-bpmn-process-types-metamodel.md) |
 | Use case | UC-10 |
-| ADRs | [ADR-007](../../../adrs/ADR-007-canvas-library.md), [ADR-013](../../../adrs/ADR-013-api-style.md) |
+| ADRs | [ADR-007](../../../../adrs/ADR-007-canvas-library.md), [ADR-013](../../../../adrs/ADR-013-api-style.md) |
 | Screen | SCR-021 "Diagram editor" |
-| Sprint / Milestone | S17 / Milestone 3 ([sprint plan](../../../docs/sprint-plan.md)) |
+| Sprint / Milestone | S17 / Milestone 3 ([sprint plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

@@ -8,11 +8,11 @@ Second change of S25. Connections can have bend points since `us-074-diagram-con
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-05: Describe the architecture vision](../../../requirements/use-cases/UC-05-describe-architecture-vision.md) |
-| User Story | [US-123: Set and move anchor points on connections](../../../requirements/user-stories/US-123-connection-anchor-points.md) |
-| Requirements | [REQ-123](../../../requirements/req/REQ-123-connection-anchor-points.md), [REQ-121](../../../requirements/req/REQ-121-canvas-grid.md), [REQ-130](../../../requirements/req/REQ-130-wcag-accessibility.md) |
-| ADRs | [ADR-007](../../../adrs/ADR-007-canvas-library.md) (Vue Flow) |
-| Sprint / Milestone | S25 / v1.x ([Sprint-Plan](../../../docs/sprint-plan.md)) |
+| Use Case | [UC-05: Describe the architecture vision](../../../../requirements/use-cases/UC-05-describe-architecture-vision.md) |
+| User Story | [US-123: Set and move anchor points on connections](../../../../requirements/user-stories/US-123-connection-anchor-points.md) |
+| Requirements | [REQ-123](../../../../requirements/req/REQ-123-connection-anchor-points.md), [REQ-121](../../../../requirements/req/REQ-121-canvas-grid.md), [REQ-130](../../../../requirements/req/REQ-130-wcag-accessibility.md) |
+| ADRs | [ADR-007](../../../../adrs/ADR-007-canvas-library.md) (Vue Flow) |
+| Sprint / Milestone | S25 / v1.x ([Sprint-Plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

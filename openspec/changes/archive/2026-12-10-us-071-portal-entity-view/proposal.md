@@ -2,7 +2,7 @@
 
 ## Why
 
-S20 change 4 ([sprint plan](../../../docs/sprint-plan.md)). Portal readers (`portal:read` without `entity:read`, e.g. the CIO) can open shared catalogs (SCR-050) and dashboards, but not an entity: the operation `getPortalEntityDetail` (SCR-051) is still `x-oea-status: planned`.
+S20 change 4 ([sprint plan](../../../../docs/sprint-plan.md)). Portal readers (`portal:read` without `entity:read`, e.g. the CIO) can open shared catalogs (SCR-050) and dashboards, but not an entity: the operation `getPortalEntityDetail` (SCR-051) is still `x-oea-status: planned`.
 
 The owner decided on 2026-12-10 that SCR-051 shows the whole content of the legacy mockup – properties, connections, lineage and history – plus the documentation, that portal readers reach it from the portal catalogs, from entity mentions in the documentation and from the dashboards of the portal, and that embedded OEA diagrams in the documentation are rendered read-only in the portal. The view is cut into three changes, in this order:
 
@@ -16,9 +16,9 @@ The documentation was split off at the check of the cut: with the embedded OEA d
 
 | Artifact | Reference |
 |---|---|
-| User stories | [US-071](../../../requirements/user-stories/US-071-answer-arc42-question.md) AC5 and [US-072](../../../requirements/user-stories/US-072-arc42-mermaid-plantuml.md) AC5 are completed by `us-071-portal-entity-documentation`; this change provides the page they need |
+| User stories | [US-071](../../../../requirements/user-stories/US-071-answer-arc42-question.md) AC5 and [US-072](../../../../requirements/user-stories/US-072-arc42-mermaid-plantuml.md) AC5 are completed by `us-071-portal-entity-documentation`; this change provides the page they need |
 | Requirements | REQ-160 (visibility on all read channels), REQ-127 (connection-scoped visibility); UC-21 visibility |
-| Use cases | UC-06, [UC-09](../../../requirements/use-cases/UC-09-document-solution-architecture-arc42.md) |
+| Use cases | UC-06, [UC-09](../../../../requirements/use-cases/UC-09-document-solution-architecture-arc42.md) |
 | Sprint | S20, change 4 (then 4b `us-071-portal-entity-documentation`, then 4c) |
 | Owner decisions | 2026-12-10: SCR-051 as in the mockup (properties, connections, lineage, history) plus the documentation; entry from portal catalogs, mentions and portal dashboards; embedded OEA diagrams rendered read-only in the portal in change 4. S9 (`s9-portal-catalogs`): the work API and the portal API stay apart |
 | Screens | SCR-051 (new story, status `implemented`), SCR-050 and SCR-053 (links) |

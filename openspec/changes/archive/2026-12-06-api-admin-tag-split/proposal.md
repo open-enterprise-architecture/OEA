@@ -11,8 +11,8 @@ PR #270 (`us-098-entity-history`) put the history visibility into `AdminControll
 | Artifact | Reference |
 |---|---|
 | Issue | [#271](https://github.com/open-enterprise-architecture/OEA/issues/271) |
-| Requirements | [REQ-158](../../../requirements/req/REQ-158-deny-by-default-authorization.md) (every operation of the contract authorized, planned ones included), [REQ-196](../../../requirements/req/REQ-196-user-manual.md) AC3 (API reference from the contract) |
-| ADRs | [ADR-013](../../../adrs/ADR-013-api-style.md) (spec-first contract), [ADR-027](../../../adrs/ADR-027-project-setup-monorepo.md) (generated interfaces), [ADR-045](../../../adrs/ADR-045-user-manual.md) rule 4 (API reference) |
+| Requirements | [REQ-158](../../../../requirements/req/REQ-158-deny-by-default-authorization.md) (every operation of the contract authorized, planned ones included), [REQ-196](../../../../requirements/req/REQ-196-user-manual.md) AC3 (API reference from the contract) |
+| ADRs | [ADR-013](../../../../adrs/ADR-013-api-style.md) (spec-first contract), [ADR-027](../../../../adrs/ADR-027-project-setup-monorepo.md) (generated interfaces), [ADR-045](../../../../adrs/ADR-045-user-manual.md) rule 4 (API reference) |
 | Sprint | not assigned in `docs/sprint-plan.md`; follow-up of PR #270 |
 | Screens | none changed |
 

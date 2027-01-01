@@ -4,7 +4,7 @@
 
 Change 5 of S22, from US-165. It builds on the collaboration session of US-161 to US-164 and on the operation log, undo and offline editing of the diagram canvas (ADR-047). It also builds on the in-app notifications of US-150.
 
-The business objects [DiagramNote](../../../business-objects/diagram-note.md) and [CommentThread](../../../business-objects/comment-thread.md) exist; this change implements them. On 2026-12-18 the owner decided the following:
+The business objects [DiagramNote](../../../../business-objects/diagram-note.md) and [CommentThread](../../../../business-objects/comment-thread.md) exist; this change implements them. On 2026-12-18 the owner decided the following:
 
 - Notifications go to the persons mentioned and to every author of the thread.
 - There is no moderation.

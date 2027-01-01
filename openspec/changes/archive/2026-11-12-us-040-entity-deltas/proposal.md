@@ -2,17 +2,17 @@
 
 ## Why
 
-A solution describes the changes of an initiative against the current landscape ([UC-05](../../../requirements/use-cases/UC-05-describe-architecture-vision.md)). Since change 1 of S11 a solution shows its baseline, but it cannot hold a change yet. This change adds the first two kinds of entity deltas: a new entity the initiative introduces ([US-040](../../../requirements/user-stories/US-040-delta-new-entity.md)) and an existing entity it retires ([US-042](../../../requirements/user-stories/US-042-delta-retiring.md)). It is S11 change 2, and the diff view and the conflict warning build on it.
+A solution describes the changes of an initiative against the current landscape ([UC-05](../../../../requirements/use-cases/UC-05-describe-architecture-vision.md)). Since change 1 of S11 a solution shows its baseline, but it cannot hold a change yet. This change adds the first two kinds of entity deltas: a new entity the initiative introduces ([US-040](../../../../requirements/user-stories/US-040-delta-new-entity.md)) and an existing entity it retires ([US-042](../../../../requirements/user-stories/US-042-delta-retiring.md)). It is S11 change 2, and the diff view and the conflict warning build on it.
 
 ## Traceability
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-05: Describe the Architecture Vision of a Change Initiative](../../../requirements/use-cases/UC-05-describe-architecture-vision.md) |
-| User Stories | [US-040: Create a New Entity in the Catalog as a Delta](../../../requirements/user-stories/US-040-delta-new-entity.md) (AC1–AC4, realigned), [US-042: Mark an Existing Entity in a Solution as Retiring](../../../requirements/user-stories/US-042-delta-retiring.md) (AC1–AC4, realigned) |
-| Requirements | [REQ-040: Capture the EntityDeltas of a solution](../../../requirements/req/REQ-040-capture-entity-deltas.md) (`new` through the catalog path, `retiring`, removal; `modified` follows in change 3, the diagram path in S15–S17) |
-| ADRs | [ADR-028: Backend layered architecture](../../../adrs/ADR-028-backend-layered-architecture.md), [ADR-032: Authorization model](../../../adrs/ADR-032-authorization-model.md), [ADR-033: Audit trail](../../../adrs/ADR-033-audit-trail-hardening.md), [ADR-022: Structured property model](../../../adrs/ADR-022-structured-property-model.md), [ADR-015: Database migration](../../../adrs/ADR-015-db-migration.md), [ADR-031: Screen prototypes](../../../adrs/ADR-031-ui-prototyping-storybook.md) |
-| Sprint / Milestone | S11 / Milestone 2 ([Sprint-Plan](../../../docs/sprint-plan.md)) |
+| Use Case | [UC-05: Describe the Architecture Vision of a Change Initiative](../../../../requirements/use-cases/UC-05-describe-architecture-vision.md) |
+| User Stories | [US-040: Create a New Entity in the Catalog as a Delta](../../../../requirements/user-stories/US-040-delta-new-entity.md) (AC1–AC4, realigned), [US-042: Mark an Existing Entity in a Solution as Retiring](../../../../requirements/user-stories/US-042-delta-retiring.md) (AC1–AC4, realigned) |
+| Requirements | [REQ-040: Capture the EntityDeltas of a solution](../../../../requirements/req/REQ-040-capture-entity-deltas.md) (`new` through the catalog path, `retiring`, removal; `modified` follows in change 3, the diagram path in S15–S17) |
+| ADRs | [ADR-028: Backend layered architecture](../../../../adrs/ADR-028-backend-layered-architecture.md), [ADR-032: Authorization model](../../../../adrs/ADR-032-authorization-model.md), [ADR-033: Audit trail](../../../../adrs/ADR-033-audit-trail-hardening.md), [ADR-022: Structured property model](../../../../adrs/ADR-022-structured-property-model.md), [ADR-015: Database migration](../../../../adrs/ADR-015-db-migration.md), [ADR-031: Screen prototypes](../../../../adrs/ADR-031-ui-prototyping-storybook.md) |
+| Sprint / Milestone | S11 / Milestone 2 ([Sprint-Plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

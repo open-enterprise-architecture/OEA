@@ -2,17 +2,17 @@
 
 ## Why
 
-A change initiative needs a container in OEA before its entity changes can be captured ([UC-05](../../../requirements/use-cases/UC-05-describe-architecture-vision.md)). Today OEA has no solutions at all: no table, no API, no page, and no permission that a solution architect could hold. [US-038](../../../requirements/user-stories/US-038-create-solution.md) adds creating a solution with a name and an architecture vision in project mode. It is S10 change 5 and the base for the baseline and the entity deltas in S11.
+A change initiative needs a container in OEA before its entity changes can be captured ([UC-05](../../../../requirements/use-cases/UC-05-describe-architecture-vision.md)). Today OEA has no solutions at all: no table, no API, no page, and no permission that a solution architect could hold. [US-038](../../../../requirements/user-stories/US-038-create-solution.md) adds creating a solution with a name and an architecture vision in project mode. It is S10 change 5 and the base for the baseline and the entity deltas in S11.
 
 ## Traceability
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-05: Describe the Architecture Vision of a Change Initiative](../../../requirements/use-cases/UC-05-describe-architecture-vision.md) |
-| User Stories | [US-038: Create a Solution with Architecture Vision](../../../requirements/user-stories/US-038-create-solution.md) (AC1, AC2, AC5; AC3 and AC4 follow in S14) |
-| Requirements | [REQ-038: Create a solution and describe the architecture vision](../../../requirements/req/REQ-038-create-solution.md), [REQ-157: Permission model](../../../requirements/req/REQ-157-permission-model.md) |
-| ADRs | [ADR-032: Authorization model](../../../adrs/ADR-032-authorization-model.md) (new permission, amendment), [ADR-033: Audit trail hardening](../../../adrs/ADR-033-audit-trail-hardening.md), [ADR-031: Screen prototypes](../../../adrs/ADR-031-ui-prototyping-storybook.md), [ADR-015: Flyway](../../../adrs/ADR-015-db-migration.md) |
-| Sprint / Milestone | S10 / Milestone 2 ([Sprint-Plan](../../../docs/sprint-plan.md)) |
+| Use Case | [UC-05: Describe the Architecture Vision of a Change Initiative](../../../../requirements/use-cases/UC-05-describe-architecture-vision.md) |
+| User Stories | [US-038: Create a Solution with Architecture Vision](../../../../requirements/user-stories/US-038-create-solution.md) (AC1, AC2, AC5; AC3 and AC4 follow in S14) |
+| Requirements | [REQ-038: Create a solution and describe the architecture vision](../../../../requirements/req/REQ-038-create-solution.md), [REQ-157: Permission model](../../../../requirements/req/REQ-157-permission-model.md) |
+| ADRs | [ADR-032: Authorization model](../../../../adrs/ADR-032-authorization-model.md) (new permission, amendment), [ADR-033: Audit trail hardening](../../../../adrs/ADR-033-audit-trail-hardening.md), [ADR-031: Screen prototypes](../../../../adrs/ADR-031-ui-prototyping-storybook.md), [ADR-015: Flyway](../../../../adrs/ADR-015-db-migration.md) |
+| Sprint / Milestone | S10 / Milestone 2 ([Sprint-Plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

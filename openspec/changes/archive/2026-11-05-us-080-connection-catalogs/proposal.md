@@ -20,12 +20,12 @@ This is S9 change 2 of the cut of 2026-11-05 (see `us-048-catalog-joins`).
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-06: Create, Configure and Use an Architecture Catalog](../../../requirements/use-cases/UC-06-create-and-use-catalog.md) |
-| User Story | [US-080: Catalog with Connection Type as Primary EntityType](../../../requirements/user-stories/US-080-catalog-join-connection-type-primary.md) AC1–AC4 |
-| Requirements | [REQ-065: Catalog Join for Connection-Type Primaries](../../../requirements/req/REQ-065-n-connection-catalog-join.md), [REQ-044](../../../requirements/req/REQ-044-configure-columns.md) (columns), [REQ-046](../../../requirements/req/REQ-046-catalog-query.md) (query) |
-| ADRs | [ADR-004](../../../adrs/ADR-004-reification-details.md) (one traversal level), [ADR-010](../../../adrs/ADR-010-n-connection-data-lineage.md) (n-connection), [ADR-044: View State in the URL](../../../adrs/ADR-044-view-state-in-url.md), [ADR-031](../../../adrs/ADR-031-ui-prototyping-storybook.md), [ADR-045: User Manual](../../../adrs/ADR-045-user-manual.md) |
+| Use Case | [UC-06: Create, Configure and Use an Architecture Catalog](../../../../requirements/use-cases/UC-06-create-and-use-catalog.md) |
+| User Story | [US-080: Catalog with Connection Type as Primary EntityType](../../../../requirements/user-stories/US-080-catalog-join-connection-type-primary.md) AC1–AC4 |
+| Requirements | [REQ-065: Catalog Join for Connection-Type Primaries](../../../../requirements/req/REQ-065-n-connection-catalog-join.md), [REQ-044](../../../../requirements/req/REQ-044-configure-columns.md) (columns), [REQ-046](../../../../requirements/req/REQ-046-catalog-query.md) (query) |
+| ADRs | [ADR-004](../../../../adrs/ADR-004-reification-details.md) (one traversal level), [ADR-010](../../../../adrs/ADR-010-n-connection-data-lineage.md) (n-connection), [ADR-044: View State in the URL](../../../../adrs/ADR-044-view-state-in-url.md), [ADR-031](../../../../adrs/ADR-031-ui-prototyping-storybook.md), [ADR-045: User Manual](../../../../adrs/ADR-045-user-manual.md) |
 | Screen | SCR-020 Catalog Browser |
-| Sprint / Milestone | S9 / Milestone 2 ([Sprint-Plan](../../../docs/sprint-plan.md)) |
+| Sprint / Milestone | S9 / Milestone 2 ([Sprint-Plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

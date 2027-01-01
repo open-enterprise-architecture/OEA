@@ -99,7 +99,7 @@ Background information, if the statement alone is not sufficient. Which situatio
 
 **Trigger**: onCreate | onUpdate | onDelete | onRead | continuous
 
-**Affected business objects**: [{{object-id}}](../business-objects/{{object-id}}.md)
+**Affected business objects**: [{{object-id}}](../../business-objects/{{object-id}}.md)
 
 **Formal statement** (if possible in formal notation, e.g. JSON Logic, OCL):
 

@@ -8,10 +8,10 @@ Change 3 of S24: an entity that a solution only proposes cannot be changed after
 
 | Artifact | Reference |
 |---|---|
-| Use Cases | [UC-25: Inspect, compare and correct the architecture in one main window](../../../requirements/use-cases/UC-25-work-in-main-window.md), [UC-11: Define Architecture Plateau and Put It into Production](../../../requirements/use-cases/UC-11-define-plateau-and-go-live.md) |
-| User Story | [US-177: Change a Proposed Entity of a Solution](../../../requirements/user-stories/US-177-change-proposed-entity.md) |
-| Requirements | [REQ-217: Change a proposed entity](../../../requirements/req/REQ-217-edit-proposed-entity.md), [REQ-212: History shows versions and the state](../../../requirements/req/REQ-212-history-versions-and-state.md), [REQ-040: Capture the EntityDeltas](../../../requirements/req/REQ-040-capture-entity-deltas.md), [REQ-162: Property write protection](../../../requirements/req/REQ-162-property-write-protection-all-paths.md) |
-| Sprint / Milestone | S24 / v1.x ([Sprint-Plan](../../../docs/sprint-plan.md)) |
+| Use Cases | [UC-25: Inspect, compare and correct the architecture in one main window](../../../../requirements/use-cases/UC-25-work-in-main-window.md), [UC-11: Define Architecture Plateau and Put It into Production](../../../../requirements/use-cases/UC-11-define-plateau-and-go-live.md) |
+| User Story | [US-177: Change a Proposed Entity of a Solution](../../../../requirements/user-stories/US-177-change-proposed-entity.md) |
+| Requirements | [REQ-217: Change a proposed entity](../../../../requirements/req/REQ-217-edit-proposed-entity.md), [REQ-212: History shows versions and the state](../../../../requirements/req/REQ-212-history-versions-and-state.md), [REQ-040: Capture the EntityDeltas](../../../../requirements/req/REQ-040-capture-entity-deltas.md), [REQ-162: Property write protection](../../../../requirements/req/REQ-162-property-write-protection-all-paths.md) |
+| Sprint / Milestone | S24 / v1.x ([Sprint-Plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

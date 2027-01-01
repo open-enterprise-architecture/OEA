@@ -10,12 +10,12 @@ This is S9 change 5 of the cut of 2026-11-05 (see `us-048-catalog-joins`): US-05
 
 | Artifact | Reference |
 |---|---|
-| Use Cases | [UC-06: Create, Configure and Use an Architecture Catalog](../../../requirements/use-cases/UC-06-create-and-use-catalog.md) (step 14), [UC-13: Manage Navigation Tree](../../../requirements/use-cases/UC-13-manage-navigation-tree.md) (main flow, A2, A3) |
-| User Stories | [US-054: Place a Catalog in the Navigation Tree](../../../requirements/user-stories/US-054-catalog-navigation-tree.md), [US-097](../../../requirements/user-stories/US-097-navigation-tree-multiple-placement.md) (for catalogs) |
-| Requirements | [REQ-050: Place a Catalog in the Navigation Tree](../../../requirements/req/REQ-050-catalog-navigation-tree.md), [REQ-094: Folder CRUD](../../../requirements/req/REQ-094-navigation-tree-folder-crud.md), [REQ-095: Soft Reference](../../../requirements/req/REQ-095-navigation-tree-item-soft-reference.md), [REQ-097: Multiple Placement](../../../requirements/req/REQ-097-navigation-tree-multiple-placement.md) |
-| ADRs | [ADR-032: Authorization Model](../../../adrs/ADR-032-authorization-model.md) (§8), [ADR-031](../../../adrs/ADR-031-ui-prototyping-storybook.md), [ADR-033: Audit Trail Hardening](../../../adrs/ADR-033-audit-trail-hardening.md), [ADR-045: User Manual](../../../adrs/ADR-045-user-manual.md) |
+| Use Cases | [UC-06: Create, Configure and Use an Architecture Catalog](../../../../requirements/use-cases/UC-06-create-and-use-catalog.md) (step 14), [UC-13: Manage Navigation Tree](../../../../requirements/use-cases/UC-13-manage-navigation-tree.md) (main flow, A2, A3) |
+| User Stories | [US-054: Place a Catalog in the Navigation Tree](../../../../requirements/user-stories/US-054-catalog-navigation-tree.md), [US-097](../../../../requirements/user-stories/US-097-navigation-tree-multiple-placement.md) (for catalogs) |
+| Requirements | [REQ-050: Place a Catalog in the Navigation Tree](../../../../requirements/req/REQ-050-catalog-navigation-tree.md), [REQ-094: Folder CRUD](../../../../requirements/req/REQ-094-navigation-tree-folder-crud.md), [REQ-095: Soft Reference](../../../../requirements/req/REQ-095-navigation-tree-item-soft-reference.md), [REQ-097: Multiple Placement](../../../../requirements/req/REQ-097-navigation-tree-multiple-placement.md) |
+| ADRs | [ADR-032: Authorization Model](../../../../adrs/ADR-032-authorization-model.md) (§8), [ADR-031](../../../../adrs/ADR-031-ui-prototyping-storybook.md), [ADR-033: Audit Trail Hardening](../../../../adrs/ADR-033-audit-trail-hardening.md), [ADR-045: User Manual](../../../../adrs/ADR-045-user-manual.md) |
 | Screen | new SCR-055 Navigation sidebar (web portal); SCR-020 Catalog Browser |
-| Sprint / Milestone | S9 / Milestone 2 ([Sprint-Plan](../../../docs/sprint-plan.md)) |
+| Sprint / Milestone | S9 / Milestone 2 ([Sprint-Plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

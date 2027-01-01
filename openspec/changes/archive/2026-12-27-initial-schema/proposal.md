@@ -9,10 +9,10 @@ OEA is not in operation anywhere, and no database outside development and tests 
 | Artifact | Reference |
 |---|---|
 | Use Case | – (technical change without a new function) |
-| User Story | [US-166: Diagram checkpoints](../../../requirements/user-stories/US-166-diagram-checkpoints.md) (AC4 and AC5 stay, the limit by an incomplete log goes) |
-| Requirements | [REQ-156](../../../requirements/req/REQ-156-postgresql-only-database.md), [REQ-204](../../../requirements/req/REQ-204-diagram-checkpoints.md) |
-| ADRs | [ADR-015](../../../adrs/ADR-015-db-migration.md) (Flyway, amended), [ADR-037](../../../adrs/ADR-037-database-roles-provisioning.md) (separate migration step, unchanged), [ADR-031](../../../adrs/ADR-031-ui-prototyping-storybook.md) (mockups, amended), [ADR-033](../../../adrs/ADR-033-audit-trail-hardening.md) (§2 additive audit schema from the first go-live, D2) |
-| Sprint / Milestone | between S25 and S26 ([Sprint-Plan](../../../docs/sprint-plan.md)) |
+| User Story | [US-166: Diagram checkpoints](../../../../requirements/user-stories/US-166-diagram-checkpoints.md) (AC4 and AC5 stay, the limit by an incomplete log goes) |
+| Requirements | [REQ-156](../../../../requirements/req/REQ-156-postgresql-only-database.md), [REQ-204](../../../../requirements/req/REQ-204-diagram-checkpoints.md) |
+| ADRs | [ADR-015](../../../../adrs/ADR-015-db-migration.md) (Flyway, amended), [ADR-037](../../../../adrs/ADR-037-database-roles-provisioning.md) (separate migration step, unchanged), [ADR-031](../../../../adrs/ADR-031-ui-prototyping-storybook.md) (mockups, amended), [ADR-033](../../../../adrs/ADR-033-audit-trail-hardening.md) (§2 additive audit schema from the first go-live, D2) |
+| Sprint / Milestone | between S25 and S26 ([Sprint-Plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

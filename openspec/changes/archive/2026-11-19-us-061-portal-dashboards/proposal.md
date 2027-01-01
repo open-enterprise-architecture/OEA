@@ -4,18 +4,18 @@
 
 Dashboards exist in the work area since S16 (`us-055-dashboards`) and have KPI and chart widgets since S17 changes 5 and 6. Readers of the web portal, such as the CIO (SH-05) with the role `portal-reader`, cannot open them: every dashboard read needs `entity:read`, and the portal operation `getPortalDashboardData` is only planned. US-061 asks for a read-only dashboard view in the portal, and US-060 AC5 for the saved layout shown there without editing.
 
-This is S17 change 7 ([sprint plan](../../../docs/sprint-plan.md)). It completes US-061 and US-060, and with them UC-07.
+This is S17 change 7 ([sprint plan](../../../../docs/sprint-plan.md)). It completes US-061 and US-060, and with them UC-07.
 
 ## Traceability
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-07](../../../requirements/use-cases/UC-07-create-and-use-dashboard.md) |
-| User Stories | [US-061](../../../requirements/user-stories/US-061-show-dashboard-in-web-portal.md), [US-060](../../../requirements/user-stories/US-060-adjust-widget-layout.md) AC5 |
-| Requirements | [REQ-055](../../../requirements/req/REQ-055-retrieve-dashboard-data.md), [REQ-056](../../../requirements/req/REQ-056-dashboard-access-visibility.md) |
-| ADRs | [ADR-032](../../../adrs/ADR-032-authorization-model.md) (`portal:read`, L3 object level), [ADR-008](../../../adrs/ADR-008-gui-architecture-dual-track.md) (web portal) |
+| Use Case | [UC-07](../../../../requirements/use-cases/UC-07-create-and-use-dashboard.md) |
+| User Stories | [US-061](../../../../requirements/user-stories/US-061-show-dashboard-in-web-portal.md), [US-060](../../../../requirements/user-stories/US-060-adjust-widget-layout.md) AC5 |
+| Requirements | [REQ-055](../../../../requirements/req/REQ-055-retrieve-dashboard-data.md), [REQ-056](../../../../requirements/req/REQ-056-dashboard-access-visibility.md) |
+| ADRs | [ADR-032](../../../../adrs/ADR-032-authorization-model.md) (`portal:read`, L3 object level), [ADR-008](../../../../adrs/ADR-008-gui-architecture-dual-track.md) (web portal) |
 | Screens | SCR-050 "Portal", SCR-053 "Dashboard view (read-only)" |
-| Sprint / Milestone | S17 / Milestone 3 ([sprint plan](../../../docs/sprint-plan.md)) |
+| Sprint / Milestone | S17 / Milestone 3 ([sprint plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

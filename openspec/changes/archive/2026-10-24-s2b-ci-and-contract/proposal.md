@@ -10,10 +10,10 @@ The walking-skeleton retrospective left four actions for the CI and the contract
 |---|---|
 | Use Case | – (technical package, no user goal) |
 | User Stories | – |
-| Requirements | [REQ-187: HTTP security baseline](../../../requirements/req/REQ-187-http-security-baseline.md) (generic problem responses), [REQ-158: Deny-by-default authorization](../../../requirements/req/REQ-158-deny-by-default-authorization.md) (planned operations stay authorized), [REQ-192: Least privilege for CI/CD workflows](../../../requirements/req/REQ-192-ci-least-privilege.md) (license commit job), [REQ-191: Supply chain integrity](../../../requirements/req/REQ-191-supply-chain-integrity.md) (Dependabot updates) |
-| ADRs | [ADR-013](../../../adrs/ADR-013-api-style.md) (spec-first contract), [ADR-031](../../../adrs/ADR-031-ui-prototyping-storybook.md) (Storybook stories, accessibility), [ADR-032](../../../adrs/ADR-032-authorization-model.md) (authorization in the contract), [ADR-043](../../../adrs/ADR-043-third-party-license-policy.md) (license policy) |
-| Findings | [Retrospective](../../../docs/retrospectives/2026-10-walking-skeleton.md) A1 (F1), A4 (F4), A5 (F5), A9 (F9) |
-| Sprint / Milestone | S2b / Milestone 1 ([Sprint plan](../../../docs/sprint-plan.md)) |
+| Requirements | [REQ-187: HTTP security baseline](../../../../requirements/req/REQ-187-http-security-baseline.md) (generic problem responses), [REQ-158: Deny-by-default authorization](../../../../requirements/req/REQ-158-deny-by-default-authorization.md) (planned operations stay authorized), [REQ-192: Least privilege for CI/CD workflows](../../../../requirements/req/REQ-192-ci-least-privilege.md) (license commit job), [REQ-191: Supply chain integrity](../../../../requirements/req/REQ-191-supply-chain-integrity.md) (Dependabot updates) |
+| ADRs | [ADR-013](../../../../adrs/ADR-013-api-style.md) (spec-first contract), [ADR-031](../../../../adrs/ADR-031-ui-prototyping-storybook.md) (Storybook stories, accessibility), [ADR-032](../../../../adrs/ADR-032-authorization-model.md) (authorization in the contract), [ADR-043](../../../../adrs/ADR-043-third-party-license-policy.md) (license policy) |
+| Findings | [Retrospective](../../../../docs/retrospectives/2026-10-walking-skeleton.md) A1 (F1), A4 (F4), A5 (F5), A9 (F9) |
+| Sprint / Milestone | S2b / Milestone 1 ([Sprint plan](../../../../docs/sprint-plan.md)) |
 
 The change name follows the package (`s2b-`) instead of a user story, like `s2b-backend-hardening`, because it implements retrospective actions, not a story.
 

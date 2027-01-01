@@ -69,10 +69,10 @@ Package cycles:
 
 ## Architecture Constraints
 
-- [ADR-028](../../../adrs/ADR-028-backend-layered-architecture.md): the change amends the layer model (D6). On the owner's decision, the amendment is part of this proposal, so the ADR is updated before the code.
-- [ADR-013](../../../adrs/ADR-013-api-style.md): contract changes go into `api/openapi.yaml` first. The security-scheme markers use the same `x-oea-status` extension as the operations.
-- [ADR-036 §8](../../../adrs/ADR-036-dev-test-identity-provider.md): the backend runs only behind a TLS reverse proxy. This change makes that setup work as intended.
-- [ADR-032](../../../adrs/ADR-032-authorization-model.md): authorization stays deny-by-default and generated from the contract. A credential of a planned scheme authenticates nothing.
+- [ADR-028](../../../../adrs/ADR-028-backend-layered-architecture.md): the change amends the layer model (D6). On the owner's decision, the amendment is part of this proposal, so the ADR is updated before the code.
+- [ADR-013](../../../../adrs/ADR-013-api-style.md): contract changes go into `api/openapi.yaml` first. The security-scheme markers use the same `x-oea-status` extension as the operations.
+- [ADR-036 §8](../../../../adrs/ADR-036-dev-test-identity-provider.md): the backend runs only behind a TLS reverse proxy. This change makes that setup work as intended.
+- [ADR-032](../../../../adrs/ADR-032-authorization-model.md): authorization stays deny-by-default and generated from the contract. A credential of a planned scheme authenticates nothing.
 
 ## Decisions
 

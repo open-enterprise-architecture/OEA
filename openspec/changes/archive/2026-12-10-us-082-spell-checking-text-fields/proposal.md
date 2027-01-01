@@ -2,15 +2,15 @@
 
 ## Why
 
-S20 change 3b ([sprint plan](../../../docs/sprint-plan.md)). Change 3 `us-082-spell-checking` brought the LanguageTool check to the chapter editor. The owner decided on 2026-12-10 that entity descriptions and free-text properties get the check as well (REQ-080 names "entity descriptions, free-text properties"). These are plain text fields (`UTextarea`), not a ProseMirror editor, so they need their own underline layer; the check endpoint, the settings and the personal preferences of change 3 are reused unchanged.
+S20 change 3b ([sprint plan](../../../../docs/sprint-plan.md)). Change 3 `us-082-spell-checking` brought the LanguageTool check to the chapter editor. The owner decided on 2026-12-10 that entity descriptions and free-text properties get the check as well (REQ-080 names "entity descriptions, free-text properties"). These are plain text fields (`UTextarea`), not a ProseMirror editor, so they need their own underline layer; the check endpoint, the settings and the personal preferences of change 3 are reused unchanged.
 
 ## Traceability
 
 | Artifact | Reference |
 |---|---|
-| User story | [US-082](../../../requirements/user-stories/US-082-spell-checking-wysiwyg.md) |
-| Requirement | [REQ-080](../../../requirements/req/REQ-080-spell-checking-wysiwyg.md); REQ-079 (UI language) |
-| Use case | [UC-09](../../../requirements/use-cases/UC-09-document-solution-architecture-arc42.md) |
+| User story | [US-082](../../../../requirements/user-stories/US-082-spell-checking-wysiwyg.md) |
+| Requirement | [REQ-080](../../../../requirements/req/REQ-080-spell-checking-wysiwyg.md); REQ-079 (UI language) |
+| Use case | [UC-09](../../../../requirements/use-cases/UC-09-document-solution-architecture-arc42.md) |
 | Sprint | S20, change 3b |
 | Owner decisions | 2026-12-10: descriptions and free-text properties get the LanguageTool check (change 3b) |
 | Previous change | `openspec/changes/archive/2026-12-10-us-082-spell-checking` |

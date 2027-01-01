@@ -8,11 +8,11 @@ Change 7 and last change of S24, owner decision of 2026-12-23. Dashboards are th
 
 | Artifact | Reference |
 |---|---|
-| Use Cases | [UC-07: Dashboard in the web portal](../../../requirements/use-cases/UC-07-create-and-use-dashboard.md), [UC-13: Manage navigation tree](../../../requirements/use-cases/UC-13-manage-navigation-tree.md), [UC-25: Work in the main window](../../../requirements/use-cases/UC-25-work-in-main-window.md) |
-| User Story | [US-176: Find dashboards in the explorer](../../../requirements/user-stories/US-176-dashboards-in-explorer.md) |
-| Requirements | [REQ-218: Dashboards in the explorer](../../../requirements/req/REQ-218-explorer-lists-dashboards.md), [REQ-221: Dashboards as entries of the navigation tree](../../../requirements/req/REQ-221-dashboard-in-navigation-tree.md), [REQ-095: Soft references](../../../requirements/req/REQ-095-navigation-tree-item-soft-reference.md), [REQ-139: Base structure of the explorer](../../../requirements/req/REQ-139-solution-base-structure-explorer.md), [REQ-220: The explorer of the portal reveals nothing hidden](../../../requirements/req/REQ-220-portal-explorer-reveals-nothing.md) |
-| ADRs | [ADR-013](../../../adrs/ADR-013-api-style.md), [ADR-032](../../../adrs/ADR-032-authorization-model.md) |
-| Sprint / Milestone | S24 / v1.x ([Sprint-Plan](../../../docs/sprint-plan.md)) |
+| Use Cases | [UC-07: Dashboard in the web portal](../../../../requirements/use-cases/UC-07-create-and-use-dashboard.md), [UC-13: Manage navigation tree](../../../../requirements/use-cases/UC-13-manage-navigation-tree.md), [UC-25: Work in the main window](../../../../requirements/use-cases/UC-25-work-in-main-window.md) |
+| User Story | [US-176: Find dashboards in the explorer](../../../../requirements/user-stories/US-176-dashboards-in-explorer.md) |
+| Requirements | [REQ-218: Dashboards in the explorer](../../../../requirements/req/REQ-218-explorer-lists-dashboards.md), [REQ-221: Dashboards as entries of the navigation tree](../../../../requirements/req/REQ-221-dashboard-in-navigation-tree.md), [REQ-095: Soft references](../../../../requirements/req/REQ-095-navigation-tree-item-soft-reference.md), [REQ-139: Base structure of the explorer](../../../../requirements/req/REQ-139-solution-base-structure-explorer.md), [REQ-220: The explorer of the portal reveals nothing hidden](../../../../requirements/req/REQ-220-portal-explorer-reveals-nothing.md) |
+| ADRs | [ADR-013](../../../../adrs/ADR-013-api-style.md), [ADR-032](../../../../adrs/ADR-032-authorization-model.md) |
+| Sprint / Milestone | S24 / v1.x ([Sprint-Plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

@@ -10,12 +10,12 @@ This is S7 change 4 of UC-04. It completes US-032 and REQ-032 except for the rel
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-04: Configure Metamodel](../../../requirements/use-cases/UC-04-configure-metamodel.md) (basic flow, A4, A5) |
-| User Stories | [US-032: Create a New Entity Type in the Metamodel](../../../requirements/user-stories/US-032-create-entitytype.md), [US-137](../../../requirements/user-stories/US-137-change-property-mapping-effective-date.md), [US-140](../../../requirements/user-stories/US-140-load-dynamic-labels.md) |
-| Requirements | [REQ-032: Configure Custom EntityTypes via GUI](../../../requirements/req/REQ-032-entitytype-gui-configuration.md) |
-| Screens | SCR-030 Metamodel configuration ([SCREENS.md](../../../docs/screens/SCREENS.md)) |
-| ADRs | [ADR-031: UI Prototyping with Storybook](../../../adrs/ADR-031-ui-prototyping-storybook.md), [ADR-032](../../../adrs/ADR-032-authorization-model.md), [ADR-049](../../../adrs/ADR-049-organization-extensions-of-packages.md), [ADR-045: User Manual](../../../adrs/ADR-045-user-manual.md) |
-| Sprint / Milestone | S7 / Milestone 1 ([Sprint-Plan](../../../docs/sprint-plan.md)) |
+| Use Case | [UC-04: Configure Metamodel](../../../../requirements/use-cases/UC-04-configure-metamodel.md) (basic flow, A4, A5) |
+| User Stories | [US-032: Create a New Entity Type in the Metamodel](../../../../requirements/user-stories/US-032-create-entitytype.md), [US-137](../../../../requirements/user-stories/US-137-change-property-mapping-effective-date.md), [US-140](../../../../requirements/user-stories/US-140-load-dynamic-labels.md) |
+| Requirements | [REQ-032: Configure Custom EntityTypes via GUI](../../../../requirements/req/REQ-032-entitytype-gui-configuration.md) |
+| Screens | SCR-030 Metamodel configuration ([SCREENS.md](../../../../docs/screens/SCREENS.md)) |
+| ADRs | [ADR-031: UI Prototyping with Storybook](../../../../adrs/ADR-031-ui-prototyping-storybook.md), [ADR-032](../../../../adrs/ADR-032-authorization-model.md), [ADR-049](../../../../adrs/ADR-049-organization-extensions-of-packages.md), [ADR-045: User Manual](../../../../adrs/ADR-045-user-manual.md) |
+| Sprint / Milestone | S7 / Milestone 1 ([Sprint-Plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

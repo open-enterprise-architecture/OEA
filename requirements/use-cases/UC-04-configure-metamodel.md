@@ -17,7 +17,7 @@ references:
   business_objects:
     - metamodel-configuration
     - person
-    - role
+    - authorization-role
   concept:
     - concept/20-entities/06-core-entity-types.md
     - concept/40-extensibility/14-extensibility.md
@@ -214,7 +214,7 @@ When Kurt removes a property from an EntityType, deletes a value of a selection 
 |---|---|---|
 | [metamodel-configuration](../../business-objects/metamodel-configuration.md) | read, update | Core object: EntityTypeDefinitions, Stereotypes, ConstraintRules |
 | [person](../../business-objects/person.md) | read | Authentication; `lastModifiedBy` references Person |
-| [role](../../business-objects/role.md) | read | Permission check: Metamodel Editor role |
+| [authorization-role](../../business-objects/authorization-role.md) | read | Permission check: Metamodel Editor role |
 
 ## Acceptance Criteria
 

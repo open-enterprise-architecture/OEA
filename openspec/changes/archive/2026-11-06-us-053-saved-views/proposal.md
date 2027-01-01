@@ -10,12 +10,12 @@ This is S9 change 4 of the cut of 2026-11-05 (see `us-048-catalog-joins`).
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-06: Create, Configure and Use an Architecture Catalog](../../../requirements/use-cases/UC-06-create-and-use-catalog.md) (A3, main flow step 13) |
-| User Stories | [US-053: Create a SavedView and Mark It as Default](../../../requirements/user-stories/US-053-saved-view.md), [US-049](../../../requirements/user-stories/US-049-show-catalog-data.md) AC6 |
-| Requirements | [REQ-048: Create SavedView and Apply on Opening](../../../requirements/req/REQ-048-saved-view.md), [REQ-047](../../../requirements/req/REQ-047-set-and-save-filters.md) AC7 (dropped) |
-| ADRs | [ADR-044: View State in the URL](../../../adrs/ADR-044-view-state-in-url.md), [ADR-032: Authorization Model](../../../adrs/ADR-032-authorization-model.md) (§8), [ADR-031](../../../adrs/ADR-031-ui-prototyping-storybook.md), [ADR-045: User Manual](../../../adrs/ADR-045-user-manual.md) |
+| Use Case | [UC-06: Create, Configure and Use an Architecture Catalog](../../../../requirements/use-cases/UC-06-create-and-use-catalog.md) (A3, main flow step 13) |
+| User Stories | [US-053: Create a SavedView and Mark It as Default](../../../../requirements/user-stories/US-053-saved-view.md), [US-049](../../../../requirements/user-stories/US-049-show-catalog-data.md) AC6 |
+| Requirements | [REQ-048: Create SavedView and Apply on Opening](../../../../requirements/req/REQ-048-saved-view.md), [REQ-047](../../../../requirements/req/REQ-047-set-and-save-filters.md) AC7 (dropped) |
+| ADRs | [ADR-044: View State in the URL](../../../../adrs/ADR-044-view-state-in-url.md), [ADR-032: Authorization Model](../../../../adrs/ADR-032-authorization-model.md) (§8), [ADR-031](../../../../adrs/ADR-031-ui-prototyping-storybook.md), [ADR-045: User Manual](../../../../adrs/ADR-045-user-manual.md) |
 | Screen | SCR-020 Catalog Browser |
-| Sprint / Milestone | S9 / Milestone 2 ([Sprint-Plan](../../../docs/sprint-plan.md)) |
+| Sprint / Milestone | S9 / Milestone 2 ([Sprint-Plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

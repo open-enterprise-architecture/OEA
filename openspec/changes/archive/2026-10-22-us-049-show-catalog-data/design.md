@@ -70,7 +70,7 @@ The SCR-020 story file gets the catalog page with the table as its **first** sto
 
 ### D8 – View state in the URL
 
-Applies [ADR-044](../../../adrs/ADR-044-view-state-in-url.md) to the catalog page.
+Applies [ADR-044](../../../../adrs/ADR-044-view-state-in-url.md) to the catalog page.
 
 The catalog page keeps `sort` and `page` as URL query (`/catalogs/7?sort=name:desc&page=2`) with the same meaning as the API parameters (`page` from 0), so that one parser serves both. Default values are omitted from the URL; `pageSize` is not part of it.
 

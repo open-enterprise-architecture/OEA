@@ -2,7 +2,7 @@
 
 ## Why
 
-S21 change 2 ([sprint plan](../../../docs/sprint-plan.md)), UC-18. The Enterprise Continuum, the TRM and the coverage analysis exist (S20, S21 change 1), but every building block and every TRM category has to be created by hand. The origin marking with its write protection (`continuum/imported-building-blocks`) is built and tested with fixtures, yet no operation sets it. The planned operation `importContinuumPackage` (`/admin/continuum/import`, SCR-035 as a legacy mockup) models a metamodel-style upload with a strategy `replace` that the owner never asked for.
+S21 change 2 ([sprint plan](../../../../docs/sprint-plan.md)), UC-18. The Enterprise Continuum, the TRM and the coverage analysis exist (S20, S21 change 1), but every building block and every TRM category has to be created by hand. The origin marking with its write protection (`continuum/imported-building-blocks`) is built and tested with fixtures, yet no operation sets it. The planned operation `importContinuumPackage` (`/admin/continuum/import`, SCR-035 as a legacy mockup) models a metamodel-style upload with a strategy `replace` that the owner never asked for.
 
 The owner decided on 2026-12-14 that OEA ships its own TRM taxonomy, structured after the TOGAF TRM with the source named, instead of the TOGAF 10 TRM content of The Open Group (US-112). On 2026-12-16 the owner decided that the shipped package brings the TRM categories and generic ABBs, and that a building block a newer package version no longer contains stays imported and unchanged.
 
@@ -10,14 +10,14 @@ The owner decided on 2026-12-14 that OEA ships its own TRM taxonomy, structured 
 
 | Artifact | Reference |
 |---|---|
-| User stories | [US-112](../../../requirements/user-stories/US-112-activate-builtin-packages.md) AC1–AC3, [US-113](../../../requirements/user-stories/US-113-package-file-upload.md) AC1–AC3, [US-114](../../../requirements/user-stories/US-114-atomic-import-conflict-handling.md) AC1–AC3 |
-| Requirements | [REQ-112](../../../requirements/req/REQ-112-activate-builtin-packages.md), [REQ-113](../../../requirements/req/REQ-113-package-file-upload.md), [REQ-114](../../../requirements/req/REQ-114-atomic-import-conflict-handling.md), [REQ-111](../../../requirements/req/REQ-111-continuum-scope-protection.md), [REQ-184](../../../requirements/req/REQ-184-safe-import-parsing.md) |
-| Use cases | [UC-18](../../../requirements/use-cases/UC-18-import-continuum-package.md) basic flow, A1, A2, E1, E2, BR-01 to BR-04 |
-| Business objects | [architecture-building-block](../../../business-objects/architecture-building-block.md), [solution-building-block](../../../business-objects/solution-building-block.md), [architecture-pattern](../../../business-objects/architecture-pattern.md), [reference-architecture](../../../business-objects/reference-architecture.md), [trm-category](../../../business-objects/trm-category.md), [entity](../../../business-objects/entity.md) |
+| User stories | [US-112](../../../../requirements/user-stories/US-112-activate-builtin-packages.md) AC1–AC3, [US-113](../../../../requirements/user-stories/US-113-package-file-upload.md) AC1–AC3, [US-114](../../../../requirements/user-stories/US-114-atomic-import-conflict-handling.md) AC1–AC3 |
+| Requirements | [REQ-112](../../../../requirements/req/REQ-112-activate-builtin-packages.md), [REQ-113](../../../../requirements/req/REQ-113-package-file-upload.md), [REQ-114](../../../../requirements/req/REQ-114-atomic-import-conflict-handling.md), [REQ-111](../../../../requirements/req/REQ-111-continuum-scope-protection.md), [REQ-184](../../../../requirements/req/REQ-184-safe-import-parsing.md) |
+| Use cases | [UC-18](../../../../requirements/use-cases/UC-18-import-continuum-package.md) basic flow, A1, A2, E1, E2, BR-01 to BR-04 |
+| Business objects | [architecture-building-block](../../../../business-objects/architecture-building-block.md), [solution-building-block](../../../../business-objects/solution-building-block.md), [architecture-pattern](../../../../business-objects/architecture-pattern.md), [reference-architecture](../../../../business-objects/reference-architecture.md), [trm-category](../../../../business-objects/trm-category.md), [entity](../../../../business-objects/entity.md) |
 | Sprint | S21, change 2 (after 1 `us-115-trm-categories`; then 3 `us-120-technology-diversity`, 4 `us-150-four-eyes-approval`) |
 | Owner decisions | 2026-12-14: own TRM taxonomy instead of the TOGAF 10 TRM; 2026-12-16: the shipped package brings the TRM categories and generic ABBs; a building block that a newer package version no longer contains stays imported and unchanged |
 | Screens | SCR-035 (new story, `legacy-mockup` → `implemented`), SCR-034 (the action "Import package") |
-| ADRs | [ADR-002](../../../adrs/ADR-002-continuum-repository.md), [ADR-049](../../../adrs/ADR-049-organization-extensions-of-packages.md), ADR-013 (spec-first), ADR-031 (screens), ADR-043 (licenses of shipped content) |
+| ADRs | [ADR-002](../../../../adrs/ADR-002-continuum-repository.md), [ADR-049](../../../../adrs/ADR-049-organization-extensions-of-packages.md), ADR-013 (spec-first), ADR-031 (screens), ADR-043 (licenses of shipped content) |
 
 ### Realigned REQ and US details
 

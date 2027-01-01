@@ -16,7 +16,7 @@ references:
     - solution-building-block
     - entity
     - person
-    - role
+    - authorization-role
   adrs:
     - adrs/ADR-002-continuum-repository.md
   concept:
@@ -167,7 +167,7 @@ Kurt must build the TRM initially (possibly based on an imported TOGAF TRM packa
 | [solution-building-block](../../business-objects/solution-building-block.md) | read | As selection options in the SBB dropdowns |
 | [entity](../../business-objects/entity.md) | read | `trmClassificationIds` on entities; governance notices |
 | [person](../../business-objects/person.md) | read | `createdBy` |
-| [role](../../business-objects/role.md) | read | Check write permission |
+| [authorization-role](../../business-objects/authorization-role.md) | read | Check write permission |
 
 ## Business Rules
 

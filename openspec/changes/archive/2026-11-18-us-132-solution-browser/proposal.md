@@ -7,17 +7,17 @@ The sidebar of the web portal shows the navigation tree (SCR-055): folders that 
 - the solutions as the primary navigation level, with a computed "Current state" node first (US-132, REQ-138, REQ-140);
 - a fixed base structure under each solution, with the number of objects per category (US-133, REQ-139).
 
-This is S16 change 1 ([sprint plan](../../../docs/sprint-plan.md), UC-13 2/2). Change 2 (`us-135-component-hierarchy`) nests components under "Components". Change 3 (`us-055-dashboards`) starts UC-07.
+This is S16 change 1 ([sprint plan](../../../../docs/sprint-plan.md), UC-13 2/2). Change 2 (`us-135-component-hierarchy`) nests components under "Components". Change 3 (`us-055-dashboards`) starts UC-07.
 
 ## Traceability
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-13](../../../requirements/use-cases/UC-13-manage-navigation-tree.md) |
-| User Story | [US-132](../../../requirements/user-stories/US-132-solution-browser-as-default-tab.md) (AC1–AC3), [US-133](../../../requirements/user-stories/US-133-solution-base-structure-explorer.md) (AC1, AC2; AC3 follows with the building blocks) |
-| Requirements | [REQ-138](../../../requirements/req/REQ-138-explorer-solution-navigation.md), [REQ-139](../../../requirements/req/REQ-139-solution-base-structure-explorer.md), [REQ-140](../../../requirements/req/REQ-140-plateau-free-solutions-current-state.md) |
-| ADRs | [ADR-020](../../../adrs/ADR-020-explorer-navigation-model.md) (browser model), [ADR-032](../../../adrs/ADR-032-authorization-model.md) (`entity:read`), [ADR-051](../../../adrs/ADR-051-backend-module-cut.md) (SQL only in `core`) |
-| Sprint / Milestone | S16 / Milestone 3 ([sprint plan](../../../docs/sprint-plan.md)) |
+| Use Case | [UC-13](../../../../requirements/use-cases/UC-13-manage-navigation-tree.md) |
+| User Story | [US-132](../../../../requirements/user-stories/US-132-solution-browser-as-default-tab.md) (AC1–AC3), [US-133](../../../../requirements/user-stories/US-133-solution-base-structure-explorer.md) (AC1, AC2; AC3 follows with the building blocks) |
+| Requirements | [REQ-138](../../../../requirements/req/REQ-138-explorer-solution-navigation.md), [REQ-139](../../../../requirements/req/REQ-139-solution-base-structure-explorer.md), [REQ-140](../../../../requirements/req/REQ-140-plateau-free-solutions-current-state.md) |
+| ADRs | [ADR-020](../../../../adrs/ADR-020-explorer-navigation-model.md) (browser model), [ADR-032](../../../../adrs/ADR-032-authorization-model.md) (`entity:read`), [ADR-051](../../../../adrs/ADR-051-backend-module-cut.md) (SQL only in `core`) |
+| Sprint / Milestone | S16 / Milestone 3 ([sprint plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

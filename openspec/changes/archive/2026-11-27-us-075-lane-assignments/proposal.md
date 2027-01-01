@@ -2,18 +2,18 @@
 
 ## Why
 
-BPMN process diagrams (changes 18 and 18b) show the flow of a process, but not who performs it. US-075 and US-076 assign lanes, pools and user tasks to organizational units, roles and persons (REQ-077). No entity type for these exists yet, neither in the TOGAF nor in the BPMN starter package. This is S17 change 19 ([sprint plan](../../../docs/sprint-plan.md)).
+BPMN process diagrams (changes 18 and 18b) show the flow of a process, but not who performs it. US-075 and US-076 assign lanes, pools and user tasks to organizational units, roles and persons (REQ-077). No entity type for these exists yet, neither in the TOGAF nor in the BPMN starter package. This is S17 change 19 ([sprint plan](../../../../docs/sprint-plan.md)).
 
 ## Traceability
 
 | Artifact | Reference |
 |---|---|
-| User stories | [US-075](../../../requirements/user-stories/US-075-assign-lane-orgunit-and-role.md), [US-076](../../../requirements/user-stories/US-076-assign-task-to-person.md) |
-| Requirement | [REQ-077](../../../requirements/req/REQ-077-role-orgunit-person-process-assignment.md) AC1–AC8; [REQ-127](../../../requirements/req/REQ-127-property-visibility-enforcement-connection-scoped.md) (person link) |
+| User stories | [US-075](../../../../requirements/user-stories/US-075-assign-lane-orgunit-and-role.md), [US-076](../../../../requirements/user-stories/US-076-assign-task-to-person.md) |
+| Requirement | [REQ-077](../../../../requirements/req/REQ-077-role-orgunit-person-process-assignment.md) AC1–AC8; [REQ-127](../../../../requirements/req/REQ-127-property-visibility-enforcement-connection-scoped.md) (person link) |
 | Use case | UC-10 |
-| ADRs | [ADR-007](../../../adrs/ADR-007-canvas-library.md), [ADR-013](../../../adrs/ADR-013-api-style.md), [ADR-032](../../../adrs/ADR-032-authorization-model.md) |
+| ADRs | [ADR-007](../../../../adrs/ADR-007-canvas-library.md), [ADR-013](../../../../adrs/ADR-013-api-style.md), [ADR-032](../../../../adrs/ADR-032-authorization-model.md) |
 | Screen | SCR-021 "Diagram editor", SCR-030 "Metamodel", SCR-032 "Property visibility", the person administration |
-| Sprint / Milestone | S17 / Milestone 3 ([sprint plan](../../../docs/sprint-plan.md)) |
+| Sprint / Milestone | S17 / Milestone 3 ([sprint plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

@@ -2,18 +2,18 @@
 
 ## Why
 
-Change 1 of S18 brought the lineage model and the lineage query, but the lineage can be read only through the API. US-066 and US-067 make n-connections visible on the canvas, and SCR-023 shows the lineage as a graph. On 2026-11-28 the owner also asked for a details view of every entity, opened by a right click on its name, that lists its connections per connection type, its appearances in diagrams and its lineage. No such view exists yet: only the version history. This is S18 change 2 of 2 ([sprint plan](../../../docs/sprint-plan.md)).
+Change 1 of S18 brought the lineage model and the lineage query, but the lineage can be read only through the API. US-066 and US-067 make n-connections visible on the canvas, and SCR-023 shows the lineage as a graph. On 2026-11-28 the owner also asked for a details view of every entity, opened by a right click on its name, that lists its connections per connection type, its appearances in diagrams and its lineage. No such view exists yet: only the version history. This is S18 change 2 of 2 ([sprint plan](../../../../docs/sprint-plan.md)).
 
 ## Traceability
 
 | Artifact | Reference |
 |---|---|
-| User stories | [US-065](../../../requirements/user-stories/US-065-lineage-query.md) (view), [US-066](../../../requirements/user-stories/US-066-n-connection-indikator.md), [US-067](../../../requirements/user-stories/US-067-connection-panel.md) |
-| Requirements | [REQ-062](../../../requirements/req/REQ-062-lineage-graph-api.md), [REQ-063](../../../requirements/req/REQ-063-n-connection-canvas-rendering.md) |
+| User stories | [US-065](../../../../requirements/user-stories/US-065-lineage-query.md) (view), [US-066](../../../../requirements/user-stories/US-066-n-connection-indikator.md), [US-067](../../../../requirements/user-stories/US-067-connection-panel.md) |
+| Requirements | [REQ-062](../../../../requirements/req/REQ-062-lineage-graph-api.md), [REQ-063](../../../../requirements/req/REQ-063-n-connection-canvas-rendering.md) |
 | Use case | UC-08, UC-06, UC-05 |
-| ADRs | [ADR-010](../../../adrs/ADR-010-n-connection-data-lineage.md), [ADR-007](../../../adrs/ADR-007-canvas-library.md), [ADR-013](../../../adrs/ADR-013-api-style.md) |
+| ADRs | [ADR-010](../../../../adrs/ADR-010-n-connection-data-lineage.md), [ADR-007](../../../../adrs/ADR-007-canvas-library.md), [ADR-013](../../../../adrs/ADR-013-api-style.md) |
 | Screens | SCR-023 "Data lineage", SCR-012 "Entity details", SCR-021 "Diagram editor" |
-| Sprint / Milestone | S18 / Milestone 3 ([sprint plan](../../../docs/sprint-plan.md)) |
+| Sprint / Milestone | S18 / Milestone 3 ([sprint plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

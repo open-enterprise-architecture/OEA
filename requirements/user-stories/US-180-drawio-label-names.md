@@ -12,7 +12,7 @@ As Michael – Solution Architect, I want the names of entities in my Draw.io di
 
 ## Reference
 
-**Use Case**: [UC-09: Document the solution architecture](../use-cases/UC-09-document-solution-architecture-arc42.md)
+**Use Case**: [UC-09: Document an Entity in a Structured Way](../use-cases/UC-09-document-solution-architecture-arc42.md)
 **Persona**: [SH-04: Michael – Solution Architect](../../business-analysis/stakeholders/SH-04-michael-solution-architect.md)
 **Requirements**: [REQ-070: Entity mention via `[[`](../req/REQ-070-entity-mention-autocomplete.md) (AC11 to AC14), [REQ-078: Embed Draw.io diagrams](../req/REQ-078-embed-drawio.md), [REQ-180: Safe rendering of user-supplied content](../req/REQ-180-safe-rendering-user-content.md), [REQ-130: Accessibility WCAG 2.1 Level AA](../req/REQ-130-wcag-accessibility.md)
 

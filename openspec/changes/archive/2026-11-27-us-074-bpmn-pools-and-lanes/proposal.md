@@ -2,18 +2,18 @@
 
 ## Why
 
-Change 18 brought BPMN process diagrams with pools and lanes as plain containers. On 2026-11-27 the owner decided that lanes in a pool stack automatically, as in BPMN tools, and that the collapsing of sub-processes (REQ-076 AC8) is part of the BPMN scope. Change 18 left both to this change, S17 change 18b ([sprint plan](../../../docs/sprint-plan.md)).
+Change 18 brought BPMN process diagrams with pools and lanes as plain containers. On 2026-11-27 the owner decided that lanes in a pool stack automatically, as in BPMN tools, and that the collapsing of sub-processes (REQ-076 AC8) is part of the BPMN scope. Change 18 left both to this change, S17 change 18b ([sprint plan](../../../../docs/sprint-plan.md)).
 
 ## Traceability
 
 | Artifact | Reference |
 |---|---|
-| User story | [US-074](../../../requirements/user-stories/US-074-create-process-diagram-and-place-bpmn-elements.md) |
-| Requirement | [REQ-076](../../../requirements/req/REQ-076-bpmn-process-types-metamodel.md) AC4, AC7, AC8 |
+| User story | [US-074](../../../../requirements/user-stories/US-074-create-process-diagram-and-place-bpmn-elements.md) |
+| Requirement | [REQ-076](../../../../requirements/req/REQ-076-bpmn-process-types-metamodel.md) AC4, AC7, AC8 |
 | Use case | UC-10 |
-| ADRs | [ADR-007](../../../adrs/ADR-007-canvas-library.md), [ADR-013](../../../adrs/ADR-013-api-style.md), [ADR-051](../../../adrs/ADR-051-backend-module-cut.md) |
+| ADRs | [ADR-007](../../../../adrs/ADR-007-canvas-library.md), [ADR-013](../../../../adrs/ADR-013-api-style.md), [ADR-051](../../../../adrs/ADR-051-backend-module-cut.md) |
 | Screen | SCR-021 "Diagram editor" |
-| Sprint / Milestone | S17 / Milestone 3 ([sprint plan](../../../docs/sprint-plan.md)) |
+| Sprint / Milestone | S17 / Milestone 3 ([sprint plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

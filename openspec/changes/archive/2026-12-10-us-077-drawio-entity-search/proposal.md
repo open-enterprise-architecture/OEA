@@ -2,15 +2,15 @@
 
 ## Why
 
-S20 change 2b ([sprint plan](../../../docs/sprint-plan.md), owner decisions 2026-12-07), split off from `us-073-entity-mentions`. A Draw.io diagram in a chapter names entities of the repository in its shape labels; the author types those names by hand and gets them wrong. US-077 and REQ-070 ask for the entity search while a label is edited, by typing `[[`.
+S20 change 2b ([sprint plan](../../../../docs/sprint-plan.md), owner decisions 2026-12-07), split off from `us-073-entity-mentions`. A Draw.io diagram in a chapter names entities of the repository in its shape labels; the author types those names by hand and gets them wrong. US-077 and REQ-070 ask for the entity search while a label is edited, by typing `[[`.
 
 ## Traceability
 
 | Artifact | Reference |
 |---|---|
-| User story | [US-077](../../../requirements/user-stories/US-077-embed-drawio-diagram.md) (entity autocomplete in shape labels) |
-| Requirements | [REQ-070](../../../requirements/req/REQ-070-entity-mention-autocomplete.md) (Draw.io context), [REQ-078](../../../requirements/req/REQ-078-embed-drawio.md), [REQ-180](../../../requirements/req/REQ-180-safe-rendering-user-content.md) AC3 |
-| Use case | [UC-09](../../../requirements/use-cases/UC-09-document-solution-architecture-arc42.md) |
+| User story | [US-077](../../../../requirements/user-stories/US-077-embed-drawio-diagram.md) (entity autocomplete in shape labels) |
+| Requirements | [REQ-070](../../../../requirements/req/REQ-070-entity-mention-autocomplete.md) (Draw.io context), [REQ-078](../../../../requirements/req/REQ-078-embed-drawio.md), [REQ-180](../../../../requirements/req/REQ-180-safe-rendering-user-content.md) AC3 |
+| Use case | [UC-09](../../../../requirements/use-cases/UC-09-document-solution-architecture-arc42.md) |
 | Sprint | S20, change 2b (after 2a `us-073-entity-mentions`, whose searches it reuses) |
 | Owner decisions | 2026-12-07: a plugin in the shipped Draw.io container offers the search in the label through the `postMessage` bridge; with an external Draw.io URL there is no search; licensing must stay stable (own AGPL plugin, official image unmodified and not redistributed, no own image). Answer "Plugin trotzdem" (2026-12-07): the plugin is wanted even though it relies on Draw.io internals and gives up `offline=1` |
 | Screens | SCR-069 (Draw.io editor modal), SCR-038 (system settings, section "Diagram rendering") |

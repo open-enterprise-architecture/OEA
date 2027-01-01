@@ -22,7 +22,7 @@ references:
     - tree-node
     - metamodel-configuration
     - person
-    - role
+    - authorization-role
   concept:
     - concept/20-entities/06-core-entity-types.md
     - concept/30-dynamics/12-domain-views.md
@@ -268,7 +268,7 @@ Every actor with read permission on the repository (`entity:read`) can create pe
 | [tree-node](../../business-objects/tree-node.md) | update | Catalog is attached to the tree via TreeNodeItem |
 | [metamodel-configuration](../../business-objects/metamodel-configuration.md) | read | Provides available EntityTypes, attributes, connection types for configuration |
 | [person](../../business-objects/person.md) | read | Authentication; `createdBy`, `lastModifiedBy` of the Catalog |
-| [role](../../business-objects/role.md) | read | Permission check: read vs. configure |
+| [authorization-role](../../business-objects/authorization-role.md) | read | Permission check: read vs. configure |
 
 ## Acceptance Criteria
 

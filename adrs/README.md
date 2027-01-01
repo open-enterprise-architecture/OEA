@@ -51,7 +51,7 @@ In `.opencode/commands/`:
 | [ADR-012](./ADR-012-backend-stack.md) | Backend stack: Java 21 + Spring Boot 3 + Hibernate; Maven | accepted | 2026-06-27 | – |
 | [ADR-013](./ADR-013-api-style.md) | API style: REST + OpenAPI 3.x (spec-first, contract `api/openapi.yaml`) | accepted | 2026-06-26 | – |
 | [ADR-014](./ADR-014-frontend-component-library.md) | Frontend component library: PrimeVue 4 + TipTap 2.x | accepted | 2026-06-26 | – |
-| [ADR-015](./ADR-015-db-migration.md) | DB migration: Flyway (Spring-native, all 5 target DBs) | accepted | 2026-06-26 | – |
+| [ADR-015](./ADR-015-db-migration.md) | DB migration: Flyway (Spring-native) | accepted | 2026-06-26 | – |
 | [ADR-016](./ADR-016-persistence-strategy.md) | Persistence: PostgreSQL 15 + JSONB; versioning via entity_versions; no AGE in v1.0 | accepted | 2026-06-27 | – |
 | [ADR-017](./ADR-017-architecture-layer-strategy.md) | Architecture Layer Strategy – Fully Open in v1.0 | accepted | 2026-06-27 | – |
 | [ADR-018](./ADR-018-business-rule-engine.md) | Business Rule Engine – CEL with GUI Abstraction Layer | accepted | 2026-06-27 | – |

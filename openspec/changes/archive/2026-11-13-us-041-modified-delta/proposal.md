@@ -2,17 +2,17 @@
 
 ## Why
 
-Since change 2, a solution can hold new and retiring entities. Most initiatives, though, change entities that already exist: a new release, another owner, a changed interface ([UC-05](../../../requirements/use-cases/UC-05-describe-architecture-vision.md)). [US-041](../../../requirements/user-stories/US-041-delta-modified.md) adds the delta `modified`, with the before and after values of each changed field. It is S11 change 3. The diff view of change 4 builds on it.
+Since change 2, a solution can hold new and retiring entities. Most initiatives, though, change entities that already exist: a new release, another owner, a changed interface ([UC-05](../../../../requirements/use-cases/UC-05-describe-architecture-vision.md)). [US-041](../../../../requirements/user-stories/US-041-delta-modified.md) adds the delta `modified`, with the before and after values of each changed field. It is S11 change 3. The diff view of change 4 builds on it.
 
 ## Traceability
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-05: Describe the Architecture Vision of a Change Initiative](../../../requirements/use-cases/UC-05-describe-architecture-vision.md) |
-| User Stories | [US-041: Capture an Existing Entity in a Solution as Modified](../../../requirements/user-stories/US-041-delta-modified.md) (AC1–AC5, realigned) |
-| Requirements | [REQ-040: Capture the EntityDeltas of a solution](../../../requirements/req/REQ-040-capture-entity-deltas.md) (`modified`, AC3, AC5, AC6; editing a delta) |
-| ADRs | [ADR-022: Structured property model](../../../adrs/ADR-022-structured-property-model.md), [ADR-028: Backend layered architecture](../../../adrs/ADR-028-backend-layered-architecture.md), [ADR-032: Authorization model](../../../adrs/ADR-032-authorization-model.md), [ADR-033: Audit trail](../../../adrs/ADR-033-audit-trail-hardening.md), [ADR-015: Database migration](../../../adrs/ADR-015-db-migration.md), [ADR-031: Screen prototypes](../../../adrs/ADR-031-ui-prototyping-storybook.md) |
-| Sprint / Milestone | S11 / Milestone 2 ([Sprint-Plan](../../../docs/sprint-plan.md)) |
+| Use Case | [UC-05: Describe the Architecture Vision of a Change Initiative](../../../../requirements/use-cases/UC-05-describe-architecture-vision.md) |
+| User Stories | [US-041: Capture an Existing Entity in a Solution as Modified](../../../../requirements/user-stories/US-041-delta-modified.md) (AC1–AC5, realigned) |
+| Requirements | [REQ-040: Capture the EntityDeltas of a solution](../../../../requirements/req/REQ-040-capture-entity-deltas.md) (`modified`, AC3, AC5, AC6; editing a delta) |
+| ADRs | [ADR-022: Structured property model](../../../../adrs/ADR-022-structured-property-model.md), [ADR-028: Backend layered architecture](../../../../adrs/ADR-028-backend-layered-architecture.md), [ADR-032: Authorization model](../../../../adrs/ADR-032-authorization-model.md), [ADR-033: Audit trail](../../../../adrs/ADR-033-audit-trail-hardening.md), [ADR-015: Database migration](../../../../adrs/ADR-015-db-migration.md), [ADR-031: Screen prototypes](../../../../adrs/ADR-031-ui-prototyping-storybook.md) |
+| Sprint / Milestone | S11 / Milestone 2 ([Sprint-Plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

@@ -4,17 +4,17 @@
 
 The hierarchy of element entities (US-135, change `us-135-component-hierarchy`) is not visible on diagrams: placing an entity with children shows only the entity. The owner decided on 2026-11-20 that placing an entity with children asks whether its direct children are shown too; if so, they are nested in it as in an ArchiMate composition, and the parent becomes a container that grows with them. The technique also serves the pools and lanes of BPMN (change 18) and comes before BPMN.
 
-This is S17 change 16 ([sprint plan](../../../docs/sprint-plan.md)).
+This is S17 change 16 ([sprint plan](../../../../docs/sprint-plan.md)).
 
 ## Traceability
 
 | Artifact | Reference |
 |---|---|
-| User story | [US-074](../../../requirements/user-stories/US-074-create-process-diagram-and-place-bpmn-elements.md) (pools and lanes as containers follow with change 18) |
+| User story | [US-074](../../../../requirements/user-stories/US-074-create-process-diagram-and-place-bpmn-elements.md) (pools and lanes as containers follow with change 18) |
 | Use case | UC-10, UC-13 (hierarchy, US-135) |
-| ADRs | [ADR-007](../../../adrs/ADR-007-canvas-library.md) (canvas library), [ADR-021](../../../adrs/ADR-021-implicit-parent-child-connection.md) (hierarchy), [ADR-032](../../../adrs/ADR-032-authorization-model.md), [ADR-051](../../../adrs/ADR-051-backend-module-cut.md) |
+| ADRs | [ADR-007](../../../../adrs/ADR-007-canvas-library.md) (canvas library), [ADR-021](../../../../adrs/ADR-021-implicit-parent-child-connection.md) (hierarchy), [ADR-032](../../../../adrs/ADR-032-authorization-model.md), [ADR-051](../../../../adrs/ADR-051-backend-module-cut.md) |
 | Screens | SCR-021 "Diagram editor", SCR-031 "Viewpoints" |
-| Sprint / Milestone | S17 / Milestone 3 ([sprint plan](../../../docs/sprint-plan.md)) |
+| Sprint / Milestone | S17 / Milestone 3 ([sprint plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

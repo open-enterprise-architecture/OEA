@@ -8,7 +8,7 @@
 
 ## Context and Problem
 
-With the walking-skeleton change [us-049-show-catalog-data](../openspec/changes/us-049-show-catalog-data/design.md), the catalog page becomes the first view with user-controlled view state: sort column, sort direction and page. Later stories add filters (REQ-046 AC3), join modes and saved views (REQ-048), and further list and table views follow (navigation tree, dashboards, solution diffs).
+With the walking-skeleton change [us-049-show-catalog-data](../openspec/changes/archive/2026-10-22-us-049-show-catalog-data/design.md), the catalog page becomes the first view with user-controlled view state: sort column, sort direction and page. Later stories add filters (REQ-046 AC3), join modes and saved views (REQ-048), and further list and table views follow (navigation tree, dashboards, solution diffs).
 
 If this state lives only in component state, it is lost as soon as the reader leaves the view: after opening another page and navigating back, or after a reload, the catalog starts again at page 1 in the default order. Readers who work through a long catalog page by page, or who compare entries in a sorted list, have to rebuild their view every time. The decision is needed now because the catalog table is the pattern that later views copy.
 

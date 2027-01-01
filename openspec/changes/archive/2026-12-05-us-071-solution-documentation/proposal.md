@@ -2,17 +2,17 @@
 
 ## Why
 
-Changes 1 to 3 of S19 ([sprint plan](../../../docs/sprint-plan.md)) brought the documentation of an entity in the repository: collections, chapters, versions, Markdown, Mermaid, OEA diagrams, PlantUML and Draw.io. Inside a solution the documentation is hidden today (the tab "Documentation" of SCR-012 is hidden in the state of a solution). A solution architect who plans a change in a solution cannot document the planned state there. This is S19 change 4 of 4. The documentation becomes part of the solution's state and is taken over into the repository at the go-live, with a merge where the repository changed in the meantime.
+Changes 1 to 3 of S19 ([sprint plan](../../../../docs/sprint-plan.md)) brought the documentation of an entity in the repository: collections, chapters, versions, Markdown, Mermaid, OEA diagrams, PlantUML and Draw.io. Inside a solution the documentation is hidden today (the tab "Documentation" of SCR-012 is hidden in the state of a solution). A solution architect who plans a change in a solution cannot document the planned state there. This is S19 change 4 of 4. The documentation becomes part of the solution's state and is taken over into the repository at the go-live, with a merge where the repository changed in the meantime.
 
 ## Traceability
 
 | Artifact | Reference |
 |---|---|
-| User stories | [US-071](../../../requirements/user-stories/US-071-answer-arc42-question.md), new US-158 "Document within a solution" |
-| Requirements | [REQ-069](../../../requirements/req/REQ-069-edit-arc42-documentation.md), new REQ-206 "Documentation in solutions" |
-| Use cases | [UC-09](../../../requirements/use-cases/UC-09-document-solution-architecture-arc42.md), UC-05 (solution) |
+| User stories | [US-071](../../../../requirements/user-stories/US-071-answer-arc42-question.md), new US-158 "Document within a solution" |
+| Requirements | [REQ-069](../../../../requirements/req/REQ-069-edit-arc42-documentation.md), new REQ-206 "Documentation in solutions" |
+| Use cases | [UC-09](../../../../requirements/use-cases/UC-09-document-solution-architecture-arc42.md), UC-05 (solution) |
 | Screens | SCR-069 "Entity documentation" (the state of a solution), SCR-012 (tab "Documentation" in a solution), SCR-061 "Solution" (area "Documentation"), new SCR-070 "Resolve documentation conflicts" |
-| Sprint / Milestone | S19 / Milestone 4 ([sprint plan](../../../docs/sprint-plan.md)) |
+| Sprint / Milestone | S19 / Milestone 4 ([sprint plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

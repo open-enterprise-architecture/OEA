@@ -6,17 +6,17 @@ Real architectures are hierarchical: an ERP system contains a finance and a logi
 
 The entity table already carries `parent_entity_id`, `is_structural_grouper` and `auto_created` (V6), but no operation writes them.
 
-This is S16 change 2 ([sprint plan](../../../docs/sprint-plan.md), UC-13 2/2). It builds on change 1 (`us-132-solution-browser`, the browser tab) and takes migration V42.
+This is S16 change 2 ([sprint plan](../../../../docs/sprint-plan.md), UC-13 2/2). It builds on change 1 (`us-132-solution-browser`, the browser tab) and takes migration V42.
 
 ## Traceability
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-13](../../../requirements/use-cases/UC-13-manage-navigation-tree.md) |
-| User Story | [US-135](../../../requirements/user-stories/US-135-place-component-hierarchically.md) (AC1–AC3), [US-136](../../../requirements/user-stories/US-136-structuring-aid-without-connection.md) (AC1–AC3) |
-| Requirements | [REQ-141](../../../requirements/req/REQ-141-component-hierarchy-explorer.md), [REQ-142](../../../requirements/req/REQ-142-implicit-parent-child-connection.md) |
-| ADRs | [ADR-020](../../../adrs/ADR-020-explorer-navigation-model.md), [ADR-021](../../../adrs/ADR-021-implicit-parent-child-connection.md) (implicit connection), [ADR-022](../../../adrs/ADR-022-structured-property-model.md) (versions as deltas), [ADR-032](../../../adrs/ADR-032-authorization-model.md), [ADR-051](../../../adrs/ADR-051-backend-module-cut.md) |
-| Sprint / Milestone | S16 / Milestone 3 ([sprint plan](../../../docs/sprint-plan.md)) |
+| Use Case | [UC-13](../../../../requirements/use-cases/UC-13-manage-navigation-tree.md) |
+| User Story | [US-135](../../../../requirements/user-stories/US-135-place-component-hierarchically.md) (AC1–AC3), [US-136](../../../../requirements/user-stories/US-136-structuring-aid-without-connection.md) (AC1–AC3) |
+| Requirements | [REQ-141](../../../../requirements/req/REQ-141-component-hierarchy-explorer.md), [REQ-142](../../../../requirements/req/REQ-142-implicit-parent-child-connection.md) |
+| ADRs | [ADR-020](../../../../adrs/ADR-020-explorer-navigation-model.md), [ADR-021](../../../../adrs/ADR-021-implicit-parent-child-connection.md) (implicit connection), [ADR-022](../../../../adrs/ADR-022-structured-property-model.md) (versions as deltas), [ADR-032](../../../../adrs/ADR-032-authorization-model.md), [ADR-051](../../../../adrs/ADR-051-backend-module-cut.md) |
+| Sprint / Milestone | S16 / Milestone 3 ([sprint plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

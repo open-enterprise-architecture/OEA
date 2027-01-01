@@ -14,11 +14,11 @@ The change adds the minimal local variant of UC-01 (A5) and UC-03:
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-01: Login](../../../requirements/use-cases/UC-01-login.md) (A5 local login), [UC-03: Set up authentication method](../../../requirements/use-cases/UC-03-set-up-authentication-method.md) |
-| User Stories | [US-011: Minimal password variant](../../../requirements/user-stories/US-011-password-minimal.md); [US-023: Initial password by an administrator](../../../requirements/user-stories/US-023-initial-password-admin.md); [US-006: Generic error message](../../../requirements/user-stories/US-006-generic-error-message.md) AC2 |
-| Requirements | [REQ-011](../../../requirements/req/REQ-011-username-password-minimal.md); [REQ-024](../../../requirements/req/REQ-024-initial-password-admin.md); [REQ-173](../../../requirements/req/REQ-173-account-recovery-temporary-passwords.md) AC1, AC2; [REQ-006](../../../requirements/req/REQ-006-no-account-existence-disclosure.md); REQ-168 (throttling), REQ-169 (argon2id) |
-| ADRs | [ADR-006](../../../adrs/ADR-006-auth-stack-choice.md) (local authentication next to the IdPs), [ADR-032](../../../adrs/ADR-032-authorization-model.md) (sessions, SoD-8), [ADR-042](../../../adrs/ADR-042-setup-phase-without-second-factor.md), [ADR-031](../../../adrs/ADR-031-ui-prototyping-storybook.md) (screen stories) |
-| Sprint / Milestone | S5 change 1 ([Sprint plan](../../../docs/sprint-plan.md)) |
+| Use Case | [UC-01: Login](../../../../requirements/use-cases/UC-01-login.md) (A5 local login), [UC-03: Set up authentication method](../../../../requirements/use-cases/UC-03-set-up-authentication-method.md) |
+| User Stories | [US-011: Minimal password variant](../../../../requirements/user-stories/US-011-password-minimal.md); [US-023: Initial password by an administrator](../../../../requirements/user-stories/US-023-initial-password-admin.md); [US-006: Generic error message](../../../../requirements/user-stories/US-006-generic-error-message.md) AC2 |
+| Requirements | [REQ-011](../../../../requirements/req/REQ-011-username-password-minimal.md); [REQ-024](../../../../requirements/req/REQ-024-initial-password-admin.md); [REQ-173](../../../../requirements/req/REQ-173-account-recovery-temporary-passwords.md) AC1, AC2; [REQ-006](../../../../requirements/req/REQ-006-no-account-existence-disclosure.md); REQ-168 (throttling), REQ-169 (argon2id) |
+| ADRs | [ADR-006](../../../../adrs/ADR-006-auth-stack-choice.md) (local authentication next to the IdPs), [ADR-032](../../../../adrs/ADR-032-authorization-model.md) (sessions, SoD-8), [ADR-042](../../../../adrs/ADR-042-setup-phase-without-second-factor.md), [ADR-031](../../../../adrs/ADR-031-ui-prototyping-storybook.md) (screen stories) |
+| Sprint / Milestone | S5 change 1 ([Sprint plan](../../../../docs/sprint-plan.md)) |
 
 **Realigned sections** (non-binding details made concrete by this change):
 

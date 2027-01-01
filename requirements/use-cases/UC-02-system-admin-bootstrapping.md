@@ -53,7 +53,7 @@ UC_Account ..> UC_Audit : <<include>>
 
 ## Goal in Context
 
-A freshly installed OEA instance contains neither persons nor roles nor an IdP configuration. UC-01 (Login) requires that a [Person](../../business-objects/person.md) with an active [Role](../../business-objects/role.md) already exists – by definition this is not the case at initial installation (chicken-and-egg problem). Max therefore needs to obtain a first privileged access before he can configure the instance for actual operation (IdP connection, first persons/roles).
+A freshly installed OEA instance contains neither persons nor roles nor an IdP configuration. UC-01 (Login) requires that a [Person](../../business-objects/person.md) with an active [authorization role](../../business-objects/authorization-role.md) already exists – by definition this is not the case at initial installation (chicken-and-egg problem). Max therefore needs to obtain a first privileged access before he can configure the instance for actual operation (IdP connection, first persons/roles).
 
 ## Persona and Story
 
@@ -72,7 +72,7 @@ A freshly installed OEA instance contains neither persons nor roles nor an IdP c
 
 - [ ] The OEA instance is freshly installed
 - [ ] No [System Admin Account](../../business-objects/system-admin-account.md) exists yet for this instance
-- [ ] No [Person](../../business-objects/person.md)/[Role](../../business-objects/role.md) data exist yet through which a regular login (UC-01) would be possible
+- [ ] No [Person](../../business-objects/person.md)/[authorization role](../../business-objects/authorization-role.md) data exist yet through which a regular login (UC-01) would be possible
 
 ## Postconditions
 

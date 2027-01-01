@@ -22,7 +22,7 @@ references:
     - catalog
     - metamodel-configuration
     - person
-    - role
+    - authorization-role
   concept:
     - concept/70-platform/21-api-architecture.md
   related_use_cases:
@@ -253,7 +253,7 @@ As CIO, I want to open a clear dashboard with the most important architecture me
 | [catalog](../../business-objects/catalog.md) | read | DataSource for table widgets (CatalogQueryDataSource) |
 | [metamodel-configuration](../../business-objects/metamodel-configuration.md) | read | Provides available EntityTypes and PropertyDefinitions for configurator dropdowns |
 | [person](../../business-objects/person.md) | read | Authentication; `createdBy` of the dashboard |
-| [role](../../business-objects/role.md) | read | Permission check: read vs. create/edit |
+| [authorization-role](../../business-objects/authorization-role.md) | read | Permission check: read vs. create/edit |
 
 ## Acceptance Criteria
 

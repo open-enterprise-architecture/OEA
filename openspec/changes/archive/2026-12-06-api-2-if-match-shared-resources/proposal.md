@@ -4,16 +4,16 @@
 
 Of the implemented `PUT`, `PATCH` and `DELETE` operations, only some require `If-Match`. 30 operations on shared mutable resources have no protection against lost updates: plateaus, solution deltas, the configuration of catalogs, the navigation tree and most administration settings (2 more are the own resources under `/me/`). 6 `POST` operations that change such a resource have none either. 14 metamodel operations accept `If-Match` but proceed without it. Several architects edit these resources at the same time, so the last save silently overwrites the others.
 
-This is finding API-2 (Medium) of the [architecture review 2026-11](../../../docs/reviews/architecture-2026-11.md), issue #257 (related: #69).
+This is finding API-2 (Medium) of the [architecture review 2026-11](../../../../docs/reviews/architecture-2026-11.md), issue #257 (related: #69).
 
 ## Traceability
 
 | Artifact | Reference |
 |---|---|
 | Issue | [#257](https://github.com/open-enterprise-architecture/OEA/issues/257) (related: [#69](https://github.com/open-enterprise-architecture/OEA/issues/69)) |
-| Review | API-2 of the [architecture review 2026-11](../../../docs/reviews/architecture-2026-11.md) |
-| Requirements | [UC-04](../../../requirements/use-cases/UC-04-configure-metamodel.md) A5, [REQ-032](../../../requirements/req/REQ-032-entitytype-gui-configuration.md) (optimistic locking of the metamodel) |
-| ADRs | [ADR-013](../../../adrs/ADR-013-api-style.md) (spec-first contract), [ADR-016](../../../adrs/ADR-016-persistence-strategy.md) (optimistic locking), new [ADR-052](../../../adrs/ADR-052-optimistic-locking-shared-resources.md) |
+| Review | API-2 of the [architecture review 2026-11](../../../../docs/reviews/architecture-2026-11.md) |
+| Requirements | [UC-04](../../../../requirements/use-cases/UC-04-configure-metamodel.md) A5, [REQ-032](../../../../requirements/req/REQ-032-entitytype-gui-configuration.md) (optimistic locking of the metamodel) |
+| ADRs | [ADR-013](../../../../adrs/ADR-013-api-style.md) (spec-first contract), [ADR-016](../../../../adrs/ADR-016-persistence-strategy.md) (optimistic locking), new [ADR-052](../../../../adrs/ADR-052-optimistic-locking-shared-resources.md) |
 | Sprint | not assigned in `docs/sprint-plan.md`; review follow-up |
 | Screens | SCR-020 (catalog), SCR-030 (metamodel settings and translations), SCR-032 and SCR-040 (visibility), SCR-041 (service accounts), SCR-055 (navigation tree), SCR-061 and SCR-063 (deltas), SCR-065 and SCR-066 (plateaus) |
 

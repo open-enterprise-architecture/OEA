@@ -2,7 +2,7 @@
 
 ## Why
 
-S20 change 4, third part ([sprint plan](../../../docs/sprint-plan.md)). After `us-071-portal-entity-view` and `us-071-portal-entity-documentation` a portal reader (`portal:read` without `entity:read`, e.g. the CIO) sees an entity on SCR-051 with its overview, connections and documentation, but not how it changed or where its data comes from and goes to. The legacy mockup of SCR-051 shows the tabs "Lineage" and "History" next to the others.
+S20 change 4, third part ([sprint plan](../../../../docs/sprint-plan.md)). After `us-071-portal-entity-view` and `us-071-portal-entity-documentation` a portal reader (`portal:read` without `entity:read`, e.g. the CIO) sees an entity on SCR-051 with its overview, connections and documentation, but not how it changed or where its data comes from and goes to. The legacy mockup of SCR-051 shows the tabs "Lineage" and "History" next to the others.
 
 The owner decided on 2026-12-10:
 
@@ -13,7 +13,7 @@ The owner decided on 2026-12-10:
 
 | Artifact | Reference |
 |---|---|
-| User stories | [US-071](../../../requirements/user-stories/US-071-answer-arc42-question.md) (portal view SCR-051), [US-098](../../../requirements/user-stories/US-098-version-history-timeline.md), US-099, US-065 |
+| User stories | [US-071](../../../../requirements/user-stories/US-071-answer-arc42-question.md) (portal view SCR-051), [US-098](../../../../requirements/user-stories/US-098-version-history-timeline.md), US-099, US-065 |
 | Requirements | REQ-098 (history timeline), REQ-099 (diff view), REQ-062 (data lineage), REQ-160 (visibility on all read channels), REQ-128 (override audit) |
 | Use cases | UC-14 (version history), UC-08 (data lineage), UC-06 |
 | Sprint | S20, change 4c (after `us-071-portal-entity-documentation`) |

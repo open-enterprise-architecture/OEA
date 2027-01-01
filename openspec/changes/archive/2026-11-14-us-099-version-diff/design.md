@@ -30,15 +30,15 @@
 
 ## Architecture Constraints
 
-- [ADR-022](../../../adrs/ADR-022-structured-property-model.md): the history tables stay the only source. A state is computed on read and never stored.
-- [ADR-028](../../../adrs/ADR-028-backend-layered-architecture.md):
+- [ADR-022](../../../../adrs/ADR-022-structured-property-model.md): the history tables stay the only source. A state is computed on read and never stored.
+- [ADR-028](../../../../adrs/ADR-028-backend-layered-architecture.md):
   - the SQL of the reconstruction lives in `core/entity` next to `EntityHistoryStore`;
   - state, diff and the visibility rule live in `app/history`;
   - the operations carry the tag `Entities`, so `EntityHistoryController`, which implements `EntitiesApi`, gets them;
   - the api layer uses app-layer records only.
-- [ADR-032](../../../adrs/ADR-032-authorization-model.md): both operations need `entity:read` through `x-oea-authorization`.
-- [ADR-033](../../../adrs/ADR-033-audit-trail-hardening.md): override reads are audited as in the catalog, in their own transaction, since the read is read-only.
-- [ADR-031](../../../adrs/ADR-031-ui-prototyping-storybook.md): the new states of SCR-026 go into its story first.
+- [ADR-032](../../../../adrs/ADR-032-authorization-model.md): both operations need `entity:read` through `x-oea-authorization`.
+- [ADR-033](../../../../adrs/ADR-033-audit-trail-hardening.md): override reads are audited as in the catalog, in their own transaction, since the read is read-only.
+- [ADR-031](../../../../adrs/ADR-031-ui-prototyping-storybook.md): the new states of SCR-026 go into its story first.
 
 ## Decisions
 

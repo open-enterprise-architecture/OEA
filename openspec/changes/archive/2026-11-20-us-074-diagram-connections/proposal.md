@@ -9,17 +9,17 @@ The canvas (changes 11 and 12) places and edits entities, but shows no connectio
 - not every connection between two shapes needs to show;
 - a connected new element is placed at the default length of the connection metatype.
 
-This is S17 change 13 ([sprint plan](../../../docs/sprint-plan.md)).
+This is S17 change 13 ([sprint plan](../../../../docs/sprint-plan.md)).
 
 ## Traceability
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-10](../../../requirements/use-cases/UC-10-model-business-processes.md) step 7 |
-| User Story | [US-074](../../../requirements/user-stories/US-074-create-process-diagram-and-place-bpmn-elements.md) AC6, AC7 (generic part), AC8 (connections) |
-| Business Object | [Diagram](../../../business-objects/diagram.md) (DiagramEdge) |
-| ADRs | [ADR-032](../../../adrs/ADR-032-authorization-model.md), [ADR-033](../../../adrs/ADR-033-audit-trail-hardening.md), [ADR-051](../../../adrs/ADR-051-backend-module-cut.md) |
-| Sprint / Milestone | S17 / Milestone 3 ([sprint plan](../../../docs/sprint-plan.md)) |
+| Use Case | [UC-10](../../../../requirements/use-cases/UC-10-model-business-processes.md) step 7 |
+| User Story | [US-074](../../../../requirements/user-stories/US-074-create-process-diagram-and-place-bpmn-elements.md) AC6, AC7 (generic part), AC8 (connections) |
+| Business Object | [Diagram](../../../../business-objects/diagram.md) (DiagramEdge) |
+| ADRs | [ADR-032](../../../../adrs/ADR-032-authorization-model.md), [ADR-033](../../../../adrs/ADR-033-audit-trail-hardening.md), [ADR-051](../../../../adrs/ADR-051-backend-module-cut.md) |
+| Sprint / Milestone | S17 / Milestone 3 ([sprint plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

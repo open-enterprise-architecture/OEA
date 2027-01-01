@@ -13,13 +13,13 @@ This is S9 change 6 of the cut of 2026-11-05 (see `us-048-catalog-joins`): the p
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-06: Create, Configure and Use an Architecture Catalog](../../../requirements/use-cases/UC-06-create-and-use-catalog.md) (readers use the catalog) |
-| Requirements | [REQ-187: HTTP Security Headers, CORS, CSRF and Cookie Attributes](../../../requirements/req/REQ-187-http-security-baseline.md) (AC1 for portal responses), [REQ-160: Property Visibility Enforced on Every Read Channel](../../../requirements/req/REQ-160-visibility-on-all-read-channels.md) (portal channel), [REQ-124: Extend PropertyDefinition with visibilityMode](../../../requirements/req/REQ-124-propertydefinition-visibilitymode.md) |
+| Use Case | [UC-06: Create, Configure and Use an Architecture Catalog](../../../../requirements/use-cases/UC-06-create-and-use-catalog.md) (readers use the catalog) |
+| Requirements | [REQ-187: HTTP Security Headers, CORS, CSRF and Cookie Attributes](../../../../requirements/req/REQ-187-http-security-baseline.md) (AC1 for portal responses), [REQ-160: Property Visibility Enforced on Every Read Channel](../../../../requirements/req/REQ-160-visibility-on-all-read-channels.md) (portal channel), [REQ-124: Extend PropertyDefinition with visibilityMode](../../../../requirements/req/REQ-124-propertydefinition-visibilitymode.md) |
 | Issues | [#67: align /portal/catalog with the catalog query](https://github.com/open-enterprise-architecture/OEA/issues/67), [#76: production delivery and security headers of the web portal (WS-03)](https://github.com/open-enterprise-architecture/OEA/issues/76) |
-| ADRs | [ADR-013: API Style](../../../adrs/ADR-013-api-style.md) (spec-first), [ADR-032: Authorization Model](../../../adrs/ADR-032-authorization-model.md) (§8), [ADR-036](../../../adrs/ADR-036-dev-test-identity-provider.md) (§3 operator setup), [ADR-031](../../../adrs/ADR-031-ui-prototyping-storybook.md), [ADR-045: User Manual](../../../adrs/ADR-045-user-manual.md) |
-| Security review | [Re-review of the walking skeleton](../../../security-reviews/walking-skeleton-2026-10.md), finding WS-03 |
+| ADRs | [ADR-013: API Style](../../../../adrs/ADR-013-api-style.md) (spec-first), [ADR-032: Authorization Model](../../../../adrs/ADR-032-authorization-model.md) (§8), [ADR-036](../../../../adrs/ADR-036-dev-test-identity-provider.md) (§3 operator setup), [ADR-031](../../../../adrs/ADR-031-ui-prototyping-storybook.md), [ADR-045: User Manual](../../../../adrs/ADR-045-user-manual.md) |
+| Security review | [Re-review of the walking skeleton](../../../../security-reviews/walking-skeleton-2026-10.md), finding WS-03 |
 | Screen | SCR-050 Portal home page / catalog overview (legacy mockup, becomes a story) |
-| Sprint / Milestone | S9 / Milestone 2 ([Sprint-Plan](../../../docs/sprint-plan.md)) |
+| Sprint / Milestone | S9 / Milestone 2 ([Sprint-Plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

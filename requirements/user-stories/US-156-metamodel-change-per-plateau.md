@@ -14,7 +14,7 @@ As Kurt – Lead Enterprise Architect, I want to be asked once per target platea
 
 **Use Case**: [UC-04: Configure the Metamodel](../use-cases/UC-04-configure-metamodel.md); [UC-11](../use-cases/UC-11-define-plateau-and-go-live.md)
 **Persona**: [SH-03: Kurt – Lead Enterprise Architect](../../business-analysis/stakeholders/SH-03-kurt-lead-enterprise-architect.md)
-**Requirements**: [REQ-032: EntityType GUI configuration](../req/REQ-032-entitytype-gui-configuration.md) (AC4), [REQ-037: Architecture metamodel extension](../req/REQ-037-architecture-metamodel-extension.md)
+**Requirements**: [REQ-032: Configure custom EntityTypes via GUI](../req/REQ-032-entitytype-gui-configuration.md) (AC4), [REQ-037: Architecture metamodel extension](../req/REQ-037-architecture-metamodel-extension.md)
 
 ## Acceptance Criteria
 

@@ -2,23 +2,23 @@
 
 ## Why
 
-The necessity of a property mapping can only be set once, when the mapping is created; a metamodel that evolves – a property that becomes mandatory from a certain date – needs a new mapping entry by effective date that keeps the history ([US-137](../../../requirements/user-stories/US-137-change-property-mapping-effective-date.md), [REQ-148](../../../requirements/req/REQ-148-property-mapping-effective-date.md)). The table already holds `valid_from`, and the entity validation already applies the latest entry not after today (ADR-022).
+The necessity of a property mapping can only be set once, when the mapping is created; a metamodel that evolves – a property that becomes mandatory from a certain date – needs a new mapping entry by effective date that keeps the history ([US-137](../../../../requirements/user-stories/US-137-change-property-mapping-effective-date.md), [REQ-148](../../../../requirements/req/REQ-148-property-mapping-effective-date.md)). The table already holds `valid_from`, and the entity validation already applies the latest entry not after today (ADR-022).
 
 The owner decided on 2026-10-31:
 
 - entities that miss a property becoming mandatory at a future date are marked on that date, not before;
-- the necessity of package mappings may be overridden by organization entries with an effective date; this and the extensions of change 1 are decided in [ADR-049](../../../adrs/ADR-049-organization-extensions-of-packages.md), which refines ADR-002;
+- the necessity of package mappings may be overridden by organization entries with an effective date; this and the extensions of change 1 are decided in [ADR-049](../../../../adrs/ADR-049-organization-extensions-of-packages.md), which refines ADR-002;
 - an effective date in the past is allowed and takes effect at once.
 
 ## Traceability
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-04: Configure metamodel](../../../requirements/use-cases/UC-04-configure-metamodel.md) |
-| User Stories | [US-137: Change property mapping by effective date](../../../requirements/user-stories/US-137-change-property-mapping-effective-date.md) |
-| Requirements | [REQ-148](../../../requirements/req/REQ-148-property-mapping-effective-date.md); [REQ-149](../../../requirements/req/REQ-149-property-validation-necessity.md) |
-| ADRs | [ADR-022](../../../adrs/ADR-022-structured-property-model.md) (effective date), [ADR-049](../../../adrs/ADR-049-organization-extensions-of-packages.md) (organization extensions of packages, new), [ADR-002](../../../adrs/ADR-002-continuum-repository.md) (scopes), [ADR-013](../../../adrs/ADR-013-api-style.md) |
-| Sprint / Milestone | S7 change 2 ([Sprint plan](../../../docs/sprint-plan.md)) |
+| Use Case | [UC-04: Configure metamodel](../../../../requirements/use-cases/UC-04-configure-metamodel.md) |
+| User Stories | [US-137: Change property mapping by effective date](../../../../requirements/user-stories/US-137-change-property-mapping-effective-date.md) |
+| Requirements | [REQ-148](../../../../requirements/req/REQ-148-property-mapping-effective-date.md); [REQ-149](../../../../requirements/req/REQ-149-property-validation-necessity.md) |
+| ADRs | [ADR-022](../../../../adrs/ADR-022-structured-property-model.md) (effective date), [ADR-049](../../../../adrs/ADR-049-organization-extensions-of-packages.md) (organization extensions of packages, new), [ADR-002](../../../../adrs/ADR-002-continuum-repository.md) (scopes), [ADR-013](../../../../adrs/ADR-013-api-style.md) |
+| Sprint / Milestone | S7 change 2 ([Sprint plan](../../../../docs/sprint-plan.md)) |
 
 **Realigned sections** (non-binding details made concrete by this change):
 

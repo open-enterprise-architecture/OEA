@@ -8,7 +8,7 @@ This is change 6 of S22, from US-166. It builds on the following:
 - the notes and the comment threads of US-165, whose detachment is derived from whether the anchor is shown;
 - the offline merge of US-164.
 
-The business object [Diagram](../../../business-objects/diagram.md) defines `DiagramCheckpoint` with `operationSeq`. The operation log is never pruned.
+The business object [Diagram](../../../../business-objects/diagram.md) defines `DiagramCheckpoint` with `operationSeq`. The operation log is never pruned.
 
 The owner decided the following on 2026-12-18:
 

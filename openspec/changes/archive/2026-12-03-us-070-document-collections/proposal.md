@@ -2,18 +2,18 @@
 
 ## Why
 
-UC-09 documents entities in a structured way, for example a system according to Arc42. Operators define documentation types (document collections) with chapter templates and assign them to entity types; the content is written per entity. Nothing of this exists yet. This is S19 change 1 of 2 ([sprint plan](../../../docs/sprint-plan.md)): the definitions in the metamodel and the Arc42 template. Change 2, `us-071-entity-documentation`, brings the documentation of an entity with the editor and the diagrams.
+UC-09 documents entities in a structured way, for example a system according to Arc42. Operators define documentation types (document collections) with chapter templates and assign them to entity types; the content is written per entity. Nothing of this exists yet. This is S19 change 1 of 2 ([sprint plan](../../../../docs/sprint-plan.md)): the definitions in the metamodel and the Arc42 template. Change 2, `us-071-entity-documentation`, brings the documentation of an entity with the editor and the diagrams.
 
 ## Traceability
 
 | Artifact | Reference |
 |---|---|
-| User story | [US-070](../../../requirements/user-stories/US-070-configure-arc42-chapter-collection.md) |
-| Requirement | [REQ-067](../../../requirements/req/REQ-067-arc42-chapter-collection.md) |
+| User story | [US-070](../../../../requirements/user-stories/US-070-configure-arc42-chapter-collection.md) |
+| Requirement | [REQ-067](../../../../requirements/req/REQ-067-arc42-chapter-collection.md) |
 | Use case | UC-09, UC-04 |
-| Business object | [document collection](../../../business-objects/document-collection.md) |
+| Business object | [document collection](../../../../business-objects/document-collection.md) |
 | Screen | SCR-030 "Metamodel" (section "Document collections") |
-| Sprint / Milestone | S19 / Milestone 4 ([sprint plan](../../../docs/sprint-plan.md)) |
+| Sprint / Milestone | S19 / Milestone 4 ([sprint plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

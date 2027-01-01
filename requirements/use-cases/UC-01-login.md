@@ -14,7 +14,7 @@ secondary_actors:
 references:
   business_objects:
     - person
-    - role
+    - authorization-role
     - local-credential
   concept:
     - concept/70-platform/21-api-architecture.md
@@ -201,7 +201,7 @@ Kurt manages the architecture repository via Git/Markdown, but also uses UI and 
 | Business Object | Operation | Note |
 |---|---|---|
 | [person](../../business-objects/person.md) | read, update | `update` if the lifecycle transition `invited → active` takes place on first login |
-| [role](../../business-objects/role.md) | read | Active authorization role assignments are read to derive permissions; the split into business role and authorization role is pending in the data model (ADR-032 DM-1 to DM-5) |
+| [authorization-role](../../business-objects/authorization-role.md) | read | Active authorization role assignments are read to derive permissions |
 
 ## Acceptance Criteria
 

@@ -27,16 +27,16 @@
 
 ## Architecture Constraints
 
-- [ADR-028](../../../adrs/ADR-028-backend-layered-architecture.md) (amended 2026-11-13):
+- [ADR-028](../../../../adrs/ADR-028-backend-layered-architecture.md) (amended 2026-11-13):
   - the SQL of the history read lives in `core/entity` next to the writers;
   - the timeline with the visibility rule lives in a new feature package `app/history`;
   - the settings live in `app/metamodel`, next to the property visibility;
   - the controllers live in `api`: `EntityHistoryController` implements the generated `EntitiesApi`; `getHistoryVisibility` and `updateHistoryVisibility` carry the tag `Admin` and therefore live in `AdminController`, since one generated interface per tag can have only one controller (a split of the tag `Admin` is a change of its own);
   - `app/history` uses `app/metamodel` (for `PropertyAccess` and the settings), not the other way round, so the cycle rule holds.
-- [ADR-032](../../../adrs/ADR-032-authorization-model.md): authorization comes from `x-oea-authorization` (`entity:read`, `visibility:configure`). SoD-2: `metamodel:write` does not include `visibility:configure`.
-- [ADR-033](../../../adrs/ADR-033-audit-trail-hardening.md): `visibility.history-changed` is written in the transaction of the change, with the self-benefiting flag like `visibility.changed`.
-- [ADR-022](../../../adrs/ADR-022-structured-property-model.md): the history is append-only and stays the only source; nothing is copied.
-- [ADR-031](../../../adrs/ADR-031-ui-prototyping-storybook.md): SCR-026 first as a Storybook story, then implemented.
+- [ADR-032](../../../../adrs/ADR-032-authorization-model.md): authorization comes from `x-oea-authorization` (`entity:read`, `visibility:configure`). SoD-2: `metamodel:write` does not include `visibility:configure`.
+- [ADR-033](../../../../adrs/ADR-033-audit-trail-hardening.md): `visibility.history-changed` is written in the transaction of the change, with the self-benefiting flag like `visibility.changed`.
+- [ADR-022](../../../../adrs/ADR-022-structured-property-model.md): the history is append-only and stays the only source; nothing is copied.
+- [ADR-031](../../../../adrs/ADR-031-ui-prototyping-storybook.md): SCR-026 first as a Storybook story, then implemented.
 
 ## Decisions
 

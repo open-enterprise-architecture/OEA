@@ -8,11 +8,11 @@ Change 7c of S22, owner decisions of 2026-12-23 and 2026-12-25. A diagram can be
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-24: Collaborate on the architecture in real time](../../../requirements/use-cases/UC-24-collaborate-in-real-time.md) (A2, E1) |
-| User Story | [US-169: Save changes of a solution while offline](../../../requirements/user-stories/US-169-save-solution-changes-offline.md) |
-| Requirements | [REQ-199](../../../requirements/req/REQ-199-co-editing-automatic-merge.md) (AC4), [REQ-203](../../../requirements/req/REQ-203-collaboration-security.md), [REQ-040](../../../requirements/req/REQ-040-capture-entity-deltas.md), [REQ-130](../../../requirements/req/REQ-130-wcag-accessibility.md) |
-| ADRs | [ADR-047](../../../adrs/ADR-047-real-time-collaboration.md), [ADR-052](../../../adrs/ADR-052-optimistic-locking-shared-resources.md), [ADR-032](../../../adrs/ADR-032-authorization-model.md) |
-| Sprint / Milestone | S22 / v1.x ([Sprint-Plan](../../../docs/sprint-plan.md)) |
+| Use Case | [UC-24: Collaborate on the architecture in real time](../../../../requirements/use-cases/UC-24-collaborate-in-real-time.md) (A2, E1) |
+| User Story | [US-169: Save changes of a solution while offline](../../../../requirements/user-stories/US-169-save-solution-changes-offline.md) |
+| Requirements | [REQ-199](../../../../requirements/req/REQ-199-co-editing-automatic-merge.md) (AC4), [REQ-203](../../../../requirements/req/REQ-203-collaboration-security.md), [REQ-040](../../../../requirements/req/REQ-040-capture-entity-deltas.md), [REQ-130](../../../../requirements/req/REQ-130-wcag-accessibility.md) |
+| ADRs | [ADR-047](../../../../adrs/ADR-047-real-time-collaboration.md), [ADR-052](../../../../adrs/ADR-052-optimistic-locking-shared-resources.md), [ADR-032](../../../../adrs/ADR-032-authorization-model.md) |
+| Sprint / Milestone | S22 / v1.x ([Sprint-Plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

@@ -8,11 +8,11 @@ Metatype names, property labels and enum values exist only in the corporate lang
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-04: Configure Metamodel](../../../requirements/use-cases/UC-04-configure-metamodel.md) |
-| User Stories | [US-140: Reload Dynamic Labels in the Frontend](../../../requirements/user-stories/US-140-load-dynamic-labels.md) |
-| Requirements | [REQ-152: Dynamic Labels with ETag Caching](../../../requirements/req/REQ-152-dynamic-labels-etag.md) |
-| ADRs | [ADR-025: I18N Strategy](../../../adrs/ADR-025-i18n-strategy.md), [ADR-049: Organization Extensions of Package Metamodel Content](../../../adrs/ADR-049-organization-extensions-of-packages.md), [ADR-045: User Manual](../../../adrs/ADR-045-user-manual.md) |
-| Sprint / Milestone | S7 / Milestone 1 ([Sprint-Plan](../../../docs/sprint-plan.md)) |
+| Use Case | [UC-04: Configure Metamodel](../../../../requirements/use-cases/UC-04-configure-metamodel.md) |
+| User Stories | [US-140: Reload Dynamic Labels in the Frontend](../../../../requirements/user-stories/US-140-load-dynamic-labels.md) |
+| Requirements | [REQ-152: Dynamic Labels with ETag Caching](../../../../requirements/req/REQ-152-dynamic-labels-etag.md) |
+| ADRs | [ADR-025: I18N Strategy](../../../../adrs/ADR-025-i18n-strategy.md), [ADR-049: Organization Extensions of Package Metamodel Content](../../../../adrs/ADR-049-organization-extensions-of-packages.md), [ADR-045: User Manual](../../../../adrs/ADR-045-user-manual.md) |
+| Sprint / Milestone | S7 / Milestone 1 ([Sprint-Plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

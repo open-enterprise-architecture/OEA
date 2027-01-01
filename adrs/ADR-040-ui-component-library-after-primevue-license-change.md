@@ -129,7 +129,7 @@ Decided by the repository owner on 2026-10-15. Option 5 (Naive UI) remains the f
 **Use Cases / Requirements**:
 
 - [UC-06: Create and Use Catalog](../requirements/use-cases/UC-06-create-and-use-catalog.md)
-- [REQ-075: Platform-independent deployment](../requirements/req/REQ-075-platform-independent-deployment.md)
+- [REQ-075: Platform independence and cloud operability](../requirements/req/REQ-075-platform-independent-deployment.md)
 - [REQ-191: Supply chain integrity](../requirements/req/REQ-191-supply-chain-integrity.md)
 
 ## Notes

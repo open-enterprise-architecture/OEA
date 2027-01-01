@@ -2,15 +2,15 @@
 
 ## Why
 
-S20 change 1 ([sprint plan](../../../docs/sprint-plan.md), owner decisions 2026-12-07). Authors of entity documentation refer to other chapters of the same document by typing their names. A renamed chapter leaves such a reference wrong, and a reader cannot jump to it. US-131 and REQ-134 ask for an ID-stable reference that is inserted with `{{`, always shows the current chapter name and navigates to the chapter.
+S20 change 1 ([sprint plan](../../../../docs/sprint-plan.md), owner decisions 2026-12-07). Authors of entity documentation refer to other chapters of the same document by typing their names. A renamed chapter leaves such a reference wrong, and a reader cannot jump to it. US-131 and REQ-134 ask for an ID-stable reference that is inserted with `{{`, always shows the current chapter name and navigates to the chapter.
 
 ## Traceability
 
 | Artifact | Reference |
 |---|---|
-| User story | [US-131](../../../requirements/user-stories/US-131-document-item-cross-reference.md) AC1 to AC4 |
-| Requirement | [REQ-134](../../../requirements/req/REQ-134-document-item-cross-reference.md) (realigned by this change) |
-| Use case | [UC-09](../../../requirements/use-cases/UC-09-document-solution-architecture-arc42.md) |
+| User story | [US-131](../../../../requirements/user-stories/US-131-document-item-cross-reference.md) AC1 to AC4 |
+| Requirement | [REQ-134](../../../../requirements/req/REQ-134-document-item-cross-reference.md) (realigned by this change) |
+| Use case | [UC-09](../../../../requirements/use-cases/UC-09-document-solution-architecture-arc42.md) |
 | Sprint | S20, change 1 of 7 |
 | Screens | SCR-069 (entity documentation), SCR-070 (documentation conflicts) |
 

@@ -4,8 +4,8 @@
 
 S5 change 6 consolidates the local authentication of persons. Two stories remain open:
 
-- [US-003](../../../requirements/user-stories/US-003-access-without-role.md) (access without role) is already covered by the specs `identity/idp-roles` and `identity/role-assignments`, but it is still in the backlog.
-- [US-008](../../../requirements/user-stories/US-008-login-latency.md) and [REQ-008](../../../requirements/req/REQ-008-login-latency.md) set a latency target that nothing measures yet.
+- [US-003](../../../../requirements/user-stories/US-003-access-without-role.md) (access without role) is already covered by the specs `identity/idp-roles` and `identity/role-assignments`, but it is still in the backlog.
+- [US-008](../../../../requirements/user-stories/US-008-login-latency.md) and [REQ-008](../../../../requirements/req/REQ-008-login-latency.md) set a latency target that nothing measures yet.
 
 The owner decided on 2026-10-30:
 
@@ -16,11 +16,11 @@ The owner decided on 2026-10-30:
 
 | Artifact | Reference |
 |---|---|
-| Use Cases | [UC-01: Login](../../../requirements/use-cases/UC-01-login.md) |
-| User Stories | [US-008: Login latency](../../../requirements/user-stories/US-008-login-latency.md) (AC1); [US-003: Access without role](../../../requirements/user-stories/US-003-access-without-role.md) |
-| Requirements | [REQ-008](../../../requirements/req/REQ-008-login-latency.md); [REQ-003](../../../requirements/req/REQ-003-access-without-role-assignment.md) |
-| ADRs | [ADR-032](../../../adrs/ADR-032-authorization-model.md) (Q16/Q17, permission cache), [ADR-036](../../../adrs/ADR-036-dev-test-identity-provider.md) (development realm for OIDC tests), [ADR-030](../../../adrs/ADR-030-postgresql-only.md) |
-| Sprint / Milestone | S5 change 6 ([Sprint plan](../../../docs/sprint-plan.md)) |
+| Use Cases | [UC-01: Login](../../../../requirements/use-cases/UC-01-login.md) |
+| User Stories | [US-008: Login latency](../../../../requirements/user-stories/US-008-login-latency.md) (AC1); [US-003: Access without role](../../../../requirements/user-stories/US-003-access-without-role.md) |
+| Requirements | [REQ-008](../../../../requirements/req/REQ-008-login-latency.md); [REQ-003](../../../../requirements/req/REQ-003-access-without-role-assignment.md) |
+| ADRs | [ADR-032](../../../../adrs/ADR-032-authorization-model.md) (Q16/Q17, permission cache), [ADR-036](../../../../adrs/ADR-036-dev-test-identity-provider.md) (development realm for OIDC tests), [ADR-030](../../../../adrs/ADR-030-postgresql-only.md) |
+| Sprint / Milestone | S5 change 6 ([Sprint plan](../../../../docs/sprint-plan.md)) |
 
 **Realigned sections** (non-binding details made concrete by this change):
 
