@@ -5,7 +5,7 @@
 Traceability from use cases through requirements to user stories, derived from the
 frontmatter and reference sections of the artifacts.
 
-**Total UCs**: 26 | **Total REQs**: 238 | **Total USs**: 182
+**Total UCs**: 26 | **Total REQs**: 240 | **Total USs**: 185
 
 ---
 
@@ -38,7 +38,7 @@ frontmatter and reference sections of the artifacts.
 | [REQ-135](req/REQ-135-dark-mode-system-default.md) | Dark Mode Support with System Default and User Preference | functional | should | – |
 | [REQ-136](req/REQ-136-local-auth-configurable.md) | Local Authentication Configurable by Operator | functional | must | – |
 | [REQ-137](req/REQ-137-auto-sso-redirect.md) | Automatic SSO Redirect to the Configured Identity Provider | functional | should | – |
-| [REQ-157](req/REQ-157-permission-model.md) | Permission model with explicit permission matrix | functional | must | [US-143](user-stories/US-143-seed-permission-catalog-built-in-roles.md), [US-144](user-stories/US-144-assign-and-revoke-local-role.md), [US-145](user-stories/US-145-reject-self-administration.md), [US-146](user-stories/US-146-protect-last-system-admin-path.md), [US-147](user-stories/US-147-map-idp-group-to-role.md), [US-149](user-stories/US-149-assign-roles-to-service-account.md), [US-151](user-stories/US-151-define-custom-authorization-role.md) |
+| [REQ-157](req/REQ-157-permission-model.md) | Permission model with explicit permission matrix | functional | must | [US-143](user-stories/US-143-seed-permission-catalog-built-in-roles.md), [US-144](user-stories/US-144-assign-and-revoke-local-role.md), [US-145](user-stories/US-145-reject-self-administration.md), [US-146](user-stories/US-146-protect-last-system-admin-path.md), [US-147](user-stories/US-147-map-idp-group-to-role.md), [US-149](user-stories/US-149-assign-roles-to-service-account.md), [US-151](user-stories/US-151-define-custom-authorization-role.md), [US-183](user-stories/US-183-change-delete-custom-role.md) |
 | [REQ-158](req/REQ-158-deny-by-default-authorization.md) | Deny-by-default authorization on every API operation | constraint | must | [US-143](user-stories/US-143-seed-permission-catalog-built-in-roles.md) |
 | [REQ-159](req/REQ-159-object-level-authorization.md) | Object-level authorization for addressed resources | functional | must | – |
 | [REQ-163](req/REQ-163-no-anonymous-access.md) | No anonymous access – every access requires authentication | constraint | must | – |
@@ -141,7 +141,7 @@ frontmatter and reference sections of the artifacts.
 | [REQ-148](req/REQ-148-property-mapping-effective-date.md) | Property Mapping Effective Date Changeable | functional | should | [US-137](user-stories/US-137-change-property-mapping-effective-date.md) |
 | [REQ-149](req/REQ-149-property-validation-necessity.md) | Property Validation by Necessity | functional | must | [US-138](user-stories/US-138-property-validation-mandatory-warning.md), [US-172](user-stories/US-172-message-log.md) |
 | [REQ-152](req/REQ-152-dynamic-labels-etag.md) | Dynamic Labels with ETag Caching | interface | must | [US-140](user-stories/US-140-load-dynamic-labels.md) |
-| [REQ-157](req/REQ-157-permission-model.md) | Permission model with explicit permission matrix | functional | must | [US-143](user-stories/US-143-seed-permission-catalog-built-in-roles.md), [US-144](user-stories/US-144-assign-and-revoke-local-role.md), [US-145](user-stories/US-145-reject-self-administration.md), [US-146](user-stories/US-146-protect-last-system-admin-path.md), [US-147](user-stories/US-147-map-idp-group-to-role.md), [US-149](user-stories/US-149-assign-roles-to-service-account.md), [US-151](user-stories/US-151-define-custom-authorization-role.md) |
+| [REQ-157](req/REQ-157-permission-model.md) | Permission model with explicit permission matrix | functional | must | [US-143](user-stories/US-143-seed-permission-catalog-built-in-roles.md), [US-144](user-stories/US-144-assign-and-revoke-local-role.md), [US-145](user-stories/US-145-reject-self-administration.md), [US-146](user-stories/US-146-protect-last-system-admin-path.md), [US-147](user-stories/US-147-map-idp-group-to-role.md), [US-149](user-stories/US-149-assign-roles-to-service-account.md), [US-151](user-stories/US-151-define-custom-authorization-role.md), [US-183](user-stories/US-183-change-delete-custom-role.md) |
 | [REQ-184](req/REQ-184-safe-import-parsing.md) | Safe parsing of imported files | constraint | must | – |
 | [REQ-185](req/REQ-185-bounded-expression-evaluation.md) | Bounded evaluation of user-defined expressions | non-functional | must | – |
 | [REQ-196](req/REQ-196-user-manual.md) | Multilingual user manual per release | non-functional | must | – |
@@ -205,6 +205,7 @@ frontmatter and reference sections of the artifacts.
 | [REQ-229](req/REQ-229-portal-catalogs-and-entities.md) | Read shared catalogs and entities in the web portal | functional | must | – |
 | [REQ-230](req/REQ-230-entity-details.md) | Show the details of an entity from every view | functional | must | – |
 | [REQ-231](req/REQ-231-delete-and-restore-entities.md) | Delete and restore entities | functional | must | – |
+| [REQ-239](req/REQ-239-delete-catalog.md) | Delete a catalog | functional | should | [US-184](user-stories/US-184-delete-catalog.md) |
 
 ### [UC-07](use-cases/UC-07-create-and-use-dashboard.md): Create, Configure and Use a Dashboard in the Web Portal
 
@@ -215,7 +216,7 @@ frontmatter and reference sections of the artifacts.
 | [REQ-051](req/REQ-051-create-dashboard.md) | Create a dashboard | functional | should | [US-055](user-stories/US-055-create-dashboard.md), [US-062](user-stories/US-062-personal-dashboard.md) |
 | [REQ-052](req/REQ-052-configure-widget.md) | Add, configure, and remove a widget | functional | should | [US-056](user-stories/US-056-configure-kpi-widget.md), [US-057](user-stories/US-057-configure-chart-widget.md), [US-058](user-stories/US-058-configure-table-widget.md), [US-059](user-stories/US-059-add-text-widget.md), [US-060](user-stories/US-060-adjust-widget-layout.md) |
 | [REQ-053](req/REQ-053-property-aggregation-datasource.md) | Configure and validate PropertyAggregation DataSource | functional | should | [US-056](user-stories/US-056-configure-kpi-widget.md), [US-057](user-stories/US-057-configure-chart-widget.md) |
-| [REQ-054](req/REQ-054-catalog-query-datasource.md) | Configure and validate CatalogQuery DataSource | functional | should | [US-058](user-stories/US-058-configure-table-widget.md) |
+| [REQ-054](req/REQ-054-catalog-query-datasource.md) | Configure and validate CatalogQuery DataSource | functional | should | [US-058](user-stories/US-058-configure-table-widget.md), [US-184](user-stories/US-184-delete-catalog.md) |
 | [REQ-055](req/REQ-055-retrieve-dashboard-data.md) | Calculate and retrieve dashboard data live | functional | should | [US-056](user-stories/US-056-configure-kpi-widget.md), [US-057](user-stories/US-057-configure-chart-widget.md), [US-058](user-stories/US-058-configure-table-widget.md), [US-059](user-stories/US-059-add-text-widget.md), [US-061](user-stories/US-061-show-dashboard-in-web-portal.md) |
 | [REQ-056](req/REQ-056-dashboard-access-visibility.md) | Dashboard access and visibility (scope logic) | functional | should | [US-055](user-stories/US-055-create-dashboard.md), [US-061](user-stories/US-061-show-dashboard-in-web-portal.md), [US-062](user-stories/US-062-personal-dashboard.md) |
 | [REQ-057](req/REQ-057-widget-grid-layout.md) | Configure widget grid layout (GridPosition) | functional | should | [US-057](user-stories/US-057-configure-chart-widget.md), [US-060](user-stories/US-060-adjust-widget-layout.md) |
@@ -273,7 +274,7 @@ frontmatter and reference sections of the artifacts.
 | [REQ-077](req/REQ-077-role-orgunit-person-process-assignment.md) | Assign roles, organizational units and persons to process elements | functional | must | [US-075](user-stories/US-075-assign-lane-orgunit-and-role.md), [US-076](user-stories/US-076-assign-task-to-person.md) |
 | [REQ-081](req/REQ-081-bpmn-dataobject-process-lineage.md) | BPMN DataObject integration and process data lineage | functional | should | [US-083](user-stories/US-083-bpmn-dataobject-enrichment.md) |
 | [REQ-145](req/REQ-145-shape-drag-entity-lookup.md) | Shape Drag-to-Canvas with Entity Lookup and Inline Creation | functional | must | [US-171](user-stories/US-171-stencil-list.md) |
-| [REQ-189](req/REQ-189-data-subject-rights-persons.md) | Data subject rights and minimization for persons | compliance | must | – |
+| [REQ-189](req/REQ-189-data-subject-rights-persons.md) | Data subject rights and minimization for persons | compliance | must | [US-185](user-stories/US-185-export-personal-data.md) |
 | [REQ-235](req/REQ-235-manage-diagrams.md) | Create, list, change, delete and restore diagrams | functional | must | – |
 | [REQ-236](req/REQ-236-edit-diagram-canvas.md) | Edit entities and connections on the diagram canvas | functional | must | [US-162](user-stories/US-162-diagram-co-editing.md) |
 | [REQ-237](req/REQ-237-nested-shapes.md) | Nest shapes and change the hierarchy on the canvas | functional | should | [US-135](user-stories/US-135-place-component-hierarchically.md) |
@@ -343,7 +344,7 @@ frontmatter and reference sections of the artifacts.
 | [REQ-160](req/REQ-160-visibility-on-all-read-channels.md) | Property visibility enforced on every read channel | functional | must | [US-174](user-stories/US-174-edit-in-properties-panel.md), [US-175](user-stories/US-175-portal-main-window.md) |
 | [REQ-174](req/REQ-174-audit-tamper-resistance.md) | Audit store tamper resistance | compliance | must | – |
 | [REQ-175](req/REQ-175-security-event-logging.md) | Security event logging | compliance | must | [US-144](user-stories/US-144-assign-and-revoke-local-role.md), [US-145](user-stories/US-145-reject-self-administration.md), [US-147](user-stories/US-147-map-idp-group-to-role.md), [US-148](user-stories/US-148-revoke-access-on-offboarding.md), [US-150](user-stories/US-150-four-eyes-approval-privileged-assignment.md), [US-182](user-stories/US-182-read-audit-log.md) |
-| [REQ-189](req/REQ-189-data-subject-rights-persons.md) | Data subject rights and minimization for persons | compliance | must | – |
+| [REQ-189](req/REQ-189-data-subject-rights-persons.md) | Data subject rights and minimization for persons | compliance | must | [US-185](user-stories/US-185-export-personal-data.md) |
 | [REQ-190](req/REQ-190-soft-deleted-data-retention.md) | Retention of soft-deleted data | compliance | should | – |
 | [REQ-204](req/REQ-204-diagram-checkpoints.md) | Named checkpoints of diagrams | functional | should | [US-166](user-stories/US-166-diagram-checkpoints.md) |
 | [REQ-212](req/REQ-212-history-versions-and-state.md) | History shows versions and the state side by side | functional | should | [US-170](user-stories/US-170-main-window.md), [US-177](user-stories/US-177-change-proposed-entity.md) |
@@ -435,7 +436,7 @@ frontmatter and reference sections of the artifacts.
 | [REQ-128](req/REQ-128-property-visibility-admin-override.md) | Admin Override for Property Visibility | functional | should | [US-128](user-stories/US-128-admin-override-property-visibility.md), [US-151](user-stories/US-151-define-custom-authorization-role.md) |
 | [REQ-129](req/REQ-129-data-encryption.md) | Data Encryption (at-rest and in-transit) | non-functional | must | – |
 | [REQ-131](req/REQ-131-graph-traversal-latency.md) | Graph Traversal Latency (ABAC connection-scoped) | non-functional | must | – |
-| [REQ-157](req/REQ-157-permission-model.md) | Permission model with explicit permission matrix | functional | must | [US-143](user-stories/US-143-seed-permission-catalog-built-in-roles.md), [US-144](user-stories/US-144-assign-and-revoke-local-role.md), [US-145](user-stories/US-145-reject-self-administration.md), [US-146](user-stories/US-146-protect-last-system-admin-path.md), [US-147](user-stories/US-147-map-idp-group-to-role.md), [US-149](user-stories/US-149-assign-roles-to-service-account.md), [US-151](user-stories/US-151-define-custom-authorization-role.md) |
+| [REQ-157](req/REQ-157-permission-model.md) | Permission model with explicit permission matrix | functional | must | [US-143](user-stories/US-143-seed-permission-catalog-built-in-roles.md), [US-144](user-stories/US-144-assign-and-revoke-local-role.md), [US-145](user-stories/US-145-reject-self-administration.md), [US-146](user-stories/US-146-protect-last-system-admin-path.md), [US-147](user-stories/US-147-map-idp-group-to-role.md), [US-149](user-stories/US-149-assign-roles-to-service-account.md), [US-151](user-stories/US-151-define-custom-authorization-role.md), [US-183](user-stories/US-183-change-delete-custom-role.md) |
 | [REQ-160](req/REQ-160-visibility-on-all-read-channels.md) | Property visibility enforced on every read channel | functional | must | [US-174](user-stories/US-174-edit-in-properties-panel.md), [US-175](user-stories/US-175-portal-main-window.md) |
 | [REQ-161](req/REQ-161-visibility-configuration-governance.md) | Governance of visibility configuration and scoping connections | business-rule | must | [US-128](user-stories/US-128-admin-override-property-visibility.md), [US-151](user-stories/US-151-define-custom-authorization-role.md) |
 | [REQ-162](req/REQ-162-property-write-protection-all-paths.md) | Property write protection on all write paths | business-rule | must | [US-152](user-stories/US-152-solution-go-live.md), [US-153](user-stories/US-153-resolve-open-issues.md), [US-174](user-stories/US-174-edit-in-properties-panel.md), [US-177](user-stories/US-177-change-proposed-entity.md) |
@@ -465,11 +466,13 @@ frontmatter and reference sections of the artifacts.
 |---|---|---|---|---|
 | [REQ-003](req/REQ-003-access-without-role-assignment.md) | Restricted access without an active role assignment | business-rule | must | [US-003](user-stories/US-003-access-without-role.md), [US-144](user-stories/US-144-assign-and-revoke-local-role.md) |
 | [REQ-128](req/REQ-128-property-visibility-admin-override.md) | Admin Override for Property Visibility | functional | should | [US-128](user-stories/US-128-admin-override-property-visibility.md), [US-151](user-stories/US-151-define-custom-authorization-role.md) |
-| [REQ-157](req/REQ-157-permission-model.md) | Permission model with explicit permission matrix | functional | must | [US-143](user-stories/US-143-seed-permission-catalog-built-in-roles.md), [US-144](user-stories/US-144-assign-and-revoke-local-role.md), [US-145](user-stories/US-145-reject-self-administration.md), [US-146](user-stories/US-146-protect-last-system-admin-path.md), [US-147](user-stories/US-147-map-idp-group-to-role.md), [US-149](user-stories/US-149-assign-roles-to-service-account.md), [US-151](user-stories/US-151-define-custom-authorization-role.md) |
+| [REQ-157](req/REQ-157-permission-model.md) | Permission model with explicit permission matrix | functional | must | [US-143](user-stories/US-143-seed-permission-catalog-built-in-roles.md), [US-144](user-stories/US-144-assign-and-revoke-local-role.md), [US-145](user-stories/US-145-reject-self-administration.md), [US-146](user-stories/US-146-protect-last-system-admin-path.md), [US-147](user-stories/US-147-map-idp-group-to-role.md), [US-149](user-stories/US-149-assign-roles-to-service-account.md), [US-151](user-stories/US-151-define-custom-authorization-role.md), [US-183](user-stories/US-183-change-delete-custom-role.md) |
 | [REQ-165](req/REQ-165-session-timeouts-token-storage.md) | Session timeouts and client token storage | non-functional | must | [US-147](user-stories/US-147-map-idp-group-to-role.md), [US-161](user-stories/US-161-diagram-presence.md), [US-167](user-stories/US-167-live-views.md) |
-| [REQ-194](req/REQ-194-privileged-assignment-four-eyes-approval.md) | Optional four-eyes approval for privileged role assignments | business-rule | should | [US-150](user-stories/US-150-four-eyes-approval-privileged-assignment.md) |
+| [REQ-189](req/REQ-189-data-subject-rights-persons.md) | Data subject rights and minimization for persons | compliance | must | [US-185](user-stories/US-185-export-personal-data.md) |
+| [REQ-194](req/REQ-194-privileged-assignment-four-eyes-approval.md) | Optional four-eyes approval for privileged role assignments | business-rule | should | [US-150](user-stories/US-150-four-eyes-approval-privileged-assignment.md), [US-183](user-stories/US-183-change-delete-custom-role.md) |
 | [REQ-196](req/REQ-196-user-manual.md) | Multilingual user manual per release | non-functional | must | – |
 | [REQ-228](req/REQ-228-audit-log-view.md) | Audit log view | functional | should | [US-182](user-stories/US-182-read-audit-log.md) |
+| [REQ-240](req/REQ-240-change-delete-custom-role.md) | Change and delete custom authorization roles | functional | must | [US-183](user-stories/US-183-change-delete-custom-role.md) |
 
 ### [UC-24](use-cases/UC-24-collaborate-in-real-time.md): Collaborate on the architecture in real time
 
@@ -556,7 +559,7 @@ frontmatter and reference sections of the artifacts.
 
 | Type | Count |
 |---|---|
-| functional | 173 |
+| functional | 175 |
 | non-functional | 22 |
 | constraint | 16 |
 | business-rule | 12 |
@@ -573,7 +576,7 @@ frontmatter and reference sections of the artifacts.
 | UC-03 | 9 | 32 |
 | UC-04 | 14 | 60 |
 | UC-05 | 17 | 92 |
-| UC-06 | 14 | 65 |
+| UC-06 | 15 | 68 |
 | UC-07 | 10 | 44 |
 | UC-08 | 7 | 29 |
 | UC-09 | 14 | 104 |
@@ -590,17 +593,17 @@ frontmatter and reference sections of the artifacts.
 | UC-20 | 3 | 13 |
 | UC-21 | 5 | 22 |
 | UC-22 | 1 | 5 |
-| UC-23 | 10 | 43 |
+| UC-23 | 12 | 53 |
 | UC-24 | 12 | 170 |
 | UC-25 | 6 | 57 |
 | UC-26 | 1 | 8 |
-| **Total** | | **1063** |
+| **Total** | | **1076** |
 
 ## 5. Coverage Gaps
 
 ### REQs without US
 
-[REQ-071](req/REQ-071-catalog-query-latency.md), [REQ-072](req/REQ-072-canvas-rendering-latency.md), [REQ-073](req/REQ-073-system-availability.md), [REQ-074](req/REQ-074-concurrent-user-scalability.md), [REQ-075](req/REQ-075-platform-independent-deployment.md), [REQ-082](req/REQ-082-data-backup-retention.md), [REQ-083](req/REQ-083-audit-log-retention.md), [REQ-129](req/REQ-129-data-encryption.md), [REQ-131](req/REQ-131-graph-traversal-latency.md), [REQ-135](req/REQ-135-dark-mode-system-default.md), [REQ-136](req/REQ-136-local-auth-configurable.md), [REQ-137](req/REQ-137-auto-sso-redirect.md), [REQ-143](req/REQ-143-inline-column-filter.md), [REQ-146](req/REQ-146-diagram-delete-vs-entity-delete.md), [REQ-147](req/REQ-147-api-completeness-automation.md), [REQ-151](req/REQ-151-audit-schema-separation.md), [REQ-156](req/REQ-156-postgresql-only-database.md), [REQ-159](req/REQ-159-object-level-authorization.md), [REQ-163](req/REQ-163-no-anonymous-access.md), [REQ-166](req/REQ-166-oidc-hardening-identity-binding.md), [REQ-168](req/REQ-168-local-auth-throttling.md), [REQ-169](req/REQ-169-password-storage-quality.md), [REQ-170](req/REQ-170-totp-replay-protection.md), [REQ-171](req/REQ-171-mfa-privileged-accounts.md), [REQ-172](req/REQ-172-reauthentication-sensitive-actions.md), [REQ-173](req/REQ-173-account-recovery-temporary-passwords.md), [REQ-174](req/REQ-174-audit-tamper-resistance.md), [REQ-177](req/REQ-177-external-id-ownership.md), [REQ-179](req/REQ-179-secured-raw-query-analytics.md), [REQ-181](req/REQ-181-electron-hardening-local-data.md), [REQ-182](req/REQ-182-signed-client-updates.md), [REQ-183](req/REQ-183-production-safe-defaults.md), [REQ-184](req/REQ-184-safe-import-parsing.md), [REQ-185](req/REQ-185-bounded-expression-evaluation.md), [REQ-186](req/REQ-186-rate-limits-resource-quotas.md), [REQ-188](req/REQ-188-secrets-key-management.md), [REQ-189](req/REQ-189-data-subject-rights-persons.md), [REQ-190](req/REQ-190-soft-deleted-data-retention.md), [REQ-191](req/REQ-191-supply-chain-integrity.md), [REQ-192](req/REQ-192-ci-least-privilege.md), [REQ-193](req/REQ-193-generic-error-responses.md), [REQ-195](req/REQ-195-client-update-control.md), [REQ-196](req/REQ-196-user-manual.md), [REQ-205](req/REQ-205-server-memory-footprint.md), [REQ-229](req/REQ-229-portal-catalogs-and-entities.md), [REQ-230](req/REQ-230-entity-details.md), [REQ-231](req/REQ-231-delete-and-restore-entities.md), [REQ-232](req/REQ-232-architecture-layers.md), [REQ-233](req/REQ-233-starter-packages.md), [REQ-235](req/REQ-235-manage-diagrams.md), [REQ-238](req/REQ-238-change-diagram-viewpoint.md)
+[REQ-071](req/REQ-071-catalog-query-latency.md), [REQ-072](req/REQ-072-canvas-rendering-latency.md), [REQ-073](req/REQ-073-system-availability.md), [REQ-074](req/REQ-074-concurrent-user-scalability.md), [REQ-075](req/REQ-075-platform-independent-deployment.md), [REQ-082](req/REQ-082-data-backup-retention.md), [REQ-083](req/REQ-083-audit-log-retention.md), [REQ-129](req/REQ-129-data-encryption.md), [REQ-131](req/REQ-131-graph-traversal-latency.md), [REQ-135](req/REQ-135-dark-mode-system-default.md), [REQ-136](req/REQ-136-local-auth-configurable.md), [REQ-137](req/REQ-137-auto-sso-redirect.md), [REQ-143](req/REQ-143-inline-column-filter.md), [REQ-146](req/REQ-146-diagram-delete-vs-entity-delete.md), [REQ-147](req/REQ-147-api-completeness-automation.md), [REQ-151](req/REQ-151-audit-schema-separation.md), [REQ-156](req/REQ-156-postgresql-only-database.md), [REQ-159](req/REQ-159-object-level-authorization.md), [REQ-163](req/REQ-163-no-anonymous-access.md), [REQ-166](req/REQ-166-oidc-hardening-identity-binding.md), [REQ-168](req/REQ-168-local-auth-throttling.md), [REQ-169](req/REQ-169-password-storage-quality.md), [REQ-170](req/REQ-170-totp-replay-protection.md), [REQ-171](req/REQ-171-mfa-privileged-accounts.md), [REQ-172](req/REQ-172-reauthentication-sensitive-actions.md), [REQ-173](req/REQ-173-account-recovery-temporary-passwords.md), [REQ-174](req/REQ-174-audit-tamper-resistance.md), [REQ-177](req/REQ-177-external-id-ownership.md), [REQ-179](req/REQ-179-secured-raw-query-analytics.md), [REQ-181](req/REQ-181-electron-hardening-local-data.md), [REQ-182](req/REQ-182-signed-client-updates.md), [REQ-183](req/REQ-183-production-safe-defaults.md), [REQ-184](req/REQ-184-safe-import-parsing.md), [REQ-185](req/REQ-185-bounded-expression-evaluation.md), [REQ-186](req/REQ-186-rate-limits-resource-quotas.md), [REQ-188](req/REQ-188-secrets-key-management.md), [REQ-190](req/REQ-190-soft-deleted-data-retention.md), [REQ-191](req/REQ-191-supply-chain-integrity.md), [REQ-192](req/REQ-192-ci-least-privilege.md), [REQ-193](req/REQ-193-generic-error-responses.md), [REQ-195](req/REQ-195-client-update-control.md), [REQ-196](req/REQ-196-user-manual.md), [REQ-205](req/REQ-205-server-memory-footprint.md), [REQ-229](req/REQ-229-portal-catalogs-and-entities.md), [REQ-230](req/REQ-230-entity-details.md), [REQ-231](req/REQ-231-delete-and-restore-entities.md), [REQ-232](req/REQ-232-architecture-layers.md), [REQ-233](req/REQ-233-starter-packages.md), [REQ-235](req/REQ-235-manage-diagrams.md), [REQ-238](req/REQ-238-change-diagram-viewpoint.md)
 
 ### REQs without UC reference
 

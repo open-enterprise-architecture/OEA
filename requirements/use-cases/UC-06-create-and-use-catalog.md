@@ -5,9 +5,9 @@ status: draft
 priority: must
 target_release: v1.0
 complexity: large
-version: 0.3.0
+version: 0.4.0
 created: 2026-06-26
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 primary_actor: SH-03
 secondary_actors:
   - SH-01
@@ -218,6 +218,11 @@ Every actor with read permission on the repository (`entity:read`) can create pe
 2. **System**: shows the catalog read-only with its columns, default sorting and default join modes ([REQ-229](../req/REQ-229-portal-catalogs-and-entities.md))
 3. Reader sorts, pages or exports the catalog, and opens an entity with its values, connections, documentation, history and lineage
 
+**A9 – Delete a catalog (Catalog Manager, or the creator of a personal catalog)**, planned for S34:
+
+1. Kurt opens the catalog and chooses "Delete"
+2. **System**: asks for a confirmation and removes the catalog from the list, the explorer and the navigation tree; entities stay unchanged ([REQ-239](../req/REQ-239-delete-catalog.md), [US-184](../user-stories/US-184-delete-catalog.md))
+
 ## Exception Flows
 
 **E1 – Primary entity type no longer present in the metamodel**:
@@ -305,7 +310,7 @@ Every actor with read permission on the repository (`entity:read`) can create pe
 
 ## Out of Scope
 
-- **Delete / archive catalog**: admin function; separate UC or admin panel
+- **Archive a catalog**: not planned; deleting one is A9
 - **Export as PDF of the catalog content**: not planned; the export as CSV is part of the catalog page ([US-181](../user-stories/US-181-export-catalog-csv.md), change `us-181-catalog-csv-export`)
 - **Permissions per catalog** (e.g., excluding certain users): permission concept still open; currently instance = everyone, personal = creator only
 - **Aggregation functions in `aggregate` mode** (e.g., COUNT, SUM): currently only list aggregation; numeric aggregation is an extension candidate
@@ -356,3 +361,4 @@ The join logic (rows vs. aggregate) is the central differentiating feature compa
 | 0.1.2 | 2026-12-30 | Change us-181-catalog-csv-export | Export of the shown result as CSV (at most 50,000 rows; also for readers of the web portal); the open question on unlimited exports is answered |
 | 0.2.0 | 2026-12-31 | Comparison with the specifications | A2, A3 and A4 as decided and implemented; A6 (CSV export) and A7 (deleted entities) added |
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | A8 (web portal, REQ-229) added |
+| 0.4.0 | 2027-01-01 | requirements-engineer | A9 (delete a catalog) planned for S34 (owner decision) |

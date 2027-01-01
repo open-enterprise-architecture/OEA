@@ -5,9 +5,9 @@ status: draft
 priority: must
 target_release: walking-skeleton
 complexity: large
-version: 0.3.0
+version: 0.4.0
 created: 2026-10-13
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 primary_actor: SH-06
 secondary_actors:
   - SH-03
@@ -162,6 +162,20 @@ Grant a new architect the access she needs.
 
 - Ends here
 
+**A9 – Change or delete a custom role**, planned for S34: At step 3, if a custom role grants too much or is no longer needed, then:
+
+1. Max changes its name, description or permissions, or deletes it
+2. System rejects built-in roles, roles Max holds himself and the deletion of a role in use; otherwise the change applies to all holders within 60 s ([REQ-240](../req/REQ-240-change-delete-custom-role.md), [US-183](../user-stories/US-183-change-delete-custom-role.md))
+
+- Ends here
+
+**A10 – Export the personal data of a person**, planned for S34: At step 1, if a person asks which data OEA stores about them, then:
+
+1. Max opens the person and exports their data
+2. System builds a machine-readable file without secrets and records the export ([REQ-189](../req/REQ-189-data-subject-rights-persons.md) AC1, [US-185](../user-stories/US-185-export-personal-data.md))
+
+- Ends here
+
 ## Exception Flows
 
 **E1 – Self-assignment attempt**:
@@ -291,3 +305,4 @@ Created as a follow-up of security review SEC-01 (recommendation 5) and UC-01 "O
 | 0.1.0 | 2026-10-13 | solution-architect | Initial draft based on ADR-032 and security review SEC-01 |
 | 0.2.0 | 2026-10-13 | requirements-engineer | Owner decisions Q13, Q15, Q16 applied (A1 15-minute re-evaluation, A7 optional four-eyes approval, open questions closed); REQ-128, REQ-165, REQ-194 and user stories US-143 to US-150 linked |
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added |
+| 0.4.0 | 2027-01-01 | requirements-engineer | A9 (change or delete a custom role) and A10 (export of personal data) planned for S34 (owner decision) |
