@@ -57,6 +57,7 @@ public class CurrentVersionFilter extends OncePerRequestFilter implements Applic
 					"SELECT version FROM entity_deltas WHERE id = ?::uuid", 2),
 			Rule.of("POST", "/solutions/" + UUID + "/deltas/" + UUID + "/resolution",
 					"SELECT version FROM entity_deltas WHERE id = ?::uuid", 2),
+			Rule.of("DELETE", "/catalogs/" + UUID, "SELECT version FROM catalogs WHERE id = ?::uuid", 1),
 			Rule.of("PUT", "/catalogs/" + UUID + "/columns", "SELECT version FROM catalogs WHERE id = ?::uuid", 1),
 			Rule.of("POST", "/catalogs/" + UUID + "/(?:joins|filters|views)",
 					"SELECT version FROM catalogs WHERE id = ?::uuid", 1),

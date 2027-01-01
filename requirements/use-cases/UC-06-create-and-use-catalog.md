@@ -5,7 +5,7 @@ status: draft
 priority: must
 target_release: v1.0
 complexity: large
-version: 0.4.0
+version: 0.5.0
 created: 2026-06-26
 last_updated: 2027-01-01
 primary_actor: SH-03
@@ -193,7 +193,7 @@ Every actor with read permission on the repository (`entity:read`) can create pe
 
 1. Actor creates a new catalog (as basic flow steps 3–11); selects `scope=personal`
 2. **System**: creates the catalog; it is visible only to the actor themselves
-3. Changing the scope of a catalog later is not implemented
+3. The creator holding `catalog:manage` can share the catalog later ("Share with everyone"); a shared catalog does not become personal ([US-184](../user-stories/US-184-delete-catalog.md))
 
 **A5 – Configure columns of a join (detail)**:
 
@@ -218,10 +218,11 @@ Every actor with read permission on the repository (`entity:read`) can create pe
 2. **System**: shows the catalog read-only with its columns, default sorting and default join modes ([REQ-229](../req/REQ-229-portal-catalogs-and-entities.md))
 3. Reader sorts, pages or exports the catalog, and opens an entity with its values, connections, documentation, history and lineage
 
-**A9 – Delete a catalog (Catalog Manager, or the creator of a personal catalog)**, planned for S34:
+**A9 – Delete a catalog (Catalog Manager, or the creator of a personal catalog)**:
 
 1. Kurt opens the catalog and chooses "Delete"
 2. **System**: asks for a confirmation and removes the catalog from the list, the explorer and the navigation tree; entities stay unchanged ([REQ-239](../req/REQ-239-delete-catalog.md), [US-184](../user-stories/US-184-delete-catalog.md))
+3. If a dashboard shows the catalog, the system rejects the deletion and names the dashboards; Kurt deletes them with the catalog if he may delete each of them. Of personal dashboards of others he learns only the number, and the catalog stays
 
 ## Exception Flows
 
@@ -362,3 +363,4 @@ The join logic (rows vs. aggregate) is the central differentiating feature compa
 | 0.2.0 | 2026-12-31 | Comparison with the specifications | A2, A3 and A4 as decided and implemented; A6 (CSV export) and A7 (deleted entities) added |
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | A8 (web portal, REQ-229) added |
 | 0.4.0 | 2027-01-01 | requirements-engineer | A9 (delete a catalog) planned for S34 (owner decision) |
+| 0.5.0 | 2027-01-01 | Change us-184-delete-catalog | A9 implemented, with the dashboards that show the catalog; A4: sharing a personal catalog |

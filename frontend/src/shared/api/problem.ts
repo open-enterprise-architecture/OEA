@@ -18,7 +18,11 @@ type Problem = components['schemas']['Problem'] & {
   /** `viewpoint-name-taken` (409): a free name for the file's viewpoint (US-079) */
   suggestedName?: string
   usage?: RoleUsage
+  shownBy?: CatalogDashboardUse
 }
+
+/** The dashboards that show a catalog (409 `catalog-in-use`, US-184). */
+export type CatalogDashboardUse = components['schemas']['CatalogDashboardUse']
 
 /** What still uses an authorization role (409 `role-in-use`, US-183). */
 export type RoleUsage = components['schemas']['RoleUsage']
@@ -78,6 +82,8 @@ export interface Rejection {
   suggestedName?: string
   /** `role-in-use` (409): what still uses the role (US-183) */
   usage?: RoleUsage
+  /** `catalog-in-use` (409): the dashboards that show the catalog (US-184) */
+  shownBy?: CatalogDashboardUse
 }
 
 const PROBLEM_PREFIX = 'urn:oea:problem:'
@@ -136,5 +142,6 @@ export async function readRejection(response: Response): Promise<Rejection> {
     deltaId: problem?.deltaId,
     suggestedName: problem?.suggestedName,
     usage: problem?.usage,
+    shownBy: problem?.shownBy,
   }
 }

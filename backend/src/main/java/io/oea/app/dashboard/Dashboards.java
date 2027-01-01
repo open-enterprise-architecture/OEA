@@ -601,7 +601,8 @@ public class Dashboards {
 		}
 		Catalogs.Catalog catalog;
 		try {
-			catalog = this.catalogs.get(principal, config.catalogId());
+			// kept until the widget is stored, so that the catalog is not deleted meanwhile (us-184 D3)
+			catalog = this.catalogs.getAndKeep(principal, config.catalogId());
 		}
 		catch (NoSuchElementException ex) {
 			// unknown and invisible catalogs are answered alike, so personal catalogs stay hidden (US-058 AC3)
@@ -728,7 +729,7 @@ public class Dashboards {
 		return json.hasNonNull(field) ? UUID.fromString(json.get(field).asString()) : null;
 	}
 
-	private static boolean canEdit(StoredDashboard stored, long personId, boolean manager) {
+	static boolean canEdit(StoredDashboard stored, long personId, boolean manager) {
 		return "instance".equals(stored.scope()) ? manager : stored.ownerId() == personId;
 	}
 
@@ -748,7 +749,7 @@ public class Dashboards {
 		return Map.of("widgetId", widgetId.toString(), "action", action);
 	}
 
-	private static AuditEvent event(String type, OeaPrincipal principal, UUID id, Map<String, Object> details) {
+	static AuditEvent event(String type, OeaPrincipal principal, UUID id, Map<String, Object> details) {
 		return new AuditEvent(type, AuditEvent.Category.CHANGE, AuditEvent.Severity.INFO, AuditEvent.Outcome.SUCCESS,
 				AuditEvent.Source.API, Sessions.actor(principal), "dashboard", id.toString(), details);
 	}

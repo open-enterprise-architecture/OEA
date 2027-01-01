@@ -138,16 +138,30 @@ export function createCatalog(request: CatalogCreate, fetchFn: typeof fetch = fe
 }
 
 /**
- * PUT /catalogs/{id} with `If-Match` (US-174, design D3 of us-174-edit-in-properties-panel): name and description of the catalog; its
- * columns, joins, filters and views stay. 422 `catalog-name-taken` names `name`, 403 a missing permission, 412 a stale version.
+ * PUT /catalogs/{id} with `If-Match` (US-174, design D3 of us-174-edit-in-properties-panel): name, description and scope of the catalog; its
+ * columns, joins, filters and views stay. A personal catalog becomes shared, never the other way round (US-184). 422 `catalog-name-taken` names `name`, 403 a missing permission, 412 a stale version.
  */
 export function updateCatalog(
   id: string,
-  request: { name: string; description: string },
+  request: { name: string; description: string; scope: CatalogScope },
   version: number,
   fetchFn: typeof fetch = fetch,
 ): Promise<Outcome<Catalog>> {
   return api(fetchFn).put('/catalogs/{id}', { path: { id }, body: request, version })
+}
+
+/**
+ * DELETE /catalogs/{id} with `If-Match` (US-184, design D2 of us-184-delete-catalog): for good, with the named dashboards. While a dashboard
+ * that is not named shows the catalog, the rejection `catalog-in-use` (409) lists them in `shownBy`.
+ */
+export function deleteCatalog(
+  id: string,
+  version: number,
+  withDashboards: string[] = [],
+  fetchFn: typeof fetch = fetch,
+): Promise<Outcome<void>> {
+  const query = withDashboards.length > 0 ? { deleteDashboard: withDashboards } : undefined
+  return api(fetchFn).delete('/catalogs/{id}', { path: { id }, query, version })
 }
 
 /**

@@ -2,7 +2,7 @@
 
 **ID**: US-184
 **Story Points**: 3
-**Status**: backlog
+**Status**: done
 **Sprint**: S34
 
 ## Story
@@ -37,7 +37,7 @@ As Kurt – Lead EA, I want to delete a catalog that nobody needs any more, so t
 
 - Given: a widget of a dashboard shows the catalog
 - When: Kurt deletes the catalog
-- Then: it is rejected, and the page names the affected dashboards
+- Then: it is rejected, and the page names the affected dashboards; of personal dashboards of others that he does not see, it tells only the number
 - When: he chooses to delete these dashboards with the catalog and holds the rights to delete each of them
 - Then: the catalog and the dashboards are deleted together
 - When: he lacks the right for one of them
@@ -62,21 +62,28 @@ As Kurt – Lead EA, I want to delete a catalog that nobody needs any more, so t
 
 ## Technical Notes
 
-- API endpoints: `deleteCatalog` is missing in the contract and is added first
+- API endpoints: `deleteCatalog` (new) with `If-Match` and the dashboards to delete with it, `updateCatalog` with `scope`; screen SCR-020
+- A shared catalog does not become personal, as a dashboard does not
 - Dashboards and diagrams are deleted in the same way already (US-055, US-176)
 
 ## Owner Decisions
 
 - 2027-01-01: a deleted catalog is gone for good, as a dashboard is
 - 2027-01-01: the deletion is rejected while a widget shows the catalog; the dashboards can be deleted with it by a person who may delete them
+- 2027-01-01: the personal dashboard of another person keeps the catalog too; only the number of such dashboards is told
 - 2027-01-01: the story includes changing a personal catalog to shared (UC-06 A4)
+
+## Implementation
+
+- Implemented by: OpenSpec change `us-184-delete-catalog`
+- Verification status: verified
 
 ## Definition of Done
 
-- [ ] AC1–AC7 fulfilled
-- [ ] Tests written (unit, integration, component)
-- [ ] Manual updated in English and German
-- [ ] Entered in the traceability matrix
+- [x] AC1–AC7 fulfilled
+- [x] Tests written (unit, integration, component)
+- [x] Manual updated in English and German
+- [x] Entered in the traceability matrix
 
 ## Dependencies
 

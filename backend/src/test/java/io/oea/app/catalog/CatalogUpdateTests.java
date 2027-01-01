@@ -192,10 +192,64 @@ class CatalogUpdateTests {
 		assertThat(version(catalog)).isOne();
 	}
 
+	// US-184 AC7: a personal catalog becomes shared
+
+	@Test
+	void thePersonalCatalogOfAHolderOfCatalogManageBecomesShared() {
+		String name = "Shared later " + suffix();
+		String catalog = catalog(name, "personal", this.kurt);
+		assertThat(read(catalog, this.franz)).hasStatus(HttpStatus.NOT_FOUND);
+		JsonNode shared = ok(update(catalog, "\"1\"", name, "", "instance", this.kurt));
+		assertThat(shared.path("scope").asString()).isEqualTo("instance");
+		assertThat(shared.path("version").asInt()).isEqualTo(2);
+		assertThat(read(catalog, this.franz)).hasStatus(HttpStatus.OK);
+		assertThat(this.jdbc.queryForObject("SELECT details::text FROM audit.events WHERE event_type = 'catalog.updated' "
+				+ "AND target_id = ?", String.class, catalog)).contains("\"scope\": \"instance\"", "[\"scope\"]");
+	}
+
+	@Test
+	void withoutCatalogManageAPersonalCatalogStaysPersonal() {
+		String name = "Stays personal " + suffix();
+		String catalog = catalog(name, "personal", this.franz);
+		assertThat(update(catalog, "\"1\"", name, "", "instance", this.franz)).hasStatus(HttpStatus.FORBIDDEN);
+		assertThat(version(catalog)).isOne();
+		assertThat(read(catalog, this.kurt)).hasStatus(HttpStatus.NOT_FOUND);
+	}
+
+	@Test
+	void aSharedCatalogDoesNotBecomePersonal() {
+		String name = "Stays shared " + suffix();
+		String catalog = catalog(name, "instance", this.kurt);
+		MvcTestResult result = update(catalog, "\"1\"", name, "", "personal", this.kurt);
+		assertThat(result).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
+		assertThat(body(result).path("invalidFields").get(0).asString()).isEqualTo("scope");
+		assertThat(version(catalog)).isOne();
+	}
+
 	// helpers
 
+	private MvcTestResult read(String catalog, TestSession session) {
+		return this.mvc.get()
+			.uri(CATALOGS + "/" + catalog)
+			.cookie(new Cookie(SessionCookie.NAME, session.token()))
+			.exchange();
+	}
+
 	private MvcTestResult update(String catalog, String ifMatch, String name, String description, TestSession session) {
-		ObjectNode body = JsonMapper.shared().createObjectNode().put("name", name).put("description", description);
+		String scope = this.jdbc.queryForList("SELECT scope FROM catalogs WHERE id = ?::uuid", String.class, catalog)
+			.stream()
+			.findFirst()
+			.orElse("instance");
+		return update(catalog, ifMatch, name, description, scope, session);
+	}
+
+	private MvcTestResult update(String catalog, String ifMatch, String name, String description, String scope,
+			TestSession session) {
+		ObjectNode body = JsonMapper.shared()
+			.createObjectNode()
+			.put("name", name)
+			.put("description", description)
+			.put("scope", scope);
 		var request = this.mvc.method(HttpMethod.PUT)
 			.uri(CATALOGS + "/" + catalog)
 			.cookie(new Cookie(SessionCookie.NAME, session.token()))

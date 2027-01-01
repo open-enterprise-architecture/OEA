@@ -962,6 +962,22 @@ public class ApiExceptionHandler {
 		return ResponseEntity.status(HttpStatus.CONFLICT).body(problem);
 	}
 
+	/** A catalog a dashboard shows, with the dashboards (design D2 of us-184-delete-catalog). */
+	@ExceptionHandler(io.oea.app.catalog.CatalogInUseException.class)
+	ResponseEntity<ProblemDetail> catalogInUse(io.oea.app.catalog.CatalogInUseException ex) {
+		ProblemDetail problem = problem(HttpStatus.CONFLICT, ex.type(), ex.title(), ex.getMessage());
+		List<Map<String, Object>> dashboards = ex.use()
+			.dashboards()
+			.stream()
+			.limit(io.oea.app.catalog.CatalogDashboards.MAX_LISTED)
+			.map((shown) -> Map.<String, Object>of("id", shown.id(), "name", shown.name(), "scope", shown.scope(), "owner",
+					Map.of("id", shown.ownerId(), "displayName", shown.ownerName()), "canDelete", shown.canDelete()))
+			.toList();
+		problem.setProperty("shownBy", Map.of("dashboards", dashboards, "dashboardCount", ex.use().dashboards().size(),
+				"otherPersonalDashboards", ex.use().otherPersonal()));
+		return ResponseEntity.status(HttpStatus.CONFLICT).body(problem);
+	}
+
 	@ExceptionHandler(ConflictException.class)
 	ResponseEntity<ProblemDetail> conflict(ConflictException ex) {
 		return ResponseEntity.status(HttpStatus.CONFLICT)

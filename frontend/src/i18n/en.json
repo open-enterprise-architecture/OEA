@@ -184,6 +184,7 @@
         "join-removed": "Catalog: join removed",
         "query-timeout": "Catalog query timed out",
         "updated": "Catalog updated",
+        "deleted": "Catalog deleted",
         "view-added": "Catalog: view added",
         "view-changed": "Catalog: view changed",
         "view-removed": "Catalog: view removed"
@@ -544,7 +545,28 @@
     "deletedMarker": "Deleted",
     "deletedAt": "Deleted {date}",
     "restore": "Restore",
-    "restoreAction": "Restore {name}"
+    "restoreAction": "Restore {name}",
+    "delete": {
+      "action": "Delete",
+      "title": "Delete catalog",
+      "text": "Delete \"{name}\" with its columns, joins, filters and views? This cannot be undone. The entities stay.",
+      "shownBy": "These dashboards show the catalog:",
+      "personalOf": "{name} (personal, {owner})",
+      "otherPersonal": "{count} personal dashboard of somebody else shows the catalog. The catalog stays as long as that is so. | {count} personal dashboards of others show the catalog. The catalog stays as long as that is so.",
+      "notAllowed": "You may not delete all of these dashboards. Remove the catalog from them first, or ask somebody who may.",
+      "more": "{count} more dashboard shows the catalog. Remove the catalog from some dashboards first. | {count} more dashboards show the catalog. Remove the catalog from some dashboards first.",
+      "withDashboards": "Delete catalog and {count} dashboard | Delete catalog and {count} dashboards",
+      "forbidden": "You may not delete this catalog or one of the dashboards.",
+      "failed": "The catalog could not be deleted."
+    },
+    "share": {
+      "action": "Share with everyone",
+      "title": "Share catalog",
+      "text": "Share \"{name}\" with everyone who reads catalogs? A shared catalog cannot become personal again.",
+      "stale": "The catalog was changed meanwhile and has been reloaded. Try again.",
+      "forbidden": "You may not share this catalog.",
+      "failed": "The catalog could not be shared."
+    }
   },
   "catalogs": {
     "empty": "No catalogs yet",

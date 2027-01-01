@@ -5,15 +5,19 @@ import io.oea.app.security.OeaPrincipal;
 import io.oea.app.security.PermissionDeniedException;
 import io.oea.app.security.PermissionResolver;
 import io.oea.app.security.Sessions;
+import io.oea.app.shared.StaleVersionException;
 import io.oea.audit.AuditEvent;
 import io.oea.audit.AuditWriter;
 import io.oea.core.catalog.CatalogStore;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.NoSuchElementException;
+import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
@@ -63,10 +67,13 @@ public class Catalogs {
 
 	private final CatalogSupport support;
 
+	private final CatalogDashboards dashboards;
+
 	private final Clock clock;
 
 	Catalogs(CatalogStore store, PermissionResolver permissions, AuditWriter audit, CatalogSupport support,
-			Clock clock) {
+			CatalogDashboards dashboards, Clock clock) {
+		this.dashboards = dashboards;
 		this.store = store;
 		this.permissions = permissions;
 		this.audit = audit;
@@ -311,16 +318,22 @@ public class Catalogs {
 	}
 
 	/**
-	 * Replaces name and description (US-174, design D3 of us-174-edit-in-properties-panel). Permissions, locking and
+	 * Replaces name, description and scope (US-174, design D3 of us-174-edit-in-properties-panel; US-184, design D4 of
+	 * us-184-delete-catalog: only personal to shared, with {@code catalog:manage}). Permissions, locking and
 	 * the version check are those of the configuration ({@link CatalogSupport#writable}); then the fields and the
 	 * name as at creation, the name compared with the other catalogs only. A write without a difference keeps the
 	 * version and writes no event.
 	 */
 	@Transactional
 	public Catalog update(OeaPrincipal principal, UUID id, Long expectedVersion, String newName,
-			String newDescription) {
+			String newDescription, Scope newScope) {
 		long personId = CatalogSupport.person(principal);
 		CatalogStore.StoredCatalog stored = this.support.writable(principal, id, expectedVersion);
+		boolean scopeChanged = !newScope.dbValue().equals(stored.scope());
+		if (scopeChanged && newScope == Scope.INSTANCE
+				&& !this.permissions.permissions(principal).contains(MANAGE_PERMISSION)) {
+			throw new PermissionDeniedException();
+		}
 		String name = (newName != null) ? newName.strip() : "";
 		if (name.isEmpty() || name.length() > NAME_MAX_LENGTH) {
 			throw InvalidCatalogException.invalid("name", "The name must have 1 to 255 characters.");
@@ -329,11 +342,14 @@ public class Catalogs {
 		if (description.length() > DESCRIPTION_MAX_LENGTH) {
 			throw InvalidCatalogException.invalid("description", "The description must have at most 1000 characters.");
 		}
+		if (scopeChanged && newScope == Scope.PERSONAL) {
+			throw InvalidCatalogException.invalid("scope", "A shared catalog cannot become personal.");
+		}
 		boolean nameChanged = !name.equals(stored.name());
 		boolean descriptionChanged = !description.equals(stored.description());
-		if (nameChanged || descriptionChanged) {
+		if (nameChanged || descriptionChanged || scopeChanged) {
 			try {
-				this.store.updateNameAndDescription(id, name, description, personId, this.clock.instant());
+				this.store.update(id, name, description, newScope.dbValue(), personId, this.clock.instant());
 			}
 			catch (DuplicateKeyException ex) {
 				if (ex.getMessage() != null && ex.getMessage().contains(CatalogStore.NAME_INDEX)) {
@@ -351,12 +367,69 @@ public class Catalogs {
 			if (descriptionChanged) {
 				changed.add("description");
 			}
+			if (scopeChanged) {
+				changed.add("scope");
+				details.put("scope", newScope.dbValue());
+			}
 			details.put("changed", changed);
 			this.audit.append(new AuditEvent("catalog.updated", AuditEvent.Category.CHANGE, AuditEvent.Severity.INFO,
 					AuditEvent.Outcome.SUCCESS, AuditEvent.Source.API, Sessions.actor(principal), "catalog",
 					id.toString(), details));
 		}
 		return this.support.catalog(this.store.find(id).orElseThrow());
+	}
+
+	/**
+	 * Deletes the catalog for good (US-184, REQ-239; design D1 to D3 of us-184-delete-catalog). While a dashboard shows
+	 * it, the deletion is rejected, unless {@code withDashboards} names every one of them and the caller may delete
+	 * them: then they are deleted together. The dashboards are locked before the catalog, in the order in which a
+	 * change of a widget locks them.
+	 * @throws NoSuchElementException for an unknown catalog and the personal one of another person (404)
+	 * @throws PermissionDeniedException for a shared catalog without {@code catalog:manage}, and for a named dashboard
+	 * the caller sees but may not delete (403)
+	 * @throws CatalogInUseException if a dashboard that shows the catalog is not named or not visible (409)
+	 */
+	@Transactional
+	public void delete(OeaPrincipal principal, UUID id, long expectedVersion, Set<UUID> withDashboards) {
+		deletable(principal, this.store.find(id));
+		Set<UUID> locked = new HashSet<>();
+		for (CatalogDashboards.ShownBy dashboard : this.dashboards.of(principal, id).dashboards()) {
+			if (withDashboards.contains(dashboard.id())) {
+				locked.add(dashboard.id());
+			}
+		}
+		this.dashboards.lock(locked);
+		CatalogStore.StoredCatalog stored = deletable(principal, this.store.findForUpdate(id));
+		if (stored.version() != expectedVersion) {
+			throw new StaleVersionException("catalog", stored.version());
+		}
+		CatalogDashboards.Use use = this.dashboards.of(principal, id);
+		if (use.dashboards().stream().anyMatch((shown) -> locked.contains(shown.id()) && !shown.canDelete())) {
+			throw new PermissionDeniedException();
+		}
+		Set<UUID> showing = new HashSet<>();
+		use.dashboards().forEach((shown) -> showing.add(shown.id()));
+		if (use.otherPersonal() > 0 || !locked.containsAll(showing)) {
+			throw new CatalogInUseException(use);
+		}
+		// a dashboard whose widget was removed meanwhile no longer shows the catalog and stays
+		this.dashboards.delete(principal, showing);
+		this.store.delete(id);
+		this.audit.append(new AuditEvent("catalog.deleted", AuditEvent.Category.CHANGE, AuditEvent.Severity.INFO,
+				AuditEvent.Outcome.SUCCESS, AuditEvent.Source.API, Sessions.actor(principal), "catalog", id.toString(),
+				Map.of("name", stored.name(), "scope", stored.scope(), "dashboards", showing.size())));
+	}
+
+	/** The catalog if the caller sees it (404) and may delete it: a personal one is one's own (403). */
+	private CatalogStore.StoredCatalog deletable(OeaPrincipal principal, Optional<CatalogStore.StoredCatalog> found) {
+		long personId = CatalogSupport.person(principal);
+		CatalogStore.StoredCatalog stored = found
+			.filter((catalog) -> new Access(catalog.scope(), catalog.createdById()).readable(personId, false))
+			.orElseThrow(() -> new NoSuchElementException("catalog"));
+		if ("instance".equals(stored.scope()) && !this.permissions.permissions(principal).contains(MANAGE_PERMISSION)) {
+			throw new PermissionDeniedException();
+		}
+		return stored;
 	}
 
 	/** Instance catalogs and the caller's personal catalogs, ordered by name. */
@@ -369,6 +442,13 @@ public class Catalogs {
 	@Transactional(readOnly = true)
 	public List<Catalog> listShared() {
 		return this.store.shared().stream().map(this.support::catalog).toList();
+	}
+
+	/** As {@link #get}; the catalog is not deleted before the transaction of the caller ends. */
+	@Transactional
+	public Catalog getAndKeep(OeaPrincipal principal, UUID id) {
+		this.store.keep(id);
+		return get(principal, id);
 	}
 
 	/** The catalog; not existing and another person's personal catalog are answered alike. */

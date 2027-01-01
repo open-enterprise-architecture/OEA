@@ -113,6 +113,17 @@ class HandlerEnforcedConditionsTests {
 					VALUES (?::uuid, 'Probe dashboard', 'instance', ?, ?, ?)""", "00000000-0000-4000-8000-0000000d0001",
 					owner, owner, owner);
 		}
+		// the shared catalog that the probe of its deletion addresses (us-184-delete-catalog)
+		if (this.jdbc.queryForObject("SELECT count(*) FROM catalogs WHERE id = ?::uuid", Integer.class,
+				"00000000-0000-4000-8000-0000000c0001") == 0) {
+			Long owner = this.jdbc.queryForObject("""
+					INSERT INTO persons (name, email, status) VALUES ('Probe catalog owner', 'probe-catalogs@example.org',
+					'active') RETURNING id""", Long.class);
+			this.jdbc.update("""
+					INSERT INTO catalogs (id, name, primary_metatype_id, scope, created_by, last_modified_by)
+					VALUES (?::uuid, 'Probe catalog', ?::uuid, 'instance', ?, ?)""",
+					"00000000-0000-4000-8000-0000000c0001", PROBE_SCOPING_TYPE, owner, owner);
+		}
 		// the diagram that the probe of the layout save addresses (us-074-diagram-connections)
 		if (this.jdbc.queryForObject("SELECT count(*) FROM diagrams WHERE id = ?::uuid", Integer.class,
 				"00000000-0000-4000-8000-0000000d1a01") == 0) {

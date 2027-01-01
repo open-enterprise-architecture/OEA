@@ -773,7 +773,7 @@ components:
 
     CatalogUpdate:
       type: object
-      required: [name, description]
+      required: [name, description, scope]
       properties:
         name:
           type: string
@@ -783,6 +783,35 @@ components:
         description:
           type: string
           maxLength: 1000
+        scope: { $ref: '#/components/schemas/CatalogScope' }
+
+    CatalogDashboardUse:
+      type: object
+      required: [dashboards, dashboardCount, otherPersonalDashboards]
+      description: The dashboards with a widget that shows a catalog and keep it from being deleted (US-184)
+      properties:
+        dashboards:
+          type: array
+          maxItems: 100
+          description: The first 100 dashboards the caller sees, by name
+          items:
+            type: object
+            required: [id, name, scope, owner, canDelete]
+            properties:
+              id:        { type: string, format: uuid }
+              name:      { type: string }
+              scope:     { $ref: '#/components/schemas/DashboardScope' }
+              owner:     { $ref: '#/components/schemas/DashboardOwner' }
+              canDelete: { type: boolean, description: The caller may delete the dashboard }
+        dashboardCount:          { type: integer, minimum: 0, description: The number of dashboards the caller sees }
+        otherPersonalDashboards: { type: integer, minimum: 0, description: "Personal dashboards of other persons the caller does not see; only their number is told" }
+
+    CatalogInUseProblem:
+      allOf:
+        - $ref: '#/components/schemas/Problem'
+        - type: object
+          properties:
+            shownBy: { $ref: '#/components/schemas/CatalogDashboardUse' }
 
     CatalogColumnsUpdate:
       type: object
@@ -12992,20 +13021,22 @@ paths:
 
     put:
       operationId: updateCatalog
-      summary: Change name and description of a catalog (US-174, REQ-215)
+      summary: Change name, description and scope of a catalog (US-174, US-184, REQ-215, REQ-239)
       description: |
         Replaces name (1 to 255 characters) and description (up to 1,000) with the checks of
         `createCatalog`: the name is unique within the instance across both scopes, compared
         case-insensitively after trimming, and stored trimmed; the catalog itself does not count, so
         that "Applications" can become "applications". Columns, joins, saved filters and saved views
-        stay. Permissions as for `updateCatalogColumns`: an instance catalog needs `catalog:manage`, a
+        stay. The creator of a personal catalog holding `catalog:manage` may change its scope to
+        `instance` (403 without); a shared catalog does not become personal (422 naming `scope`).
+        Permissions as for `updateCatalogColumns`: an instance catalog needs `catalog:manage`, a
         personal catalog can be changed by its creator only (403 for everybody else without
         `catalog:manage`, 404 for the personal catalog of another person with it). `If-Match` with the
         version read is required (428 without, 412 when stale). A write without a difference keeps the
         version and writes no event; otherwise the version grows and the event `catalog.updated` names
         the changed fields.
       tags: [Catalogs]
-      x-oea-authorization: {"access": "permission", "permissions": ["entity:read"], "conditions": [{"when": "the catalog has scope 'instance' (another person's personal catalog is never changeable)", "permissions": ["catalog:manage"]}]}
+      x-oea-authorization: {"access": "permission", "permissions": ["entity:read"], "conditions": [{"when": "the catalog has scope 'instance', or body field scope changes it to 'instance' (another person's personal catalog is never changeable)", "permissions": ["catalog:manage"]}]}
       parameters:
         - $ref: '#/components/parameters/UuidIdParam'
         - $ref: '#/components/parameters/IfMatchRequiredHeader'
@@ -13016,7 +13047,7 @@ paths:
             schema: { $ref: '#/components/schemas/CatalogUpdate' }
       responses:
         '200':
-          description: The catalog with its new name and description
+          description: The catalog with its new name, description and scope
           headers:
             ETag: { $ref: '#/components/headers/VersionETag' }
           content:
@@ -13036,6 +13067,49 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/CatalogValidationProblem' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    delete:
+      operationId: deleteCatalog
+      summary: Delete a catalog (US-184, REQ-239)
+      description: |
+        Removes the catalog with its columns, joins, saved filters and saved views for good (no soft
+        delete); entities stay. A shared catalog needs `catalog:manage`; a personal one is deleted by
+        its creator only and answered with 404 for everybody else. While a widget of a dashboard shows
+        the catalog, the answer is 409 `catalog-in-use` with `shownBy`, and nothing changes. The caller
+        deletes these dashboards with it by naming all of them in `deleteDashboard`: 403 when the
+        caller may not delete one of them, 409 when one is missing there or is the personal dashboard of
+        another person the caller does not see. A named dashboard that does not show the catalog stays. Needs `If-Match`; writes
+        `catalog.deleted`, and `dashboard.deleted` for each dashboard.
+      tags: [Catalogs]
+      x-oea-authorization: {"access": "permission", "permissions": ["entity:read"], "conditions": [{"when": "the catalog has scope 'instance' (another person's personal catalog is answered with 404)", "permissions": ["catalog:manage"]}, {"when": "deleteDashboard names a dashboard with scope 'instance'", "permissions": ["dashboard:manage"]}]}
+      parameters:
+        - $ref: '#/components/parameters/UuidIdParam'
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
+        - name: deleteDashboard
+          in: query
+          style: form
+          explode: true
+          description: A dashboard to delete with the catalog, repeated per dashboard
+          schema:
+            type: array
+            maxItems: 100
+            uniqueItems: true
+            items: { type: string, format: uuid }
+      responses:
+        '204': { description: Catalog deleted }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: |
+            A dashboard shows the catalog (problem type `urn:oea:problem:catalog-in-use`); `shownBy`
+            says which. Nothing is deleted.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/CatalogInUseProblem' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
         '428': { $ref: '#/components/responses/PreconditionRequired' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 

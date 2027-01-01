@@ -48,6 +48,7 @@ import java.time.ZoneOffset;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.beans.propertyeditors.CustomCollectionEditor;
 import org.springframework.core.io.Resource;
@@ -125,11 +126,21 @@ public class CatalogController implements CatalogsApi {
 	@ContractViolationResponse(status = 422, title = "Invalid catalog", detail = "Some fields are invalid.")
 	@ConditionsEnforcedByHandler(value = "Catalogs.update requires catalog:manage for scope=instance; "
 			+ "without it only one's own personal catalog", probeRole = "viewer", probeBody = """
-					{"name": "Renamed", "description": ""}""",
+					{"name": "Renamed", "description": "", "scope": "personal"}""",
 			probePath = "/api/v1/catalogs/00000000-0000-0000-0000-000000000000")
 	public ResponseEntity<Catalog> updateCatalog(UUID id, String ifMatch, CatalogUpdate update) {
 		return versioned(this.catalogs.update(principal(), id, IfMatch.expectedVersion(ifMatch), update.getName(),
-				update.getDescription()));
+				update.getDescription(), Catalogs.Scope.valueOf(update.getScope().name())));
+	}
+
+	@Override
+	@ConditionsEnforcedByHandler(value = "Catalogs.delete requires catalog:manage for a shared catalog and "
+			+ "dashboard:manage for a shared dashboard deleted with it; a personal catalog is deleted by its creator only",
+			probeRole = "viewer", probeBody = "{}", probePath = "/api/v1/catalogs/00000000-0000-4000-8000-0000000c0001")
+	public ResponseEntity<Void> deleteCatalog(UUID id, String ifMatch, Set<UUID> deleteDashboard) {
+		this.catalogs.delete(principal(), id, IfMatch.expectedVersion(ifMatch),
+				(deleteDashboard != null) ? Set.copyOf(deleteDashboard) : Set.of());
+		return ResponseEntity.noContent().build();
 	}
 
 	@Override

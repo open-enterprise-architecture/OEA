@@ -1,3 +1,4 @@
+import type { CatalogDashboardUse } from '../shared/api/problem'
 /** Test and story data for the catalog screens (US-046, US-049, SCR-020, SCR-028). */
 function me(displayName: string, permissions: string[]) {
   return {
@@ -311,6 +312,10 @@ export function catalogApi(
     staleOnce?: boolean
     /** Every write of the configuration is answered with 428, as if the client had sent no If-Match. */
     answer428?: boolean
+    /** The dashboards that show the catalog: its deletion is answered with 409 until the request names them all (US-184). */
+    shownBy?: CatalogDashboardUse
+    /** Answers the change and the deletion of the catalog itself with this status. */
+    rejectCatalog?: number
   } = {},
 ): typeof fetch {
   // the rows are state: restoring a deleted entity makes it an active row (s17-deleted-entities)
@@ -406,7 +411,7 @@ export function catalogApi(
       return json(options.me ?? ME_ARCHITECT)
     }
     // a write of the columns, joins, saved filters and saved views needs the version read (428 without, 412 when stale)
-    const configuration = new RegExp(`^/api/v1/catalogs/${catalog.id}/(columns|joins|filters|views)(/.*)?$`).test(url.pathname)
+    const configuration = new RegExp(`^/api/v1/catalogs/${catalog.id}/(columns|joins|filters|views)(/.*)?$`).test(url.pathname) || url.pathname === `/api/v1/catalogs/${catalog.id}`
     if (configuration && ['PUT', 'POST', 'DELETE'].includes(method)) {
       if (ifMatch === null || options.answer428) {
         return json({ type: 'urn:oea:problem:precondition-required', title: 'If-Match required', status: 428 }, 428)
@@ -536,6 +541,21 @@ export function catalogApi(
       return new Response(JSON.stringify(GERMAN_LABELS), {
         headers: { 'Content-Type': 'application/json', ETag: 'W/"labels-de"' },
       })
+    }
+    if (url.pathname === `/api/v1/catalogs/${catalog.id}` && method !== 'GET') {
+      if (options.rejectCatalog !== undefined) {
+        return json({ type: 'urn:oea:problem:rejected', title: 'Rejected', status: options.rejectCatalog }, options.rejectCatalog)
+      }
+      if (method === 'DELETE') {
+        const named = url.searchParams.getAll('deleteDashboard')
+        const use = options.shownBy
+        if (use && (use.otherPersonalDashboards > 0 || !use.dashboards.every((dashboard) => named.includes(dashboard.id)))) {
+          return json({ type: 'urn:oea:problem:catalog-in-use', title: 'Catalog in use', status: 409, shownBy: use }, 409)
+        }
+        return new Response(null, { status: 204 })
+      }
+      Object.assign(catalog, body, { version: catalog.version + 1 })
+      return json(catalog)
     }
     if (url.pathname === `/api/v1/catalogs/${catalog.id}`) {
       return json(catalog)
@@ -708,5 +728,21 @@ export function catalogApi(
       nextCursor: (page + 1) * pageSize < sorted.length ? `cursor-${page + 1}` : null,
       sort: match ? { column: match[1], direction: match[2] } : null,
     })
+  }
+}
+
+/** The dashboards that show a catalog, as in the answer to its deletion (US-184). */
+export function catalogUse(dashboards: { name: string; scope?: 'instance' | 'personal'; canDelete?: boolean }[], more: Partial<CatalogDashboardUse> = {}): CatalogDashboardUse {
+  return {
+    dashboards: dashboards.map((dashboard, index) => ({
+      id: `da000000-0000-4000-8000-00000000000${index + 1}`,
+      name: dashboard.name,
+      scope: dashboard.scope ?? 'instance',
+      owner: { id: 7, displayName: 'Kurt Keller' },
+      canDelete: dashboard.canDelete ?? true,
+    })),
+    dashboardCount: dashboards.length,
+    otherPersonalDashboards: 0,
+    ...more,
   }
 }

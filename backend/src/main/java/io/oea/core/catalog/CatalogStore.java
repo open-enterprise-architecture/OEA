@@ -135,15 +135,25 @@ public class CatalogStore {
 			.findFirst();
 	}
 
+	/** Keeps the catalog from being deleted until the transaction ends; other changes of it go on. */
+	public void keep(UUID id) {
+		this.jdbc.queryForList("SELECT id FROM catalogs WHERE id = ? FOR KEY SHARE", UUID.class, id);
+	}
+
+	/** Deletes the catalog with its columns, joins, filters and views (US-184). */
+	public void delete(UUID id) {
+		this.jdbc.update("DELETE FROM catalogs WHERE id = ?", id);
+	}
+
 	/**
-	 * Replaces name and description and records the change (US-174). A name another catalog has, in any case, is
+	 * Replaces name, description and scope and records the change (US-174, US-184). A name another catalog has, in any case, is
 	 * rejected by the unique index {@link #NAME_INDEX} ({@code DuplicateKeyException}); the catalog itself does not
 	 * count.
 	 */
-	public void updateNameAndDescription(UUID id, String name, String description, long personId, Instant now) {
+	public void update(UUID id, String name, String description, String scope, long personId, Instant now) {
 		this.jdbc.update("""
-				UPDATE catalogs SET name = ?, description = ?, last_modified_at = ?, last_modified_by = ?,
-				    version = version + 1 WHERE id = ?""", name, description, Timestamp.from(now), personId, id);
+				UPDATE catalogs SET name = ?, description = ?, scope = ?, last_modified_at = ?, last_modified_by = ?,
+				    version = version + 1 WHERE id = ?""", name, description, scope, Timestamp.from(now), personId, id);
 	}
 
 	/** Replaces the configured columns (a JSON array) and records the change (US-047). */

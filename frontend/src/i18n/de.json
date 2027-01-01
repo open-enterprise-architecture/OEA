@@ -184,6 +184,7 @@
         "join-removed": "Katalog: Verknüpfung entfernt",
         "query-timeout": "Katalogabfrage überschritt das Zeitlimit",
         "updated": "Katalog geändert",
+        "deleted": "Katalog gelöscht",
         "view-added": "Katalog: Ansicht hinzugefügt",
         "view-changed": "Katalog: Ansicht geändert",
         "view-removed": "Katalog: Ansicht entfernt"
@@ -544,7 +545,28 @@
     "deletedMarker": "Gelöscht",
     "deletedAt": "Gelöscht {date}",
     "restore": "Wiederherstellen",
-    "restoreAction": "{name} wiederherstellen"
+    "restoreAction": "{name} wiederherstellen",
+    "delete": {
+      "action": "Löschen",
+      "title": "Katalog löschen",
+      "text": "«{name}» mit Spalten, Joins, Filtern und Ansichten löschen? Das lässt sich nicht rückgängig machen. Die Entitäten bleiben.",
+      "shownBy": "Diese Dashboards zeigen den Katalog:",
+      "personalOf": "{name} (persönlich, {owner})",
+      "otherPersonal": "{count} persönliches Dashboard einer anderen Person zeigt den Katalog. Solange das so ist, bleibt der Katalog bestehen. | {count} persönliche Dashboards anderer Personen zeigen den Katalog. Solange das so ist, bleibt der Katalog bestehen.",
+      "notAllowed": "Du darfst nicht alle diese Dashboards löschen. Entferne den Katalog zuerst daraus oder frage jemanden, der es darf.",
+      "more": "{count} weiteres Dashboard zeigt den Katalog. Entferne den Katalog zuerst aus einigen Dashboards. | {count} weitere Dashboards zeigen den Katalog. Entferne den Katalog zuerst aus einigen Dashboards.",
+      "withDashboards": "Katalog und {count} Dashboard löschen | Katalog und {count} Dashboards löschen",
+      "forbidden": "Du darfst diesen Katalog oder eines der Dashboards nicht löschen.",
+      "failed": "Der Katalog konnte nicht gelöscht werden."
+    },
+    "share": {
+      "action": "Mit allen teilen",
+      "title": "Katalog teilen",
+      "text": "«{name}» mit allen teilen, die Kataloge lesen? Ein geteilter Katalog lässt sich nicht wieder persönlich machen.",
+      "stale": "Der Katalog wurde inzwischen geändert und neu geladen. Versuche es noch einmal.",
+      "forbidden": "Du darfst diesen Katalog nicht teilen.",
+      "failed": "Der Katalog konnte nicht geteilt werden."
+    }
   },
   "catalogs": {
     "empty": "Noch keine Kataloge",

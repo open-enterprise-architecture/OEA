@@ -288,9 +288,25 @@ class LiveCoverageTests {
 		JsonNode catalog = createCatalog("instance", this.architect);
 		settle();
 		MvcTestResult renamed = send("PUT", "/api/v1/catalogs/" + catalog.path("id").asString(),
-				"{\"name\":\"Renamed " + UUID.randomUUID() + "\",\"description\":\"\"}", this.architect,
+				"{\"name\":\"Renamed " + UUID.randomUUID() + "\",\"description\":\"\",\"scope\":\"instance\"}", this.architect,
 				Map.of("If-Match", version(catalog)));
 		assertThat(renamed.getResponse().getStatus()).as(renamed.getResponse().getContentAsString()).isLessThan(300);
+		assertThat(hint().path("catalogs").get(0).asString()).isEqualTo(catalog.path("id").asString());
+	}
+
+	/** US-184 AC5, AC7: sharing and deleting a catalog reach every reader, so that an open page reads again. */
+	@Test
+	void sharingAndDeletingACatalogAreAnnounced() throws Exception {
+		JsonNode catalog = createCatalog("personal", this.architect);
+		String path = "/api/v1/catalogs/" + catalog.path("id").asString();
+		settle();
+		JsonNode shared = ok(send("PUT", path,
+				"{\"name\":\"Shared " + UUID.randomUUID() + "\",\"description\":\"\",\"scope\":\"instance\"}", this.architect,
+				Map.of("If-Match", version(catalog))));
+		assertThat(hint().path("catalogs").get(0).asString()).isEqualTo(catalog.path("id").asString());
+		settle();
+		MvcTestResult deleted = send("DELETE", path, null, this.architect, Map.of("If-Match", version(shared)));
+		assertThat(deleted.getResponse().getStatus()).isEqualTo(204);
 		assertThat(hint().path("catalogs").get(0).asString()).isEqualTo(catalog.path("id").asString());
 	}
 
