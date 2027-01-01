@@ -1,5 +1,5 @@
 # Spec: openspec audit/hash-chain – Verification command
-# Source material: requirements/tests/REQ-174-audit-tamper-resistance.feature (AC3, AC5)
+# Requirements: REQ-174 (AC3, AC5)
 
 @REQ-174 @ADR-033
 Feature: Tamper evidence of the audit trail
