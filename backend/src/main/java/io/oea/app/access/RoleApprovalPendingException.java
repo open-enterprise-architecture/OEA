@@ -7,7 +7,8 @@ public class RoleApprovalPendingException extends ConflictException {
 
 	public RoleApprovalPendingException(String roleId) {
 		super("The administrative permissions of the role " + roleId
-				+ " wait for four-eyes approval; the role cannot be assigned or mapped until the request is decided.");
+				+ " wait for four-eyes approval; until the request is decided, the role cannot be assigned, mapped, changed "
+				+ "or deleted.");
 	}
 
 	@Override

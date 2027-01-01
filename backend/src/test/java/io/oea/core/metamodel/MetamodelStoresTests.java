@@ -392,7 +392,7 @@ class MetamodelStoresTests {
 		metatypes.insert(metatype, INSTANCE, "Visible kind", null, false, null, 1, person, null, false);
 		owner.update("INSERT INTO authorization_roles (id, name) VALUES ('store-role', 'Store role')");
 
-		assertThat(store.activeRoleIds()).contains("store-role");
+		assertThat(store.lockActiveRoleIdsSorted()).contains("store-role");
 		assertThat(store.lockActiveRoleIds()).contains("store-role");
 		assertThat(store.lockActiveRoleIdsSorted()).contains("store-role").isSorted();
 		assertThat(store.hides("store-role", metatype)).isFalse();

@@ -27,6 +27,7 @@ public class RowVersions {
 		PERSON_LINK_MAPPING("person_link_mapping", "id", "version"),
 		AUTH_PROVIDER("auth_providers", "id", "version"),
 		IDP_GROUP_MAPPING("idp_group_mappings", "id", "version"),
+		AUTHORIZATION_ROLE("authorization_roles", "id", "version"),
 		PERSON_IDENTITY("person_identities", "id", "version"),
 		PERSON("persons", "id", "version"),
 		PASSWORD_POLICY("system_settings", "id", "password_policy_version"),

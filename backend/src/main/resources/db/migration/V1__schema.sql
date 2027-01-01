@@ -315,7 +315,8 @@ CREATE TABLE authorization_roles (
     updated_by_admin_id            UUID        REFERENCES system_admin_accounts (id),
     deleted_at                     TIMESTAMPTZ,
     deleted_by_person_id           BIGINT      REFERENCES persons (id),
-    deleted_by_admin_id            UUID        REFERENCES system_admin_accounts (id)
+    deleted_by_admin_id            UUID        REFERENCES system_admin_accounts (id),
+    version                        INTEGER     NOT NULL DEFAULT 1 CHECK (version >= 1)
 );
 
 GRANT SELECT, INSERT, UPDATE ON authorization_roles TO oea_app;

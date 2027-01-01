@@ -7,6 +7,7 @@ import io.oea.api.generated.model.ApprovalRejection;
 import io.oea.api.generated.model.ApprovalRequest;
 import io.oea.api.generated.model.AuthorizationRole;
 import io.oea.api.generated.model.AuthorizationRoleCreate;
+import io.oea.api.generated.model.AuthorizationRoleWrite;
 import io.oea.api.generated.model.GeneratedPassword;
 import io.oea.api.generated.model.IdpGroupMapping;
 import io.oea.api.generated.model.IdpGroupMappingWrite;
@@ -158,7 +159,30 @@ public class AccessControlController implements AccessControlApi {
 
 	@Override
 	public ResponseEntity<AuthorizationRole> getAuthorizationRole(String roleId) {
-		return ResponseEntity.ok(role(this.catalog.role(roleId)));
+		return versioned(this.catalog.role(roleId));
+	}
+
+	@Override
+	public ResponseEntity<AuthorizationRole> updateAuthorizationRole(String roleId, String ifMatch,
+			AuthorizationRoleWrite request) {
+		AuthorizationRoles.Created changed = this.roles.change(principal(), roleId, IfMatch.expectedVersion(ifMatch),
+				new AuthorizationRoles.Definition(request.getName(), request.getDescription(),
+						(request.getPermissions() != null) ? request.getPermissions() : Set.of(),
+						Boolean.TRUE.equals(request.getAssignableToServiceAccounts())));
+		if (changed.request() != null) {
+			return acceptedVersioned(approvalRequest(changed.request()), changed.role().version());
+		}
+		return versioned(changed.role());
+	}
+
+	@Override
+	public ResponseEntity<Void> deleteAuthorizationRole(String roleId, String ifMatch) {
+		this.roles.delete(principal(), roleId, IfMatch.expectedVersion(ifMatch));
+		return ResponseEntity.noContent().build();
+	}
+
+	private static ResponseEntity<AuthorizationRole> versioned(AccessCatalog.RoleEntry role) {
+		return ResponseEntity.ok().eTag(IfMatch.etag(role.version())).body(role(role));
 	}
 
 	@Override
@@ -424,7 +448,7 @@ public class AccessControlController implements AccessControlApi {
 
 	private static AuthorizationRole role(AccessCatalog.RoleEntry r) {
 		return new AuthorizationRole(r.id(), r.name(), r.builtin(), r.privileged(), r.assignableToServiceAccounts(),
-				r.overridesPropertyVisibility(), new LinkedHashSet<>(r.permissions()))
+				r.overridesPropertyVisibility(), new LinkedHashSet<>(r.permissions()), r.version())
 			.pendingPermissions(new LinkedHashSet<>(r.pendingPermissions()))
 			.approvalRequestId(r.approvalRequestId())
 			.description(r.description());

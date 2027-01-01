@@ -9641,7 +9641,7 @@ components:
 
     AuthorizationRole:
       type: object
-      required: [id, name, isBuiltin, privileged, assignableToServiceAccounts, overridesPropertyVisibility, permissions]
+      required: [id, name, isBuiltin, privileged, assignableToServiceAccounts, overridesPropertyVisibility, permissions, version]
       description: |
         Authorization role (ADR-032 §4/§5). Not related to business roles of the EA model.
         The list of all roles with their permissions is the permission matrix (REQ-157 AC1).
@@ -9678,14 +9678,26 @@ components:
           format: uuid
           readOnly: true
           description: The request of the pending permissions; `null` if none wait
-        usage:
-          type: object
-          readOnly: true
-          description: References that prevent deletion
+        version:     { type: integer, minimum: 1, readOnly: true, description: "Grows with every change (`ETag`, `If-Match`)" }
+
+    RoleUsage:
+      type: object
+      required: [persons, serviceAccounts, idpGroupMappings, properties, overrideList, secondFactorExemption]
+      description: What keeps a custom role from being deleted (US-183)
+      properties:
+        persons:          { type: integer, minimum: 0, description: "Persons with an assignment that is pending or has not ended" }
+        serviceAccounts:  { type: integer, minimum: 0 }
+        idpGroupMappings: { type: integer, minimum: 0, description: "Mappings, active or not, and pending changes that propose the role" }
+        properties:       { type: integer, minimum: 0, description: "Properties with the role as read or write role" }
+        overrideList:          { type: boolean, description: "The role overrides the property visibility" }
+        secondFactorExemption: { type: boolean, description: "The second factor policy exempts the role" }
+
+    RoleInUseProblem:
+      allOf:
+        - $ref: '#/components/schemas/Problem'
+        - type: object
           properties:
-            activeAssignments:            { type: integer }
-            idpGroupMappings:             { type: integer }
-            propertyVisibilityReferences: { type: integer }
+            usage: { $ref: '#/components/schemas/RoleUsage' }
 
     AuthorizationRoleWrite:
       type: object
@@ -9784,7 +9796,7 @@ components:
         Privileged change awaiting four-eyes approval (setting `PrivilegedChangeApproval`, US-150,
         REQ-194). Kinds: assignment of a privileged role to a person (`role-assignment`), IdP
         group mapping to a privileged role (`idp-group-mapping`), and the administrative
-        permissions of a new custom role (`role-permission`). A pending request has no effect.
+        permissions of a new or changed custom role (`role-permission`). A pending request has no effect.
         It expires at `expiresAt`, which is `requestedAt` plus the timeout valid at its creation.
       properties:
         id:          { type: string, format: uuid }
@@ -21934,6 +21946,8 @@ paths:
       responses:
         '200':
           description: Role
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/AuthorizationRole' }
@@ -21944,16 +21958,24 @@ paths:
         '429': { $ref: '#/components/responses/TooManyRequests' }
     put:
       operationId: updateAuthorizationRole
-      summary: Update custom role
+      summary: Change custom role (UC-23 A9, US-183)
       description: |
-        Built-in roles are immutable (SoD-5) → `409`. Changing a role the caller holds
-        → `403` (SoD-1). Removing permissions takes effect for all holders within 60 s.
-        Audited as `role.changed`.
+        Replaces name, description, permissions and `assignableToServiceAccounts`. The change applies
+        to all holders within 60 s; sessions are not ended. Audited as `role.changed`; a request that
+        changes nothing writes nothing.
+        A role the caller holds answers 403 (SoD-1), a built-in role 409 (SoD-5). An unknown
+        permission, a combination of SoD-2 and an admin-class permission for a role exempt from the
+        second factor answer 422 naming `permissions`; an admin-class permission in a role assignable
+        to service accounts (SoD-4), and removing the mark while a service account holds the role,
+        answer 422 naming `assignableToServiceAccounts`.
+        While four-eyes approval is on, added admin-class permissions wait in one request (`202` with
+        an `ApprovalRequest` of kind `role-permission`), and everything else applies at once. While
+        permissions of the role wait, a change answers `409` `role-approval-pending`.
       tags: [Access Control]
       x-oea-authorization: {"access": "permission", "permissions": ["role:assign"]}
-      x-oea-status: planned
       parameters:
         - $ref: '#/components/parameters/RoleIdParam'
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
       requestBody:
         required: true
         content:
@@ -21962,11 +21984,17 @@ paths:
       responses:
         '200':
           description: Updated
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/AuthorizationRole' }
         '202':
-          description: Accepted – change needs four-eyes approval (setting `PrivilegedChangeApproval`, US-150); the change takes effect after approval
+          description: |
+            Accepted – the added admin-class permissions wait for four-eyes approval (setting
+            `PrivilegedChangeApproval`, US-150); everything else of the change applies
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ApprovalRequest' }
@@ -21975,25 +22003,27 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '422':
-          description: Unknown permission, SoD-2 violation, admin-class permission added to a role assignable to (or assigned to) service accounts
+          description: Unknown permission, SoD-2 or SoD-4 violation, or admin-class permission for a role exempt from the second factor
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
-        '501': { $ref: '#/components/responses/NotImplemented' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
     delete:
       operationId: deleteAuthorizationRole
-      summary: Delete custom role
+      summary: Delete custom role (UC-23 A9, US-183)
       description: |
-        Rejected with `409` for built-in roles and for roles still referenced by an active
-        assignment, an IdP group mapping, property visibility or the override list.
-        Audited as `role.deleted`.
+        Deletes a custom role that nothing uses; its ID stays taken. Audited as `role.deleted`.
+        A role the caller holds answers 403 (SoD-1), a built-in role 409 (SoD-5), a role whose
+        permissions wait for approval `409` `role-approval-pending`.
       tags: [Access Control]
       x-oea-authorization: {"access": "permission", "permissions": ["role:assign"]}
-      x-oea-status: planned
       parameters:
         - $ref: '#/components/parameters/RoleIdParam'
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
       responses:
         '204':
           description: Deleted
@@ -22001,8 +22031,16 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
-        '409': { $ref: '#/components/responses/Conflict' }
-        '501': { $ref: '#/components/responses/NotImplemented' }
+        '409':
+          description: |
+            Built-in role, permissions waiting for approval, or a role in use (problem type
+            `urn:oea:problem:role-in-use` with the extension `usage`, a `RoleUsage`). Nothing changes.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/RoleInUseProblem' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /admin/persons:
     get:

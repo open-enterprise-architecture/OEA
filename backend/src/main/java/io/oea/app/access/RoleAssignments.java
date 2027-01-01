@@ -138,13 +138,10 @@ public class RoleAssignments {
 	public Created createOrRequest(OeaPrincipal principal, long personId, NewAssignment request) {
 		String personType = personType(personId);
 		rejectSelfAdministration(principal, personId, "createRoleAssignment");
-		AccessCatalog.RoleEntry role;
-		try {
-			role = this.catalog.role(request.roleId());
-		}
-		catch (NoSuchElementException ex) {
+		if (!this.roles.lockLiveRole(request.roleId())) {
 			throw new InvalidAccessRequestException("roleId", "The role does not exist.");
 		}
+		AccessCatalog.RoleEntry role = this.catalog.role(request.roleId());
 		if (this.roles.hasPendingPermissions(role.id())) {
 			throw new RoleApprovalPendingException(role.id());
 		}

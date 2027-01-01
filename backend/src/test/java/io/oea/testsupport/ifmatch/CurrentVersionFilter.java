@@ -78,6 +78,7 @@ public class CurrentVersionFilter extends OncePerRequestFilter implements Applic
 			Rule.of("PUT", "/admin/auth/providers/" + UUID, "SELECT version FROM auth_providers WHERE id = ?::uuid", 1),
 			Rule.of("PUT|DELETE", "/admin/idp-group-mappings/" + UUID,
 					"SELECT version FROM idp_group_mappings WHERE id = ?::uuid", 1),
+			Rule.of("PUT|DELETE", "/admin/roles/" + ANY, "SELECT version FROM authorization_roles WHERE id = ?", 1),
 			Rule.of("DELETE", "/admin/persons/" + ANY + "/identities/" + UUID,
 					"SELECT version FROM person_identities WHERE id = ?::uuid", 2),
 			Rule.of("PUT", "/admin/persons/([0-9]+)/entity-link", "SELECT version FROM persons WHERE id = ?::bigint", 1),
