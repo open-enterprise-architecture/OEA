@@ -136,7 +136,7 @@ Die Startseite (die Adresse `/`, erreichbar mit *OEA* in der Menüleiste) zeigt:
 
 Jede Aktion, die du mit der Maus ausführst, geht auch mit der Tastatur. Bewege dich mit Tab und Umschalt+Tab, drücke Enter oder die Leertaste auf einer Schaltfläche und nutze die folgenden Tasten, wo die Bildschirme sie anbieten.
 
-### Kontextmenüs
+### Kontextmenüs {#kontextmenus}
 
 | Aktion | Tasten und Maus |
 |---|---|
