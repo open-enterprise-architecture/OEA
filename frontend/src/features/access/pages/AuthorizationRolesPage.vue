@@ -3,13 +3,14 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { rateLimitMessage, RequestRejected } from '../../../shared/api/problem'
 import { fetchAuthorizationRoles, fetchPermissions, type AuthorizationRole, type Permission } from '../api/roles'
-import RoleCreateDialog from '../components/RoleCreateDialog.vue'
+import RoleDeleteDialog from '../components/RoleDeleteDialog.vue'
+import RoleDialog from '../components/RoleDialog.vue'
 import { refreshSession, session } from '../../../shared/state/session'
 import { useRefreshWhenShown } from '../../../shared/workspace/refresh'
 
 // SCR-039 "Authorization roles" (UC-23 A5, US-151; design D5 of us-128-override-role-list): the
-// built-in and custom roles with their permissions and markers; with role:assign a custom role
-// is created in a dialog.
+// built-in and custom roles with their permissions and markers; with role:assign custom roles are
+// created, changed and deleted in dialogs (US-183). Built-in roles have no actions.
 const props = defineProps<{ fetchFn?: typeof fetch }>()
 const { t } = useI18n()
 
@@ -18,8 +19,10 @@ const permissions = ref<Permission[]>([])
 const loaded = ref(false)
 const failure = ref<string>()
 const creating = ref(false)
+const editing = ref<AuthorizationRole>()
+const deleting = ref<AuthorizationRole>()
 // after a 202 the notice says that the administrative permissions wait for a second administrator (US-150)
-const pendingNotice = ref(false)
+const pendingNotice = ref<string>()
 
 const canAssign = computed(() => (session.me?.permissions ?? []).some((entry) => entry.permission === 'role:assign'))
 
@@ -44,7 +47,7 @@ async function readAgain(current: () => boolean) {
   roles.value = allRoles
   permissions.value = catalog
 }
-useRefreshWhenShown(readAgain, { busy: () => creating.value })
+useRefreshWhenShown(readAgain, { busy: () => creating.value || editing.value !== undefined || deleting.value !== undefined })
 
 onMounted(async () => {
   await refreshSession(props.fetchFn)
@@ -55,9 +58,15 @@ onMounted(async () => {
   await load()
 })
 
-async function created(pending: boolean) {
+async function saved(pending: boolean) {
+  pendingNotice.value = pending ? t(editing.value ? 'roles.changePendingNotice' : 'roles.pendingNotice') : undefined
+  await closeAndLoad()
+}
+
+async function closeAndLoad() {
   creating.value = false
-  pendingNotice.value = pending
+  editing.value = undefined
+  deleting.value = undefined
   await load()
 }
 </script>
@@ -98,7 +107,7 @@ async function created(pending: boolean) {
       data-testid="role-pending-notice"
       color="info"
       variant="subtle"
-      :description="t('roles.pendingNotice')"
+      :description="pendingNotice"
     />
     <UAlert v-if="failure" data-testid="roles-load-failure" color="error" variant="subtle" :description="failure" />
 
@@ -109,6 +118,7 @@ async function created(pending: boolean) {
             <th class="px-3 py-2 font-medium">{{ t('roles.role') }}</th>
             <th class="px-3 py-2 font-medium">{{ t('roles.permissions') }}</th>
             <th class="px-3 py-2 font-medium">{{ t('roles.markers') }}</th>
+            <th class="px-3 py-2 font-medium"><span class="sr-only">{{ t('roles.actions') }}</span></th>
           </tr>
         </thead>
         <tbody class="divide-y divide-default">
@@ -164,6 +174,28 @@ async function created(pending: boolean) {
                 />
               </span>
             </td>
+            <td class="px-3 py-2 text-right align-top">
+              <span v-if="!role.isBuiltin" class="flex justify-end gap-1">
+                <UButton
+                  data-testid="role-edit"
+                  size="sm"
+                  color="neutral"
+                  variant="ghost"
+                  icon="i-lucide-pencil"
+                  :label="t('roles.edit')"
+                  @click="editing = role"
+                />
+                <UButton
+                  data-testid="role-delete"
+                  size="sm"
+                  color="error"
+                  variant="ghost"
+                  icon="i-lucide-trash-2"
+                  :label="t('roles.delete')"
+                  @click="deleting = role"
+                />
+              </span>
+            </td>
           </tr>
         </tbody>
       </table>
@@ -171,7 +203,42 @@ async function created(pending: boolean) {
 
     <UModal :open="creating" :title="t('roles.new')" @update:open="(open: boolean) => (creating = open)">
       <template #body>
-        <RoleCreateDialog v-if="creating" :permissions="permissions" :fetch-fn="fetchFn" @created="created" @cancel="creating = false" />
+        <RoleDialog v-if="creating" :permissions="permissions" :fetch-fn="fetchFn" @saved="saved" @cancel="creating = false" />
+      </template>
+    </UModal>
+
+    <UModal
+      :open="editing !== undefined"
+      :title="t('roles.editTitle', { name: editing?.name ?? '' })"
+      @update:open="(open: boolean) => { if (!open) editing = undefined }"
+    >
+      <template #body>
+        <RoleDialog
+          v-if="editing"
+          :role="editing"
+          :permissions="permissions"
+          :fetch-fn="fetchFn"
+          @saved="saved"
+          @reload="closeAndLoad"
+          @cancel="editing = undefined"
+        />
+      </template>
+    </UModal>
+
+    <UModal
+      :open="deleting !== undefined"
+      :title="t('roles.deleteTitle', { name: deleting?.name ?? '' })"
+      @update:open="(open: boolean) => { if (!open) deleting = undefined }"
+    >
+      <template #body>
+        <RoleDeleteDialog
+          v-if="deleting"
+          :role="deleting"
+          :fetch-fn="fetchFn"
+          @deleted="closeAndLoad"
+          @reload="closeAndLoad"
+          @cancel="deleting = undefined"
+        />
       </template>
     </UModal>
   </div>

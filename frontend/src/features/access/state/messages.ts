@@ -24,3 +24,27 @@ export function rejectionMessage(rejection: Rejection): string {
   }
   return rateLimitMessage(rejection) ?? t('serviceAccounts.failed')
 }
+
+/** The message of a rejected change or deletion of a custom role (US-183); `fallback` for everything unforeseen. */
+export function roleRejectionMessage(rejection: Rejection, fallback: string): string {
+  const t = i18n.global.t
+  if (rejection.status === 403) {
+    return rejection.reason === 'self-administration' ? t('roles.ownRole') : t('roles.noAccess')
+  }
+  if (rejection.status === 404) {
+    return t('roles.gone')
+  }
+  if (rejection.problemType === 'role-approval-pending') {
+    return t('roles.pendingDecision')
+  }
+  if (rejection.status === 409) {
+    return t('roles.builtinFixed')
+  }
+  if (rejection.invalidFields.includes('assignableToServiceAccounts')) {
+    return t('roles.serviceAccountsHold')
+  }
+  if (rejection.invalidFields.includes('permissions')) {
+    return t('roles.changeNotAllowed')
+  }
+  return rateLimitMessage(rejection) ?? fallback
+}

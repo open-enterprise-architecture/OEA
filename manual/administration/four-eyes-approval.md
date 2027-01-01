@@ -2,7 +2,7 @@
 title: Four-eyes approval
 covers:
   screens: [SCR-038, SCR-039, SCR-071]
-  stories: [US-150]
+  stories: [US-150, US-183]
 ---
 
 # Four-eyes approval
@@ -11,7 +11,7 @@ With four-eyes approval switched on, a **privileged change** takes effect only a
 
 - **Role assignment**: assigning a privileged role to a person (a role with an administrative permission, for example `system-admin`).
 - **IdP group mapping**: a new mapping to a privileged role, or a change that points an existing mapping to one.
-- **Role permissions**: the administrative permissions of a new custom role. The role is created at once; only its administrative permissions wait for approval.
+- **Role permissions**: the administrative permissions of a new custom role, or those added to an existing one. Everything else of the role applies at once; only these permissions wait for approval.
 
 Four-eyes approval is **off by default**. You need the permission `settings:manage` to switch it on or off.
 
@@ -28,9 +28,9 @@ Switching on needs **at least two active administrators** (persons with an admin
 
 ## Request a change
 
-You change nothing differently: assign the role, save the mapping or create the role as before. While four-eyes approval is on, the answer is a **request** instead of the change. A new custom role appears at once with the badge **Waiting for approval** on its administrative permissions and the notice that they wait for a second administrator. All other administrators with `role:assign` get a notification.
+You change nothing differently: assign the role, save the mapping, create or change the role as before. While four-eyes approval is on, the answer is a **request** instead of the change. A new or changed custom role appears at once with the badge **Waiting for approval** on its administrative permissions and the notice that they wait for a second administrator. All other administrators with `role:assign` get a notification.
 
-A role whose administrative permissions wait for approval **cannot be assigned or mapped** (the API answers 409 `role-approval-pending`) until the request is decided.
+A role whose administrative permissions wait for approval **cannot be assigned, mapped, changed or deleted** (the API answers 409 `role-approval-pending`) until the request is decided. People who already hold the role keep what it granted before.
 
 You can **withdraw** your own request at any time on the page *Approval requests*.
 

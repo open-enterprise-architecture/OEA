@@ -17,7 +17,11 @@ type Problem = components['schemas']['Problem'] & {
   deltaId?: string
   /** `viewpoint-name-taken` (409): a free name for the file's viewpoint (US-079) */
   suggestedName?: string
+  usage?: RoleUsage
 }
+
+/** What still uses an authorization role (409 `role-in-use`, US-183). */
+export type RoleUsage = components['schemas']['RoleUsage']
 
 /** An entity with open issues of a solution (409 `entity-blocked`, US-153). */
 export interface BlockedEntity {
@@ -72,6 +76,8 @@ export interface Rejection {
   deltaId?: string
   /** `viewpoint-name-taken` (409): a free name for the file's viewpoint (US-079) */
   suggestedName?: string
+  /** `role-in-use` (409): what still uses the role (US-183) */
+  usage?: RoleUsage
 }
 
 const PROBLEM_PREFIX = 'urn:oea:problem:'
@@ -129,5 +135,6 @@ export async function readRejection(response: Response): Promise<Rejection> {
     persons: problem?.persons,
     deltaId: problem?.deltaId,
     suggestedName: problem?.suggestedName,
+    usage: problem?.usage,
   }
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { problemBody, recorder } from '../../../test/recorder'
-import { createAuthorizationRole } from './roles'
+import { createAuthorizationRole, deleteAuthorizationRole, updateAuthorizationRole } from './roles'
 
 // the client of the roles (us-150-four-eyes-approval task 3.1): the 201 with the role, the 202 with the request, and the rejections
 
@@ -31,5 +31,28 @@ describe('Client of the authorization roles', () => {
     const outcome = await createAuthorizationRole(CREATE, fetchFn)
     expect(outcome.ok).toBe(false)
     if (!outcome.ok) expect(outcome.rejection.status).toBe(status)
+  })
+
+  // US-183: changing and deleting send the version read
+  it.each([
+    [200, { ...ROLE, version: 3 }, { kind: 'changed', role: { ...ROLE, version: 3 } }],
+    [202, REQUEST, { kind: 'pending', request: REQUEST }],
+  ])('changes a role with If-Match (%i)', async (status, body, value) => {
+    const { requests, fetchFn } = recorder(status, body)
+    const { id: _, ...definition } = CREATE
+    const outcome = await updateAuthorizationRole('data-steward', definition, 2, fetchFn)
+    expect(requests[0]).toMatchObject({ method: 'PUT', path: '/api/v1/admin/roles/data-steward' })
+    expect(requests[0]!.headers.get('If-Match')).toBe('"2"')
+    expect(outcome).toEqual({ ok: true, value })
+  })
+
+  it('deletes a role with If-Match and returns what uses it', async () => {
+    const usage = { persons: 1, serviceAccounts: 0, idpGroupMappings: 0, properties: 0, overrideList: false, secondFactorExemption: false }
+    const { requests, fetchFn } = recorder(409, { ...problemBody(409, 'role-in-use'), usage }, true)
+    const outcome = await deleteAuthorizationRole('data-steward', 2, fetchFn)
+    expect(requests[0]).toMatchObject({ method: 'DELETE', path: '/api/v1/admin/roles/data-steward' })
+    expect(requests[0]!.headers.get('If-Match')).toBe('"2"')
+    expect(outcome.ok).toBe(false)
+    if (!outcome.ok) expect(outcome.rejection).toMatchObject({ problemType: 'role-in-use', usage })
   })
 })

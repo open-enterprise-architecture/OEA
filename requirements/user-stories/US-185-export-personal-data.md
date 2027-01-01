@@ -43,8 +43,19 @@ As Max – Operator, I want to export everything OEA stores about a person, so t
 
 **AC6** (Without permission):
 
-- When: a principal without the permission exports the data
+- When: a principal without `person:manage` or without `audit:read` exports the data of another person
 - Then: it is rejected with 403
+
+**AC7** (Own data):
+
+- When: Erika exports her own data in her profile
+- Then: she receives the same file without a further permission
+
+**AC8** (Modeled person without a login):
+
+- Given: a person exists only in the content of the architecture
+- When: Max exports their data
+- Then: the file contains the entity and the references to it
 
 ## Technical Notes
 
@@ -52,17 +63,15 @@ As Max – Operator, I want to export everything OEA stores about a person, so t
 - Every table that refers to a person is named in the design, with the decision whether it belongs to the export
 - Anonymizing a person (REQ-189 AC2) is not part of this story and has no story yet
 
-## Open Questions
+## Owner Decisions
 
-To be answered by the owner before the story starts:
-
-- [ ] Which permission is needed: `person:manage`, or `audit:read` in addition, because the file contains audit events?
-- [ ] May a person export their own data in the profile without the operator?
-- [ ] Is a person of the architecture content (type Person without a login) covered as well?
+- 2027-01-01: the export needs `person:manage` and `audit:read`
+- 2027-01-01: a person exports the own data in the profile without the operator
+- 2027-01-01: modeled persons without a login are covered
 
 ## Definition of Done
 
-- [ ] AC1–AC6 fulfilled
+- [ ] AC1–AC8 fulfilled
 - [ ] Tests written (unit, integration, component)
 - [ ] Manual updated in English and German
 - [ ] Entered in the traceability matrix

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines custom authorization roles next to the built-in ones: who creates them, which definitions are valid, how a creation is audited, and the page that lists all roles, so that an organization can name its own roles for permissions, property visibility and the override role list.
+Defines custom authorization roles next to the built-in ones: who creates, changes and deletes them, which definitions are valid, what keeps a role from being deleted, how this is audited, and the page that lists all roles, so that an organization can name its own roles for permissions, property visibility and the override role list.
 
 ## Requirements
 

@@ -2,7 +2,7 @@
 identifier: authorization-role
 name_de: Berechtigungsrolle
 name_en: Authorization Role
-version: 0.4.0
+version: 0.6.0
 status: draft
 maturity: initial
 owner_role: Business Engineer
@@ -52,7 +52,8 @@ Authorization roles are distinct from [business roles](./role.md) of the EA mode
 | overridesPropertyVisibility | boolean | required | false | `false` for every built-in role by default (Q14); changeable only with `visibility:configure`; audited | Member of the property-visibility override list (REQ-128): widens readable properties of already readable objects; grants no object access |
 | createdAt / createdBy | datetime / principal | required | | createdBy = person or system admin account | Creation |
 | updatedAt / updatedBy | datetime / principal | optional | | | Last change of name, description, permissions or flags |
-| deletedAt / deletedBy | datetime / principal | optional | | custom roles only | Soft delete (see BR-07) |
+| deletedAt / deletedBy | datetime / principal | optional | | custom roles only | Soft delete (see BR-07); the ID stays taken |
+| version | integer | required | 1 | ≥ 1, read-only | Grows with every change (`If-Match`, ADR-052) |
 
 ### Permission (fixed catalog)
 
@@ -102,13 +103,13 @@ The catalog is seeded per release and read-only at runtime; descriptions are sys
 |---|---|---|---|
 | BR-01 | A role MUST contain only permission identifiers of the catalog; unknown identifiers are rejected (422) | onCreate, onUpdate | REQ-157 |
 | BR-02 | No role (built-in or custom) may contain `metamodel:write` together with `visibility:configure` or `visibility-scope:assign` (SoD-2) | onCreate, onUpdate | ADR-032 SoD-2, REQ-157 AC4 |
-| BR-03 | Built-in roles cannot be deleted and their permission sets cannot be changed (SoD-5) | onUpdate, onDelete | ADR-032 SoD-5 |
+| BR-03 | Built-in roles cannot be deleted and their permission sets cannot be changed (SoD-5, 409) | onUpdate, onDelete | ADR-032 SoD-5 |
 | BR-04 | `assignableToServiceAccounts = true` is allowed only if the role contains no admin-class permission; adding an admin-class permission to such a role is rejected (SoD-4) | onCreate, onUpdate | REQ-176 |
-| BR-05 | A principal MUST NOT change the permission set of a role it currently holds (SoD-1) | onUpdate | ADR-032 SoD-1 |
+| BR-05 | A principal MUST NOT change or delete a role it holds, also through an assignment that begins later (SoD-1, 403) | onUpdate, onDelete | ADR-032 SoD-1 |
 | BR-06 | The override list is empty by default: no built-in role has `overridesPropertyVisibility = true` on delivery; a change of the flag that benefits the acting principal is audited and flagged `selfBenefiting` (SoD-6) | onCreate (seed), onUpdate | Q14, REQ-128, REQ-161 |
-| BR-07 | A role referenced by a `granted` or `pending` role assignment, an active IdP group mapping or a property visibility configuration MUST NOT be deleted (422) | onDelete | ADR-032 §5 |
+| BR-07 | A role referenced by a `pending` or a `granted` role assignment that has not ended, an IdP group mapping, active or not, or a pending change of one, the visibility of a property that is not retired, the override list or the exemption from the second factor MUST NOT be deleted (409 `role-in-use`) | onDelete | ADR-032 §5, REQ-240 |
 | BR-08 | Effective permissions of a principal = union of the permissions of all its active roles; no implicit hierarchy; privileged permissions are effective only in sessions with a verified second factor (SoD-8) | onRequest | REQ-157, REQ-171 |
-| BR-09 | While `privilegedAssignmentApproval` is enabled, adding an admin-class permission to a custom role stays `pending` until a second administrator (not the requester) approves; a pending permission has no effect | onUpdate | owner decision Q18, REQ-194 |
+| BR-09 | While `privilegedAssignmentApproval` is enabled, adding an admin-class permission to a custom role stays `pending` until a second administrator (not the requester) approves; a pending permission has no effect, the holders keep what they had, and the role is neither changed nor deleted until the decision | onUpdate | owner decision Q18, REQ-194 |
 
 ## Examples
 
@@ -165,7 +166,7 @@ Created for ADR-032 DM-1 to DM-3: the former `roles` table mixed business and au
 
 Soft delete instead of hard delete because revoked role assignments and session records keep referencing the role for audit and access review.
 
-Implemented by the OpenSpec change `us-128-override-role-list` (2026-11-11): custom roles are created with `createAuthorizationRole` (BR-02, BR-04 checked, audited as `role.created`); changing and deleting them (`role.changed`, soft delete) and the four-eyes approval of BR-09 are still planned, so a privileged custom role is effective at once until US-150. The override list is the flag `overridesPropertyVisibility`, set as a whole through `updatePropertyVisibilityOverride` (BR-06).
+Implemented by the OpenSpec change `us-128-override-role-list` (2026-11-11): custom roles are created with `createAuthorizationRole` (BR-02, BR-04 checked, audited as `role.created`); changing and deleting them (`role.changed`, `role.deleted`) is implemented by the change `us-183-change-delete-custom-role` (US-183). The override list is the flag `overridesPropertyVisibility`, set as a whole through `updatePropertyVisibilityOverride` (BR-06).
 
 The history visibility per role and metatype (OpenSpec change `us-098-entity-history`, 2026-11-14) is stored as rows of `history_visibility_settings` with the mode `hide`; a pair without a row is `show-restricted`. With several roles, a field is hidden only when every role of the reader hides it for the metatype. Only `visibility:configure` changes it (audit `visibility.history-changed`); deleting the role removes its rows.
 
@@ -178,3 +179,4 @@ The history visibility per role and metatype (OpenSpec change `us-098-entity-his
 | 0.3.0 | 2026-11-11 | Change us-128-override-role-list | Notes on the implemented creation of custom roles and the override list |
 | 0.4.0 | 2026-11-14 | Change us-098-entity-history | Relationship and note on the history visibility per metatype |
 | 0.5.0 | 2026-12-17 | Change us-150-four-eyes-approval | BR-09 implemented: a new role with admin-class permissions is created at once, its admin permissions (`role_permissions.approval_status = pending`) wait in one approval request; they apply after the approval and are deleted when the request is rejected, expires or is cancelled (US-150, REQ-194) |
+| 0.6.0 | 2027-01-01 | Change us-183-change-delete-custom-role | Change and deletion implemented: attribute `version`, BR-03, BR-05, BR-07 and BR-09 specified |

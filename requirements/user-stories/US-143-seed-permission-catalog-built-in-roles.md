@@ -2,9 +2,9 @@
 
 **ID**: US-143
 **Story Points**: 3
-**Status**: in-progress
-**Sprint**: S1, open part S32
-**Implementation**: OpenSpec change `us-013-system-admin-login`, commit 1fafd95 (#31) – AC1, AC2 and AC4 implemented
+**Status**: done
+**Sprint**: S1, S34 (AC3)
+**Implementation**: OpenSpec change `us-013-system-admin-login`, commit 1fafd95 (#31) – AC1, AC2 and AC4 implemented; AC3 by the OpenSpec change `us-183-change-delete-custom-role`
 
 ## Story
 
@@ -34,7 +34,7 @@ As Max – Operator acting as security administrator, I want every instance to s
 
 - Given: the built-in role `viewer`
 - When: a principal with `role:assign` tries to change its permission set or delete it
-- Then: the request is rejected with 422 and the role is unchanged (SoD-5)
+- Then: the request is rejected with 409 and the role is unchanged (SoD-5)
 
 **AC4** (No role without permission):
 

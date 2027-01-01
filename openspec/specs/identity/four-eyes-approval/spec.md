@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Four-eyes approval of privileged access changes (US-150, REQ-194): the instance setting, approval requests for role assignments, IdP group mappings and the administrative permissions of new roles, their approval, rejection, withdrawal, expiry and cancellation, and the page SCR-071.
+Four-eyes approval of privileged access changes (US-150, REQ-194): the instance setting, approval requests for role assignments, IdP group mappings and the administrative permissions of new and changed roles, their approval, rejection, withdrawal, expiry and cancellation, and the page SCR-071.
 
 ## Requirements
 

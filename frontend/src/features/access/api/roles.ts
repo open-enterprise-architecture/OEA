@@ -1,12 +1,14 @@
 import type { components } from '../../../shared/api/generated/schema'
-import { api, orThrow } from '../../../shared/api/client'
+import { api, orThrow, type Outcome } from '../../../shared/api/client'
 import type { Rejection } from '../../../shared/api/problem'
 
 // Authorization roles (SCR-039, US-151; design D4, D5 of us-128-override-role-list): the built-in
-// and custom roles with their permissions, the permission catalog, and creating a custom role.
+// and custom roles with their permissions, the permission catalog, and creating, changing and deleting a
+// custom role (US-183).
 
 export type AuthorizationRole = components['schemas']['AuthorizationRole']
 export type Permission = components['schemas']['Permission']
+export type AuthorizationRoleWrite = components['schemas']['AuthorizationRoleWrite']
 export type AuthorizationRoleCreate = components['schemas']['AuthorizationRoleCreate']
 export type ApprovalRequest = components['schemas']['ApprovalRequest']
 
@@ -41,4 +43,30 @@ export async function createAuthorizationRole(
   }
   const value = outcome.value as AuthorizationRole | ApprovalRequest
   return { ok: true, value: 'kind' in value ? { kind: 'pending', request: value } : { kind: 'created', role: value } }
+}
+
+/** The answer to a change: the role, or the request for its added administrative permissions (202); the rest applies. */
+export type RoleChanged = { kind: 'changed'; role: AuthorizationRole } | { kind: 'pending'; request: ApprovalRequest }
+
+/**
+ * PUT /admin/roles/{roleId} with `If-Match`: changes a custom role for all its holders. An own role is 403, a changed
+ * version 412, waiting permissions 409 `role-approval-pending`; 422 as at the creation.
+ */
+export async function updateAuthorizationRole(
+  roleId: string,
+  role: AuthorizationRoleWrite,
+  version: number,
+  fetchFn: typeof fetch = fetch,
+): Promise<Outcome<RoleChanged>> {
+  const outcome = await api(fetchFn).put('/admin/roles/{roleId}', { path: { roleId }, body: role, version })
+  if (!outcome.ok) {
+    return outcome
+  }
+  const value = outcome.value as AuthorizationRole | ApprovalRequest
+  return { ok: true, value: 'kind' in value ? { kind: 'pending', request: value } : { kind: 'changed', role: value } }
+}
+
+/** DELETE /admin/roles/{roleId} with `If-Match`: deletes a custom role nothing uses (409 `role-in-use` with `usage`). */
+export function deleteAuthorizationRole(roleId: string, version: number, fetchFn: typeof fetch = fetch): Promise<Outcome<void>> {
+  return api(fetchFn).delete('/admin/roles/{roleId}', { path: { roleId }, version })
 }

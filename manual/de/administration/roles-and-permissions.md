@@ -2,7 +2,7 @@
 title: Rollen und Berechtigungen
 covers:
   screens: [SCR-039]
-  stories: [US-014, US-018, US-143, US-144, US-146, US-147, US-151]
+  stories: [US-014, US-018, US-143, US-144, US-146, US-147, US-151, US-183]
 ---
 
 # Rollen und Berechtigungen
@@ -57,7 +57,38 @@ Der Dialog bleibt offen und nennt den Grund. Über die API:
 curl "${auth[@]}" -d '{"id": "iso", "name": "Information Security Officer", "permissions": []}' "$OEA/admin/roles"
 ```
 
-Eine Rolle ist privilegiert, wenn sie eine Administrationsberechtigung enthält. Das Anlegen einer Rolle wird im Audit-Trail als `role.created` festgehalten, bei einer privilegierten Rolle mit hohem Schweregrad. Eine eigene Rolle vergibst du wie eine eingebaute, über eine IdP-Gruppe oder an eine einzelne Person. Eigene Rollen lassen sich noch nicht ändern oder löschen.
+Eine Rolle ist privilegiert, wenn sie eine Administrationsberechtigung enthält. Das Anlegen einer Rolle wird im Audit-Trail als `role.created` festgehalten, bei einer privilegierten Rolle mit hohem Schweregrad. Eine eigene Rolle vergibst du wie eine eingebaute, über eine IdP-Gruppe oder an eine einzelne Person.
+
+### Eine Rolle ändern {#change-role}
+
+Jede eigene Rolle hat die Aktion *Bearbeiten*: Ändere den Namen, die Beschreibung, die Berechtigungen oder ob Dienstkonten sie erhalten dürfen. Die ID bleibt. Die Änderung gilt innert einer Minute für alle, die die Rolle haben; sie bleiben angemeldet und werden nicht informiert. OEA hält sie als `role.changed` mit den alten und neuen Werten fest.
+
+- Eine Rolle, die du selbst hast, kannst du weder ändern noch löschen (`403`); das muss jemand anderes aus der Administration tun. Eingebaute Rollen bieten keine der beiden Aktionen (`409`).
+- Die Regeln für eine neue Rolle gelten auch hier. Zusätzlich muss eine Rolle, die ein Dienstkonto hat, Dienstkonten zuweisbar bleiben, und eine [vom zweiten Faktor ausgenommene](./identity-providers#second-factor-policy) Rolle kann keine Administrationsberechtigung erhalten (`422`).
+- Erhält eine Rolle ihre erste Administrationsberechtigung, wird sie privilegiert: Wer sie hat, braucht von da an eine Anmeldung mit zweitem Faktor.
+- Ist die [Vier-Augen-Genehmigung](./four-eyes-approval) eingeschaltet, warten neue Administrationsberechtigungen auf eine zweite Person aus der Administration; alles andere gilt sofort.
+
+### Eine Rolle löschen {#delete-role}
+
+*Löschen* fragt zuerst nach. Eine gelöschte Rolle ist endgültig weg, und ihre ID kann nicht wieder verwendet werden; beendete Zuweisungen behalten ihren Namen in der Historie. OEA hält die Löschung als `role.deleted` fest.
+
+Eine Rolle, die noch verwendet wird, bleibt bestehen (`409`). Der Dialog nennt, was sie verwendet, damit du sie dort zuerst entfernst:
+
+| Verwendung | Wo du sie entfernst |
+|---|---|
+| Personen, Dienstkonten | die Zuweisung widerrufen; eine beendete zählt nicht |
+| Gruppenzuordnungen | die Zuordnung ändern oder löschen, auch eine inaktive |
+| Sichtbarkeit von Eigenschaften | die Rolle aus den Lese- und Schreibrollen nehmen, siehe [Sichtbarkeit von Eigenschaften](./property-visibility) |
+| Liste der Override-Rollen | die Rolle aus den [Override-Rollen](./property-visibility#override-roles) nehmen |
+| Vom zweiten Faktor ausgenommene Rollen | die Rolle aus `exemptRoles` der [Richtlinie für zweite Faktoren](./identity-providers#second-factor-policy) nehmen |
+
+Über die API brauchen beide Operationen den Header `If-Match` mit der `version` der Rolle; hat sie inzwischen jemand anderes geändert, ist die Antwort `412`:
+
+```bash
+curl "${auth[@]}" -X PUT -H 'If-Match: "1"' \
+  -d '{"name": "Information Security Officer", "permissions": ["entity:read"]}' "$OEA/admin/roles/iso"
+curl "${auth[@]}" -X DELETE -H 'If-Match: "2"' "$OEA/admin/roles/iso"
+```
 
 ## Rollen über IdP-Gruppen vergeben
 
@@ -87,7 +118,7 @@ Das lokale Systemadmin-Konto brauchst du nicht mehr, sobald sich deine Administr
 
 Neben IdP-Gruppen kannst du einer Person eine Rolle direkt zuweisen (du brauchst `role:assign`). Lies die Rolle vorher, um zu sehen, was sie gewährt: `GET /admin/roles/{roleId}` listet ihre Berechtigungen und ob sie privilegiert ist.
 
-Bei eingeschalteter [Vier-Augen-Genehmigung](./four-eyes-approval) antworten das Zuweisen einer privilegierten Rolle, die Zuordnung einer IdP-Gruppe dazu und die administrativen Berechtigungen einer neuen Rolle mit `202` und einer Genehmigungsanfrage, statt zu wirken; eine zweite Administratorin oder ein zweiter Administrator entscheidet darüber.
+Bei eingeschalteter [Vier-Augen-Genehmigung](./four-eyes-approval) antworten das Zuweisen einer privilegierten Rolle, die Zuordnung einer IdP-Gruppe dazu und das Hinzufügen administrativer Berechtigungen zu einer neuen oder bestehenden Rolle mit `202` und einer Genehmigungsanfrage, statt zu wirken; eine zweite Administratorin oder ein zweiter Administrator entscheidet darüber.
 
 ```bash
 curl "${auth[@]}" "$OEA/admin/roles/enterprise-architect"

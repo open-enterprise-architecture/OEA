@@ -2,23 +2,27 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { rateLimitMessage, type Rejection } from '../../../shared/api/problem'
-import { createAuthorizationRole, type Permission } from '../api/roles'
+import StaleVersionNotice from '../../../shared/components/StaleVersionNotice.vue'
+import { createAuthorizationRole, updateAuthorizationRole, type AuthorizationRole, type Permission } from '../api/roles'
+import { roleRejectionMessage } from '../state/messages'
 
 // The dialog "New role" of SCR-039 (US-151 AC1–AC4; design D5 of us-128-override-role-list): ID,
-// name, description, an explicit permission list and "assignable to service accounts". A
-// rejection keeps the dialog open and says why.
-const props = defineProps<{ permissions: Permission[]; fetchFn?: typeof fetch }>()
-// `created` carries whether the administrative permissions wait for approval (202, US-150)
-const emit = defineEmits<{ created: [pending: boolean]; cancel: [] }>()
+// name, description, an explicit permission list and "assignable to service accounts". With `role` it
+// edits this custom role (US-183 AC1), whose ID is fixed. A rejection keeps the dialog open and says why.
+const props = defineProps<{ permissions: Permission[]; role?: AuthorizationRole; fetchFn?: typeof fetch }>()
+// `saved` carries whether the administrative permissions wait for approval (202, US-150); `reload`: someone else
+// changed the role meanwhile (412), the page reads the list again and closes the dialog
+const emit = defineEmits<{ saved: [pending: boolean]; cancel: []; reload: [] }>()
 const { t } = useI18n()
 
 const ID_PATTERN = /^[a-z][a-z0-9-]{1,62}$/
 
-const id = ref('')
-const name = ref('')
-const description = ref('')
-const chosen = ref<string[]>([])
-const assignable = ref(false)
+const id = ref(props.role?.id ?? '')
+const name = ref(props.role?.name ?? '')
+const description = ref(props.role?.description ?? '')
+const chosen = ref<string[]>([...(props.role?.permissions ?? [])])
+const assignable = ref(props.role?.assignableToServiceAccounts ?? false)
+const stale = ref(false)
 const failure = ref<string>()
 const saving = ref(false)
 
@@ -49,28 +53,31 @@ function message(rejection: Rejection): string {
 
 async function save() {
   failure.value = undefined
+  stale.value = false
   if (!idValid.value || !nameValid.value) {
     return
   }
   saving.value = true
+  const failed = t(props.role ? 'roles.saveFailed' : 'roles.createFailed')
+  const definition = {
+    name: name.value.trim(),
+    description: description.value.trim() || null,
+    permissions: [...chosen.value],
+    assignableToServiceAccounts: assignable.value,
+  }
   try {
-    const outcome = await createAuthorizationRole(
-      {
-        id: id.value,
-        name: name.value.trim(),
-        description: description.value.trim() || null,
-        permissions: [...chosen.value],
-        assignableToServiceAccounts: assignable.value,
-      },
-      props.fetchFn,
-    )
+    const outcome = props.role
+      ? await updateAuthorizationRole(props.role.id, definition, props.role.version, props.fetchFn)
+      : await createAuthorizationRole({ id: id.value, ...definition }, props.fetchFn)
     if (outcome.ok) {
-      emit('created', outcome.value.kind === 'pending')
-      return
+      emit('saved', outcome.value.kind === 'pending')
+    } else if (props.role && outcome.rejection.status === 412) {
+      stale.value = true
+    } else {
+      failure.value = props.role ? roleRejectionMessage(outcome.rejection, failed) : message(outcome.rejection)
     }
-    failure.value = message(outcome.rejection)
   } catch {
-    failure.value = t('roles.createFailed')
+    failure.value = failed
   } finally {
     saving.value = false
   }
@@ -79,7 +86,9 @@ async function save() {
 
 <template>
   <form class="flex flex-col gap-4" data-testid="role-dialog" @submit.prevent="save">
+    <p v-if="role" class="text-sm text-muted" data-testid="role-edit-hint"><span class="font-mono">{{ role.id }}</span> – {{ t('roles.editHint') }}</p>
     <UFormField
+      v-else
       :label="t('roles.id')"
       :description="t('roles.idHint')"
       :error="id && !idValid ? t('roles.idInvalid') : undefined"
@@ -107,6 +116,7 @@ async function save() {
     </UFormField>
     <UCheckbox v-model="assignable" data-testid="role-assignable" :label="t('roles.assignable')" />
 
+    <StaleVersionNotice v-if="stale" @reload="emit('reload')" />
     <UAlert v-if="failure" data-testid="role-failure" color="error" variant="subtle" :description="failure" />
 
     <div class="flex justify-end gap-2">
@@ -116,7 +126,7 @@ async function save() {
         data-testid="role-save"
         :disabled="!idValid || !nameValid"
         :loading="saving"
-        :label="t('roles.create')"
+        :label="t(role ? 'roles.save' : 'roles.create')"
       />
     </div>
   </form>
