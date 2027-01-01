@@ -3,10 +3,10 @@ id: REQ-019
 title: Ability to deactivate the local system admin account when a remote mapping is active
 type: business-rule
 priority: should
-status: proposed
-version: 0.3.0
+status: realized
+version: 0.3.1
 created: 2026-06-24
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -97,7 +97,7 @@ if SystemAdminAccount.mode == "remote" and mapping.isFunctional:
 - [x] Test setup: deactivation of the local account with and without a functional remote mapping
 - [x] Measurement tool: test suite of the auth module
 - [x] Pass criterion: AC1, AC2 green
-- [ ] Integrated in CI: yes, once the implementation exists
+- [x] Integrated in CI: yes
 
 ## Dependencies
 
@@ -136,3 +136,4 @@ Derived from UC-02, open question on BR-02 implementation, and ADR-006, Follow-u
 | 0.1.0 | 2026-06-24 | requirements-engineer | Initial draft from UC-02 |
 | 0.2.0 | 2026-10-28 | requirements-engineer | Realigned: 409 instead of a warning for the last path to `system-admin` (SoD-7, change `us-019-admin-safeguards`) |
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added; statement and AC2 follow the owner decision of 2026-10-28 (409 instead of a warning) |
+| 0.3.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

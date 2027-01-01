@@ -3,10 +3,10 @@ id: REQ-222
 title: Log of data problems in the main window
 type: functional
 priority: should
-status: proposed
-version: 0.3.0
+status: realized
+version: 0.3.1
 created: 2026-12-23
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -96,7 +96,7 @@ Contents are missing mandatory and recommended values (REQ-149) and the open iss
 - [ ] Method: test (automated)
 - [ ] Test setup: component and story tests of the client; integration tests of the server where it is involved
 - [ ] Pass criterion: all acceptance criteria green
-- [ ] Integrated in CI: planned with the implementing change
+- [x] Integrated in CI: yes
 
 ## Dependencies
 
@@ -122,3 +122,4 @@ Owner decision of 2026-12-23.
 | 0.1.0 | 2026-12-23 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-12-25 | fullstack-engineer | Implemented by change us-172-message-log: conformance findings are not listed (owner decision 2026-12-25); the log reads a list shared by all open logs |
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `platform` added |
+| 0.3.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

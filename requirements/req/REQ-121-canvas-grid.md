@@ -3,10 +3,10 @@ id: REQ-121
 title: Canvas Grid with Orientation Lines
 type: functional
 priority: must
-status: proposed
-version: 0.3.0
+status: realized
+version: 0.3.1
 created: 2026-06-28
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -73,3 +73,4 @@ A grid with visual orientation (thin/thick rhythm) considerably facilitates the 
 | 0.1.0 | 2026-06-28 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-12-26 | fullstack-engineer | Grid of 5 pt with a thick line every 25 pt, shown to persons who may edit; shapes snap when placed, moved or resized, existing diagrams only when a shape is moved or resized (owner decisions 2026-12-26, OpenSpec change `us-121-canvas-grid`); implementation notes replaced |
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `diagram` added |
+| 0.3.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

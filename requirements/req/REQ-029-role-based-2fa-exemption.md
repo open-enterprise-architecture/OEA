@@ -3,10 +3,10 @@ id: REQ-029
 title: Configure role-based 2FA exemption by the operator
 type: functional
 priority: should
-status: proposed
-version: 0.5.0
+status: realized
+version: 0.5.1
 created: 2026-06-25
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -118,7 +118,7 @@ Applies only if REQ-020 is active (`enforce2FA=true`). If enforcement is inactiv
 - [x] Test setup: instance with `enforce2FA=true`; person with exempt role + person without exempt role; login flow test
 - [x] Measurement tool: test suite of the auth module + configuration module
 - [x] Pass criterion: AC1–AC6 green
-- [ ] Integrated in CI: yes, once the implementation exists
+- [x] Integrated in CI: yes
 
 ## Dependencies
 
@@ -164,3 +164,4 @@ Derived from operator requirement (SH-06). Version 0.1.0 allowed exempting admin
 | 0.3.0 | 2026-10-15 | requirements-engineer | AC5 aligned with ADR-042 (setup phase instead of first bootstrap login) |
 | 0.4.0 | 2026-10-30 | requirements-engineer | Implementation note (change `us-031-second-factor-enforcement`) |
 | 0.5.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added |
+| 0.5.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

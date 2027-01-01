@@ -3,10 +3,10 @@ id: REQ-173
 title: Account recovery and temporary password lifecycle
 type: functional
 priority: must
-status: proposed
-version: 0.7.0
+status: realized
+version: 0.7.1
 created: 2026-10-13
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -153,3 +153,4 @@ Source: security review SEC-12 (proposal PR-17). REQ-024 and REQ-031 were aligne
 | 0.5.0 | 2026-10-30 | requirements-engineer | AC5 realized (change `us-021-person-totp`) |
 | 0.6.0 | 2026-10-30 | requirements-engineer | AC5 completed with the enforcement (change `us-031-second-factor-enforcement`) |
 | 0.7.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added; AC4 and AC5 follow the owner decisions of 2026-10-28 and 2026-10-30 |
+| 0.7.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

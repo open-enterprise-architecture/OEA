@@ -3,10 +3,10 @@ id: REQ-026
 title: Set up an additional authentication method for a logged-in person
 type: functional
 priority: should
-status: proposed
-version: 0.4.0
+status: realized
+version: 0.4.1
 created: 2026-06-25
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -122,7 +122,7 @@ Requires a valid session (UC-01 Basic Flow or A1–A5 successful). No enrollment
 - [x] Test setup: logged-in person adds methods; test unauthenticated access to the endpoint
 - [x] Measurement tool: test suite of the enrollment module
 - [x] Pass criterion: AC1–AC5 green
-- [ ] Integrated in CI: yes, once the implementation exists
+- [x] Integrated in CI: yes
 
 ## Dependencies
 
@@ -165,3 +165,4 @@ Derived from UC-03 Alternative A3. Prioritized as `should` instead of `must` bec
 | 0.2.0 | 2026-10-30 | requirements-engineer | Implementation note (change `us-021-person-totp`) |
 | 0.3.0 | 2026-10-30 | requirements-engineer | Implementation note (change `us-022-passkeys`) |
 | 0.4.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added |
+| 0.4.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

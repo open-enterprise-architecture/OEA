@@ -3,10 +3,10 @@ id: REQ-078
 title: Embed Draw.io diagrams in the WYSIWYG editor
 type: functional
 priority: should
-status: proposed
-version: 0.6.0
+status: realized
+version: 0.6.1
 created: 2026-06-26
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -214,3 +214,4 @@ The integration requires a small JavaScript bridge between the draw.io iframe an
 | 0.4.0 | 2026-12-10 | change us-077-drawio-entity-search | AC5 realized by a plugin in the shipped container; AC8 held by a strict CSP when the plugin is on |
 | 0.5.0 | 2026-12-26 | change us-180-drawio-label-names | AC5: the mention of the chosen entity is stored with the shape and the name follows renames; the preview shows the label of a shape with custom data |
 | 0.6.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `platform` added |
+| 0.6.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

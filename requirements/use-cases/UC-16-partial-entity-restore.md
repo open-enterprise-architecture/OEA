@@ -1,13 +1,13 @@
 ---
 id: UC-16
 title: Partially Restore an Entity
-status: draft
+status: implemented
 priority: should
 target_release: v1.0
 complexity: large
-version: 0.3.0
+version: 0.3.1
 created: 2026-06-27
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 primary_actor: SH-03
 secondary_actors: []
 references:
@@ -292,3 +292,9 @@ UC-16 requires an additional attribute on `EntityVersion`:
 - **Direct connection restore**: Connection properties are not changed within this wizard — separate UC-16 instance per connection entity (BR-06)
 - **Restoring deleted connections**: requires a soft-delete mechanism (not yet modeled)
 - **Parallel comparison of several versions**: the wizard always compares exactly one source version with the current state; multiple sources are not a v1.0 feature
+
+## Change History
+
+| Version | Date | Author | Change |
+|---|---|---|---|
+| 0.3.1 | 2027-01-01 | requirements-engineer | Status raised to `implemented` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

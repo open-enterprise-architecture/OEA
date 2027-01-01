@@ -3,10 +3,10 @@ id: REQ-016
 title: Audit log entry for the bootstrapping process
 type: compliance
 priority: must
-status: proposed
-version: 0.2.0
+status: realized
+version: 0.2.1
 created: 2026-06-24
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -70,7 +70,7 @@ Applies to the Basic Flow (local), Alternative A1 (remote) and A2 (combined), as
 - [x] Test setup: check bootstrapping attempts (successful, rejected) against the audit log content
 - [x] Measurement tool: test suite + audit log reader
 - [x] Pass criterion: AC1, AC2 green
-- [ ] Integrated in CI: yes, once the implementation exists
+- [x] Integrated in CI: yes
 
 ## Dependencies
 
@@ -107,3 +107,4 @@ Derived from UC-02, postconditions on success.
 |---|---|---|---|
 | 0.1.0 | 2026-06-24 | requirements-engineer | Initial draft from UC-02 |
 | 0.2.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added |
+| 0.2.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

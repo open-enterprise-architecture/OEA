@@ -3,10 +3,10 @@ id: REQ-058
 title: Export metamodel configuration
 type: functional
 priority: should
-status: proposed
-version: 0.4.0
+status: realized
+version: 0.4.1
 created: 2026-06-26
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -165,3 +165,4 @@ The person chooses the content: `all` (default; every element with its scope and
 | 0.2.0 | 2026-12-29 | fullstack-engineer | Own format with the origin of every element instead of the package format; `content=all\|organization` instead of `includeBuiltins`; fixed order of lists and keys; instance slug in the file name; document collections, additions to packages, viewpoints; settings of the instance left out (owner decisions of 2026-12-29) |
 | 0.3.0 | 2026-12-29 | fullstack-engineer | AC3 verified by the round-trip test of the import (change us-033-metamodel-file-import); the publisher of every package is part of the file (`publisher`, at most 200 characters) |
 | 0.4.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `metamodel` added |
+| 0.4.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

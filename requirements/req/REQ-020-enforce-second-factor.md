@@ -3,10 +3,10 @@ id: REQ-020
 title: Instance-wide enforcement of a second factor for regular logins
 type: business-rule
 priority: should
-status: proposed
-version: 0.5.0
+status: realized
+version: 0.5.1
 created: 2026-06-24
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -103,7 +103,7 @@ if instanceConfig.enforceSecondFactor == true:
 - [x] Test setup: instance with enforcement activated, attempt to enable REQ-011; check system admin login in parallel
 - [x] Measurement tool: test suite of the auth module, configuration inspection
 - [x] Pass criterion: AC1–AC3 green
-- [ ] Integrated in CI: yes, once the implementation exists
+- [x] Integrated in CI: yes
 
 ## Dependencies
 
@@ -148,3 +148,4 @@ The exclusion of the system admin account is an explicit business decision (not 
 | 0.3.0 | 2026-10-15 | requirements-engineer | ADR-042: system admin exemption covers the setup phase instead of the first bootstrap login |
 | 0.4.0 | 2026-10-30 | requirements-engineer | Implementation note (change `us-031-second-factor-enforcement`) |
 | 0.5.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added; AC1 follows the owner decision of 2026-10-30 |
+| 0.5.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

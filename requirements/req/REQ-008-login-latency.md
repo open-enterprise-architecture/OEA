@@ -3,10 +3,10 @@ id: REQ-008
 title: Login latency
 type: non-functional
 priority: should
-status: proposed
-version: 0.4.0
+status: realized
+version: 0.4.1
 created: 2026-06-24
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -78,7 +78,7 @@ Applies to the server-side portion of the login process (token redemption, perso
 - [x] Test setup: load test with a synthetic repository dataset (10,000 persons, 1,000 roles, 1,000 service accounts)
 - [x] Measurement tool: load/performance test tool (specific choice: solution design, not to be fixed here)
 - [x] Pass criterion: p95 values met per the table
-- [ ] Integrated in CI: yes, as a performance gate once the implementation exists
+- [x] Integrated in CI: yes, as a performance gate
 
 ## Dependencies
 
@@ -119,3 +119,4 @@ Target values are a first estimate for the walking skeleton scope, not validated
 | 0.2.0 | 2026-10-13 | requirements-engineer | Security review SEC-15 / owner decision Q5: API key validation target replaced by client credentials token issuance |
 | 0.3.0 | 2026-10-30 | requirements-engineer | AC1 measured (change `us-008-login-latency`) |
 | 0.4.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `platform` added |
+| 0.4.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

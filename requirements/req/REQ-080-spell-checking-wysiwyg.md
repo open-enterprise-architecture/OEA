@@ -3,11 +3,11 @@ id: REQ-080
 title: Spell checking in the WYSIWYG editor
 type: functional
 priority: could
-status: accepted
-version: 0.4.0
+status: realized
+version: 0.4.1
 use_case: UC-09
 created: 2026-06-26
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 ---
 
@@ -107,3 +107,4 @@ Scope (owner decision 2026-12-10): the chapter editor (Arc42 chapters) carries b
 | 0.2.0 | 2026-12-10 | fullstack-engineer | Scope split (chapter editor now, plain text fields in `us-082-spell-checking-text-fields`); the idle pause is "after 500 ms"; language codes `en-US`, `en-GB`, `de-DE`, `de-AT`, `de-CH`, `fr`, `it`; the image is the pinned community image instead of `languagetool/languagetool`; AC2 complemented by the `lang` attribute; external `https` servers allowed as with PlantUML |
 | 0.3.0 | 2026-12-10 | fullstack-engineer | Scope realigned: entity descriptions and free-text properties get the LanguageTool check (`us-082-spell-checking-text-fields`); AC3 notice names descriptions and free-text properties; the preferences are also on the profile page; verification complete |
 | 0.4.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `platform` added |
+| 0.4.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

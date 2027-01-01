@@ -3,10 +3,10 @@ id: REQ-227
 title: Export of a catalog as CSV
 type: functional
 priority: should
-status: accepted
-version: 0.3.0
+status: realized
+version: 0.3.1
 created: 2026-12-26
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -150,3 +150,4 @@ Planned for S27 (owner decision 2026-12-26).
 | 0.1.0 | 2026-12-26 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-12-30 | Change us-181-catalog-csv-export | Limit of 50,000 rows, export in the web portal, no ID column (owner decisions); implemented |
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | AC5 to AC12 from the specification `catalog/catalog-export` (owner decisions 2026-12-30) |
+| 0.3.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

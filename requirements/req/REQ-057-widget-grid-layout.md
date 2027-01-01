@@ -3,10 +3,10 @@ id: REQ-057
 title: Configure widget grid layout (GridPosition)
 type: functional
 priority: should
-status: proposed
-version: 0.3.0
+status: realized
+version: 0.3.1
 created: 2026-06-26
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -117,3 +117,4 @@ GridPosition is set and validated on widget creation (REQ-052 POST) and widget u
 | 0.1.0 | 2026-06-26 | Requirements Engineer | Initial draft; 12-column grid, width validation, overlap handled client-side |
 | 0.2.0 | 2026-11-18 | Fullstack Engineer | us-055-dashboards: row limit 500; several positions change in one layout request (`PUT /dashboards/{id}/layout`); names of the contract |
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | AC7 and AC8 (keyboard, several positions) from the specification `dashboard/widgets` |
+| 0.3.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

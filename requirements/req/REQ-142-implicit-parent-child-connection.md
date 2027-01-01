@@ -3,10 +3,10 @@ id: REQ-142
 title: Implicit Composition Connection When Nesting Instantiated Components
 type: functional
 priority: should
-status: proposed
-version: 0.4.0
+status: realized
+version: 0.4.1
 created: 2026-06-28
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -117,3 +117,4 @@ The hierarchy of components has semantic meaning in ArchiMate: a parent-child re
 | 0.2.0 | 2026-11-18 | fullstack-engineer | Implementation note and realignment (change `us-135-component-hierarchy`) |
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `repository` added; a connection type cannot be changed (AC4) |
 | 0.4.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `metamodel` added |
+| 0.4.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

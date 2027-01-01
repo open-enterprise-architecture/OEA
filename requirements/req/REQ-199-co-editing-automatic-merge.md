@@ -3,10 +3,10 @@ id: REQ-199
 title: Concurrent editing of diagrams and documents with automatic merge
 type: functional
 priority: should
-status: proposed
-version: 0.9.0
+status: realized
+version: 0.9.1
 created: 2026-10-28
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -166,7 +166,7 @@ Applies to the layout and diagram-only elements of diagrams, to the entities and
 - [x] Test setup: two or more browser sessions of different persons against the same instance (Playwright with several browser contexts)
 - [x] Measuring tool: Playwright, backend integration tests
 - [x] Pass criterion: all acceptance criteria green; randomized concurrent operation tests converge to identical states in 100 % of runs
-- [ ] Integrated in CI: planned with the implementing change
+- [x] Integrated in CI: yes
 
 ## Dependencies
 
@@ -211,3 +211,4 @@ US-163 (2026-12-18): the canvas merges `line.add`, `entity.parent` and `entity.d
 | 0.7.0 | 2026-12-26 | fullstack-engineer | US-179: text of documents kept on the device and merged on return |
 | 0.8.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `repository` added |
 | 0.9.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `diagram` added |
+| 0.9.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

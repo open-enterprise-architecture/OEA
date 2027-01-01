@@ -3,10 +3,10 @@ id: REQ-094
 title: Navigation tree folder CRUD
 type: functional
 priority: must
-status: proposed
-version: 0.4.0
+status: realized
+version: 0.4.1
 created: 2026-06-28
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -87,3 +87,4 @@ The navigation tree is the primary structuring instrument for the EA repository.
 | 0.2.0 | 2026-11-07 | Solution Architect | Realigned with us-054-catalog-navigation-tree: names unique regardless of case, the root "Repository" created by the migration, permission `viewpoint:manage`, limits |
 | 0.3.0 | 2026-11-17 | Solution Architect | Realigned with us-095-navigation-tree-items: `entity:read` in addition, new folders at the end |
 | 0.4.0 | 2026-12-31 | Comparison with the specifications | AC5 and AC6 from the specification `navigation/navigation-tree` |
+| 0.4.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

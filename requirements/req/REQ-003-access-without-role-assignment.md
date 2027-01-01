@@ -3,10 +3,10 @@ id: REQ-003
 title: Restricted access without an active role assignment
 type: business-rule
 priority: must
-status: proposed
-version: 0.4.0
+status: realized
+version: 0.4.1
 created: 2026-06-24
-last_updated: 2026-10-30
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -90,7 +90,7 @@ if activeRoles(principal, now).isEmpty():
 - [x] Test setup: login with a test person without authorization role assignment and without mapped IdP group (optionally with a business RoleAssignment connection in the EA model), check the resulting permissions
 - [x] Measurement tool: test suite of the auth/authorization module
 - [x] Pass criterion: AC1, AC2 green
-- [ ] Integrated in CI: yes, once the implementation exists
+- [x] Integrated in CI: yes
 
 ## Dependencies
 
@@ -132,3 +132,4 @@ Derived from UC-01 Login, Exception Flow E3, and the concept constraint `person-
 | 0.2.0 | 2026-10-13 | requirements-engineer | Security review SEC-05/SEC-06 / owner decision Q1: undefined "publicly readable content" removed – no repository content without a role; role changes effective within 60 s |
 | 0.3.0 | 2026-10-13 | requirements-engineer | ADR-032: statement and formal statement refer to authorization roles (local assignments and IdP group mappings) instead of `Person.fillsRoles`; business roles explicitly excluded; reference to UC-23 |
 | 0.4.0 | 2026-10-30 | requirements-engineer | Coverage confirmed (change `us-008-login-latency`) |
+| 0.4.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

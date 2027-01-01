@@ -1,13 +1,13 @@
 ---
 id: UC-03
 title: Set Up Authentication Method (Required Action at First Login)
-status: draft
+status: implemented
 priority: must
 target_release: walking-skeleton
 complexity: medium
-version: 0.3.0
+version: 0.3.1
 created: 2026-06-25
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 primary_actor: SH-03
 secondary_actors:
   - SH-06
@@ -237,3 +237,4 @@ v0.2.0: Fundamental architectural decision revised. The original enrollment toke
 | 0.1.0 | 2026-06-25 | Requirements Engineer | Initial draft (enrollment via invitation link) |
 | 0.2.0 | 2026-06-25 | Requirements Engineer | Architecture revision: enrollment token approach rejected; required action at first login as new basic flow |
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added; during the setup there is a restricted session |
+| 0.3.1 | 2027-01-01 | requirements-engineer | Status raised to `implemented` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

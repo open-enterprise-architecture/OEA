@@ -3,10 +3,10 @@ id: REQ-035
 title: Metamodel lock mode (import-only)
 type: functional
 priority: should
-status: proposed
-version: 0.3.0
+status: realized
+version: 0.3.1
 created: 2026-06-25
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -103,7 +103,7 @@ The `editMode` is an operator setting (not changeable by architects) in the `Met
 - [x] Method: test (automated)
 - [x] Test setup: set `editMode`; attempt GUI operations (expect 403); import operation (expect success); switch to `gui-and-import` (expect GUI operations possible again)
 - [x] Pass criterion: AC1–AC5 green
-- [ ] Integrated in CI: yes, once the implementation exists
+- [x] Integrated in CI: yes
 
 ## Dependencies
 
@@ -139,3 +139,4 @@ The `editMode` is an operator setting (not changeable by architects) in the `Met
 | 0.1.0 | 2026-06-25 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-11-05 | requirements-engineer | Implementation note (change `us-037-solution-extensions-and-lock-mode`) |
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `metamodel` added; switch of the mode realigned with the implementation |
+| 0.3.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

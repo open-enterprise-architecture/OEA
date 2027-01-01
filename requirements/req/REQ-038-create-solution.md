@@ -3,10 +3,10 @@ id: REQ-038
 title: Create a solution and describe the architecture vision
 type: functional
 priority: must
-status: proposed
-version: 0.4.0
+status: realized
+version: 0.4.1
 created: 2026-06-26
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -128,7 +128,7 @@ An existing solution in status `draft` can be edited further at any time (steps 
 - [x] Test setup: create solution (project mode, plateau mode, error case BR-01, BR-02, name collision, missing permission)
 - [x] Measurement tool: backend test suite (integration tests)
 - [x] Pass criterion: AC1–AC5 green
-- [ ] Integrated in CI: yes, once the implementation exists
+- [x] Integrated in CI: yes
 
 ## Dependencies
 
@@ -168,3 +168,4 @@ An existing solution in status `draft` can be edited further at any time (steps 
 | 0.2.0 | 2026-11-12 | Change us-038-create-solution | Project mode implemented; realigned permission, error answers and name rule; plateau mode deferred to S14 |
 | 0.3.0 | 2026-11-17 | Change us-084-plateaus | Plateau mode implemented; the start is the predecessor of the target plateau |
 | 0.4.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `solution` added |
+| 0.4.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

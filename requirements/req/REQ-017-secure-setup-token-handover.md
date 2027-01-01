@@ -3,10 +3,10 @@ id: REQ-017
 title: Secure handover of the setup token
 type: constraint
 priority: must
-status: proposed
-version: 0.2.0
+status: realized
+version: 0.2.1
 created: 2026-06-24
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -82,7 +82,7 @@ Concerns REQ-013 (local bootstrapping): the way Max receives the setup token or 
 - [x] Test setup: check that the setup token cannot be retrieved via unprotected network endpoints
 - [x] Measurement tool: security test suite / manual inspection during implementation
 - [x] Pass criterion: AC1, AC2 green
-- [ ] Integrated in CI: yes, once the implementation exists
+- [x] Integrated in CI: yes
 
 ## Dependencies
 
@@ -119,3 +119,4 @@ Derived from UC-02, Implementation Notes and the open question on setup token ha
 |---|---|---|---|
 | 0.1.0 | 2026-06-24 | requirements-engineer | Initial draft from UC-02 |
 | 0.2.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added; the log does not contain the token (AC1) |
+| 0.2.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

@@ -3,10 +3,10 @@ id: REQ-106
 title: Partial Restore restoredFields Log
 type: functional
 priority: should
-status: proposed
-version: 0.3.0
+status: realized
+version: 0.3.1
 created: 2026-06-28
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -76,3 +76,4 @@ Without a `restoredFields` log, it is not recognizable in the timeline what was 
 | 0.1.0 | 2026-06-28 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-11-15 | Change us-104-partial-restore | Realigned: field keys instead of dot notation, labels in the timeline, storage in the version header (statement, AC1, AC3, implementation notes) |
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `repository` added |
+| 0.3.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

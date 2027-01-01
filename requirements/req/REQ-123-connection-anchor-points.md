@@ -3,10 +3,10 @@ id: REQ-123
 title: Anchor Points on Connections
 type: functional
 priority: must
-status: proposed
-version: 0.3.0
+status: realized
+version: 0.3.1
 created: 2026-06-28
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -86,3 +86,4 @@ The behavior of anchor points in the routing modes (curved: the Bézier curve th
 | 0.1.0 | 2026-06-28 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-12-27 | fullstack-engineer | A click on the selected line sets a point and a click on a point removes it (owner decision 2026-12-27), drag sent once on release, keyboard and context menu as AC4, mode behavior moved to REQ-122 AC5, implementation notes replaced (OpenSpec change `us-123-bend-points`) |
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `diagram` added |
+| 0.3.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

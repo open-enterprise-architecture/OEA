@@ -3,10 +3,10 @@ id: REQ-010
 title: Username/password login with TOTP as second factor
 type: functional
 priority: should
-status: proposed
-version: 0.3.0
+status: realized
+version: 0.3.1
 created: 2026-06-24
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -94,7 +94,7 @@ Assumes that the person has previously set a password and registered a TOTP secr
 - [x] Test setup: login attempts with correct/wrong password combined with correct/wrong TOTP code
 - [x] Measurement tool: test suite of the auth module
 - [x] Pass criterion: AC1, AC2 green, no partial information disclosure
-- [ ] Integrated in CI: yes, once the implementation exists
+- [x] Integrated in CI: yes
 
 ## Dependencies
 
@@ -134,3 +134,4 @@ Derived from UC-01 Login, Alternative A4.
 | 0.1.0 | 2026-06-24 | requirements-engineer | Initial draft from UC-01 |
 | 0.2.0 | 2026-10-30 | requirements-engineer | Implementation note (change `us-021-person-totp`) |
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added |
+| 0.3.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

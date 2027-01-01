@@ -3,10 +3,10 @@ id: REQ-050
 title: Place a catalog in the navigation tree
 type: functional
 priority: should
-status: proposed
-version: 0.3.0
+status: realized
+version: 0.3.1
 created: 2026-06-26
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -135,3 +135,4 @@ The navigation tree is a shared structure for all repository content: entities, 
 | 0.1.0 | 2026-06-26 | Requirements Engineer | Initial draft |
 | 0.2.0 | 2026-11-07 | Solution Architect | Realigned with us-054-catalog-navigation-tree: inputs `itemType`/`referenceId` under the folder path, permission `viewpoint:manage`, once per node, personal catalogs visible only to their creator, the response with the whole tree |
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | AC6 and AC7 from the specification `navigation/navigation-tree`; position of a new entry |
+| 0.3.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

@@ -3,10 +3,10 @@ id: REQ-051
 title: Create a dashboard
 type: functional
 priority: should
-status: proposed
-version: 0.3.0
+status: realized
+version: 0.3.1
 created: 2026-06-26
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -149,3 +149,4 @@ Dashboard management actions take place exclusively in the **client app** (ADR-0
 | 0.1.0 | 2026-06-26 | Requirements Engineer | Initial draft |
 | 0.2.0 | 2026-11-18 | Fullstack Engineer | us-055-dashboards: 422 `dashboard-name-taken` instead of 409; every holder of `dashboard:manage` changes shared dashboards, the owner personal ones; version and `If-Match`; administrators read personal dashboards |
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | Limits, AC6 to AC10 (boundaries, concurrent change, deletion, audit, actions of a reader) from the specification `dashboard/dashboards` |
+| 0.3.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

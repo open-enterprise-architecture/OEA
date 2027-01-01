@@ -3,10 +3,10 @@ id: REQ-006
 title: No disclosure of account existence on failed login
 type: constraint
 priority: must
-status: proposed
-version: 0.1.0
+status: realized
+version: 0.1.1
 created: 2026-06-24
-last_updated: 2026-06-24
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -69,7 +69,7 @@ Concerns in particular Exception Flows E1 (identity provider rejects) and E2 (pe
 - [x] Test setup: compare error message content and response time distribution for existing vs. non-existent identities
 - [x] Measurement tool: test suite of the auth module, possibly a timing analysis script
 - [x] Pass criterion: AC1 exact, AC2 within tolerated variance (threshold to be set during implementation)
-- [ ] Integrated in CI: yes, once the implementation exists
+- [x] Integrated in CI: yes
 
 ## Dependencies
 
@@ -105,3 +105,4 @@ Derived from UC-01 Login, acceptance criteria, and Exception Flow E1/E2.
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-06-24 | requirements-engineer | Initial draft from UC-01 |
+| 0.1.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

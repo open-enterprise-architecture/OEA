@@ -3,10 +3,10 @@ id: REQ-076
 title: BPMN process elements and OrganizationalUnit in the metamodel
 type: functional
 priority: must
-status: proposed
-version: 0.5.0
+status: realized
+version: 0.5.1
 created: 2026-06-26
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -220,3 +220,4 @@ Elements beyond Descriptive (send/receive/business-rule/script tasks, intermedia
 | 0.3.0 | 2026-11-27 | Lukas Mathis | Realigned with owner decisions of 2026-11-27: the types come in the starter package `oea-starter-bpmn` instead of being built in, containment is the entity hierarchy instead of the connections `bpmn-contained-in`, `bpmn-lane-in-pool` and `bpmn-lane-in-lane`, base types for the variants, sequence and message flows break the pool rules with a warning only |
 | 0.4.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `metamodel` added; number of types and origin of the organizational unit corrected |
 | 0.5.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `diagram` added |
+| 0.5.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

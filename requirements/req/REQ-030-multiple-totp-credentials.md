@@ -3,10 +3,10 @@ id: REQ-030
 title: Multiple active TOTP credentials per person
 type: functional
 priority: should
-status: proposed
-version: 0.3.0
+status: realized
+version: 0.3.1
 created: 2026-06-25
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -104,7 +104,7 @@ Applies to `LocalCredential.type=totp`. Password credentials (`type=password`) r
 - [x] Test setup: create a person with 2 TOTP credentials; test login with a code from each credential; enrollment test (no auto-revoke); default label test
 - [x] Measurement tool: test suite of the auth module
 - [x] Pass criterion: AC1–AC5 green
-- [ ] Integrated in CI: yes, once the implementation exists
+- [x] Integrated in CI: yes
 
 ## Dependencies
 
@@ -148,3 +148,4 @@ Derived from operator requirement (SH-06): "store multiple 2nd factors of the sa
 | 0.1.0 | 2026-06-25 | requirements-engineer | Initial draft; lifts BR-02 in local-credential.md |
 | 0.2.0 | 2026-10-30 | requirements-engineer | Implementation note (change `us-021-person-totp`) |
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added |
+| 0.3.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

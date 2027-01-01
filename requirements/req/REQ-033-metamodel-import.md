@@ -3,10 +3,10 @@ id: REQ-033
 title: Import metamodel from file
 type: functional
 priority: should
-status: proposed
-version: 0.5.0
+status: realized
+version: 0.5.1
 created: 2026-06-25
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -146,7 +146,7 @@ YAML is the primary import format (corresponds to the format from §14 of the co
 - [x] Test setup: valid YAML/JSON files; file with built-in conflict; invalid syntax; partial import test
 - [x] Measurement tool: test suite of the import module
 - [x] Pass criterion: AC1–AC5 green
-- [ ] Integrated in CI: yes, once the implementation exists
+- [x] Integrated in CI: yes
 
 ## Dependencies
 
@@ -185,3 +185,4 @@ YAML is the primary import format (corresponds to the format from §14 of the co
 | 0.3.0 | 2026-12-29 | fullstack-engineer | The import also reads the export file of REQ-058: own content editable, content of packages read-only (owner decision of 2026-12-29) |
 | 0.4.0 | 2026-12-29 | fullstack-engineer | Implemented: preview with status per entry and fingerprint, choice of entries, one transaction under one batch ID, packages installed or brought to the version of the file, overwriting keeps what only the instance has (owner decisions of 2026-12-29) |
 | 0.5.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `metamodel` added |
+| 0.5.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

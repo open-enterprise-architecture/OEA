@@ -3,10 +3,10 @@ id: REQ-049
 title: Switch the join mode of a catalog at runtime
 type: functional
 priority: must
-status: proposed
-version: 0.2.0
+status: realized
+version: 0.2.1
 created: 2026-06-26
-last_updated: 2026-11-05
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -113,3 +113,4 @@ Example: `GET /api/v1/catalogs/{id}/query?joinMode[abc-123]=rows&joinMode[def-45
 |---|---|---|---|
 | 0.1.0 | 2026-06-26 | Requirements Engineer | Initial draft |
 | 0.2.0 | 2026-11-05 | Change us-048-catalog-joins | Implementation note |
+| 0.2.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

@@ -3,10 +3,10 @@ id: REQ-145
 title: Shape Drag-to-Canvas with Entity Lookup and Inline Creation
 type: functional
 priority: must
-status: proposed
-version: 0.4.0
+status: realized
+version: 0.4.1
 created: 2026-06-29
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -156,3 +156,4 @@ In OEA there is a strict separation between the model (entities in the solution)
 | 0.1.0 | 2026-06-29 | Requirements Engineer | Initial draft |
 | 0.2.0 | 2026-12-23 | requirements-engineer | Aligned with the owner request of 2026-12-23 (US-171): entity already in the diagram, same name, offline, keyboard, visibility |
 | 0.4.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `diagram` added |
+| 0.4.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

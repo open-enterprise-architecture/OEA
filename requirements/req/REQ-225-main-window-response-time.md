@@ -3,10 +3,10 @@ id: REQ-225
 title: Response time of the main window
 type: non-functional
 priority: should
-status: proposed
-version: 0.3.0
+status: realized
+version: 0.3.1
 created: 2026-12-23
-last_updated: 2026-12-24
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -118,3 +118,4 @@ Target values proposed by the requirements engineer on 2026-12-23 and confirmed 
 | 0.1.0 | 2026-12-23 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-12-24 | requirements-engineer | Target values confirmed by the repository owner; AC3 for the frame time, verification in CI |
 | 0.3.0 | 2026-12-24 | requirements-engineer | Measured values and test setup recorded |
+| 0.3.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

@@ -3,10 +3,10 @@ id: REQ-204
 title: Named checkpoints of diagrams
 type: functional
 priority: should
-status: proposed
-version: 0.3.0
+status: realized
+version: 0.3.1
 created: 2026-10-28
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -119,7 +119,7 @@ Owner decisions of 2026-12-18 (change us-166-diagram-checkpoints): every state o
 - [x] Test setup: two or more browser sessions of different persons against the same instance (Playwright with several browser contexts)
 - [x] Measuring tool: Playwright, backend integration tests
 - [x] Pass criterion: all acceptance criteria green
-- [ ] Integrated in CI: planned with the implementing change
+- [x] Integrated in CI: yes
 
 ## Dependencies
 
@@ -151,3 +151,4 @@ Owner decision of 2026-10-28: version granularity with automatic versions per au
 |---|---|---|---|
 | 0.1.0 | 2026-10-28 | requirements-engineer | Initial draft (owner decision on version granularity) |
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `diagram` added |
+| 0.3.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

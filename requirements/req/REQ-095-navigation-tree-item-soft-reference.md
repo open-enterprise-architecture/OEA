@@ -3,10 +3,10 @@ id: REQ-095
 title: Navigation tree items as soft references
 type: functional
 priority: must
-status: proposed
-version: 0.5.0
+status: realized
+version: 0.5.1
 created: 2026-06-28
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -78,3 +78,4 @@ The navigation tree is a pure navigation aid (soft-reference principle). Couplin
 | 0.3.0 | 2026-11-17 | Solution Architect | Realigned with us-095-navigation-tree-items: entities and solutions as entries, the marker of a deleted entity |
 | 0.4.0 | 2026-12-25 | Fullstack Engineer | Dashboards as entries (us-176-dashboards-in-explorer) |
 | 0.5.0 | 2026-12-31 | Comparison with the specifications | Diagrams and dashboards in the statement; AC3 and AC4 from the specification `navigation/navigation-tree` |
+| 0.5.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

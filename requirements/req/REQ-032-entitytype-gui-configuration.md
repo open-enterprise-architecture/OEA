@@ -3,10 +3,10 @@ id: REQ-032
 title: Configure custom EntityTypes via GUI
 type: functional
 priority: must
-status: proposed
-version: 0.2.0
+status: realized
+version: 0.2.1
 created: 2026-06-25
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -172,7 +172,7 @@ GUI configuration is the primary path for organization-specific metamodel extens
 - [x] Test setup: create, edit, delete EntityType (with and without instances); built-in edit attempt; name collision
 - [x] Measurement tool: test suite of the metamodel module; E2E test for UI flows
 - [x] Pass criterion: AC1–AC5 green
-- [ ] Integrated in CI: yes, once the implementation exists
+- [x] Integrated in CI: yes
 
 ## Dependencies
 
@@ -211,3 +211,4 @@ GUI configuration is the primary path for organization-specific metamodel extens
 | 0.2.0 | 2026-10-31 | requirements-engineer | Implementation note (change `us-032-metatype-editing`) |
 | 0.3.0 | 2026-11-04 | requirements-engineer | Implementation note (change `scr-030-metamodel-configuration`): form SCR-030 and optimistic locking |
 | 0.2.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `metamodel` added |
+| 0.2.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

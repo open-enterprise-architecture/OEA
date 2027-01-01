@@ -3,10 +3,10 @@ id: REQ-013
 title: Local bootstrapping when no system admin account exists
 type: functional
 priority: must
-status: proposed
-version: 0.2.0
+status: realized
+version: 0.2.1
 created: 2026-06-24
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -94,7 +94,7 @@ Concerns exclusively the state "no system admin account present" of an instance.
 - [x] Test setup: start an instance without existing configuration, run through the bootstrapping process
 - [x] Measurement tool: test suite of the auth module / integration test on a fresh instance
 - [x] Pass criterion: AC1, AC2 green
-- [ ] Integrated in CI: yes, once the implementation exists
+- [x] Integrated in CI: yes
 
 ## Dependencies
 
@@ -132,3 +132,4 @@ Derived from UC-02, Basic Flow.
 |---|---|---|---|
 | 0.1.0 | 2026-06-24 | requirements-engineer | Initial draft from UC-02 |
 | 0.2.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added |
+| 0.2.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

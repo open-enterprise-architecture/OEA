@@ -3,10 +3,10 @@ id: REQ-170
 title: TOTP replay protection
 type: business-rule
 priority: should
-status: proposed
-version: 0.1.0
+status: realized
+version: 0.1.1
 created: 2026-10-13
-last_updated: 2026-10-13
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -89,3 +89,4 @@ on accept: credential.lastUsedTimeStep = timeStep(code)
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-10-13 | requirements-engineer | Initial draft from security review SEC-09 (PR-14) |
+| 0.1.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

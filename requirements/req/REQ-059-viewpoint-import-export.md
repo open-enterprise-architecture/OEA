@@ -3,10 +3,10 @@ id: REQ-059
 title: Import and export viewpoints
 type: functional
 priority: should
-status: proposed
-version: 0.5.0
+status: realized
+version: 0.5.1
 created: 2026-06-26
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -182,3 +182,4 @@ Viewpoints encapsulate visual knowledge (which types, which representation, whic
 | 0.3.0 | 2026-11-17 | Change us-091-viewpoint-notations | Import of viewpoints in metamodel packages implemented; export and standalone import not |
 | 0.4.0 | 2026-12-30 | Change us-079-viewpoint-exchange | Own file format `oea-viewpoint-export`, preview, match by ID and name, import as an own viewpoint also from a package (owner decision 2026-12-30), AC5 replaced, AC6 (ZIP) dropped; operations under `/admin/viewpoints` |
 | 0.5.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `metamodel` added |
+| 0.5.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

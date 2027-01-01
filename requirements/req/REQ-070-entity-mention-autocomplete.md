@@ -3,10 +3,10 @@ id: REQ-070
 title: Entity mention via [[ in the WYSIWYG editor (autocomplete + linking)
 type: functional
 priority: should
-status: accepted
-version: 0.7.0
+status: realized
+version: 0.7.1
 created: 2026-06-26
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -138,7 +138,7 @@ A plugin of OEA in the shipped Draw.io container (`deploy/drawio/oea-entity-sear
 **AC9** (Web portal: mentions rendered, no edit):
 
 - When: CIO opens the documentation in the web portal
-- Then: Mentions rendered as badges (with current name); a badge opens the entity detail (follows with the portal change)
+- Then: Mentions rendered as badges (with current name); a badge opens the entity detail
 
 **AC10** (Draw.io label):
 
@@ -210,3 +210,4 @@ A plugin of OEA in the shipped Draw.io container (`deploy/drawio/oea-entity-sear
 | 0.5.0 | 2026-12-26 | change us-180-drawio-label-names | Names in Draw.io labels follow renames: the mention stored with the shape, current names in the preview and the editor, deleted entities marked, solution, go-live and portal (AC11 to AC14) |
 | 0.6.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `metamodel` added |
 | 0.7.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `solution` added |
+| 0.7.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

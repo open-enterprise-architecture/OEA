@@ -3,10 +3,10 @@ id: REQ-100
 title: Historical entity state as an immutable snapshot
 type: functional
 priority: must
-status: proposed
-version: 0.3.0
+status: realized
+version: 0.3.1
 created: 2026-06-28
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -67,3 +67,4 @@ The diff alone is not sufficient for compliance evidence. Sometimes it must be p
 | 0.1.0 | 2026-06-28 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-11-14 | Change us-099-version-diff | Implemented: reconstruction from the history tables instead of `entity_versions.snapshot`, the property set from the mappings at the time, the version path `/entities/{id}/versions/{version}` (owner decisions 2026-11-14) |
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `repository` added; the state is shown beside the timeline (owner decision 2026-12-23) |
+| 0.3.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

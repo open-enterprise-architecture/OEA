@@ -3,10 +3,10 @@ id: REQ-023
 title: Passkey enrollment (WebAuthn credential registration)
 type: functional
 priority: should
-status: proposed
-version: 0.3.0
+status: realized
+version: 0.3.1
 created: 2026-06-25
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -118,7 +118,7 @@ Triggered as a required action during the first login (UC-03 Alternative A1): af
 - [x] Test setup: virtual WebAuthn authenticator implementation (e.g., the test utilities of the Java WebAuthn server library used, or a browser stack with virtual authenticator)
 - [x] Measurement tool: test suite of the enrollment module
 - [x] Pass criterion: AC1–AC4 green; login after enrollment (AC1) works via REQ-009
-- [ ] Integrated in CI: yes, once the implementation exists
+- [x] Integrated in CI: yes
 
 ## Dependencies
 
@@ -162,3 +162,4 @@ Derived from UC-03 Alternative A1 and Exception Flow E3. That multiple passkeys 
 | 0.1.0 | 2026-06-25 | requirements-engineer | Initial draft from UC-03 |
 | 0.2.0 | 2026-10-30 | requirements-engineer | Implementation note (change `us-022-passkeys`) |
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added; there is no enrollment token (AC2) |
+| 0.3.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

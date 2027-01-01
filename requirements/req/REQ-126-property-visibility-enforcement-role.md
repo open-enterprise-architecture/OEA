@@ -3,10 +3,10 @@ id: REQ-126
 title: Enforcement of role-restricted Property Visibility
 type: functional
 priority: must
-status: proposed
-version: 0.3.0
+status: realized
+version: 0.3.1
 created: 2026-06-28
-last_updated: 2026-11-09
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -81,3 +81,4 @@ Security review SEC-02, SEC-04 (2026-10-13): masking on the entity read path alo
 | 0.1.0 | 2026-06-28 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-10-13 | requirements-engineer | Security review SEC-02/SEC-03/SEC-04: read/write roles; masking extended to filters, aggregations, `groupBy` server-side; all write paths; references REQ-160, REQ-162 |
 | 0.3.0 | 2026-11-09 | Change us-126-role-restricted-enforcement | Implementation note |
+| 0.3.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

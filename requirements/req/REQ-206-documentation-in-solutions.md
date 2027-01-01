@@ -3,10 +3,10 @@ id: REQ-206
 title: Documentation in solutions
 type: functional
 priority: should
-status: accepted
-version: 0.3.0
+status: realized
+version: 0.3.1
 created: 2026-12-05
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -147,3 +147,4 @@ Under `/solutions/{id}` (contract tag "Solution Documentation"): `listSolutionDo
 | 0.1.0 | 2026-12-05 | change us-071-solution-documentation | Initial version |
 | 0.2.0 | 2026-12-06 | change us-071-plateau-documentation | The plateau mode: sources, proposed entities, orphaned documents, the plateau go-live and the state token (AC8–AC10) |
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `solution` added |
+| 0.3.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

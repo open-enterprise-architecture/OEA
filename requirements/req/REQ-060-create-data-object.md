@@ -3,10 +3,10 @@ id: REQ-060
 title: Create and manage data object (data-object) as an entity
 type: functional
 priority: should
-status: accepted
-version: 0.2.0
+status: realized
+version: 0.2.1
 created: 2026-06-26
-last_updated: 2026-11-28
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -133,3 +133,4 @@ The PropertyDefinitions in this REQ are recommendations for the standard `data-o
 |---|---|---|---|
 | 0.1.0 | 2026-06-26 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-11-28 | Change us-065-lineage-model-and-query | Implementation note: TOGAF package 1.5.0 and the lineage model |
+| 0.2.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

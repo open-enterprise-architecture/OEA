@@ -3,10 +3,10 @@ id: REQ-069
 title: Edit and display the documentation of an entity
 type: functional
 priority: should
-status: accepted
-version: 0.4.0
+status: realized
+version: 0.4.1
 created: 2026-06-26
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -146,3 +146,4 @@ Writes need `If-Match` (the version of the chapter for a save and a restore, of 
 | 0.2.0 | 2026-12-05 | change us-071-entity-documentation | Realigned to documents, chapters and versions in tables of their own instead of answer entities and the `arc42-describes` connection; the paths of `/entities/{id}/documentation`; permissions `entity:read` and `entity:write` |
 | 0.3.0 | 2026-12-05 | change us-071-solution-documentation | The tab "Documentation" in the state of a solution (REQ-206) |
 | 0.4.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `repository` added; continuous saving (US-178) taken over |
+| 0.4.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

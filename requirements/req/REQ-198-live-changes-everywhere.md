@@ -3,10 +3,10 @@ id: REQ-198
 title: Live display of changes in every view
 type: functional
 priority: should
-status: proposed
-version: 0.2.0
+status: realized
+version: 0.2.1
 created: 2026-10-28
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -107,7 +107,7 @@ Diagrams and documents receive changes through the collaboration session (REQ-19
 - [x] Test setup: two or more browser sessions of different persons against the same instance (Playwright with several browser contexts)
 - [x] Measuring tool: Playwright, backend integration tests
 - [x] Pass criterion: all acceptance criteria green
-- [ ] Integrated in CI: planned with the implementing change
+- [x] Integrated in CI: yes
 - Implementation: AC2 and AC4 by OpenSpec change `us-167-live-views` (backend tests `EventStreamTests`, `LiveCoverageTests`, `ChangeCollectorTests`, `ChangeHubTests`, Cucumber `live-views.feature`; frontend specs `CatalogPage.live.spec.ts`, `DashboardPage.live.spec.ts`, `EntityDetailsModal.live.spec.ts`, `PortalPages.live.spec.ts`); AC3 by OpenSpec change `us-168-presence-and-concurrent-editing` (backend tests `ChangeHubTests`, `ChangeCollectorTests`, `SolutionDeltasTests`; frontend specs `SolutionModifyDialog.spec.ts`, `SolutionPage.live.spec.ts`, `EntityDetailsModal.live.spec.ts`)
 
 ## Dependencies
@@ -140,3 +140,4 @@ Owner request and decisions of 2026-10-28 (UC-24): priority *should* after the M
 |---|---|---|---|
 | 0.1.0 | 2026-10-28 | requirements-engineer | Initial draft (UC-24) |
 | 0.2.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `platform` added |
+| 0.2.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

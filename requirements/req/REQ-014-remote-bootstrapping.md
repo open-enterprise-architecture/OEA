@@ -3,10 +3,10 @@ id: REQ-014
 title: Remote bootstrapping via IdP claim mapping
 type: functional
 priority: should
-status: proposed
-version: 0.3.0
+status: realized
+version: 0.3.1
 created: 2026-06-24
-last_updated: 2026-10-28
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -98,7 +98,7 @@ Security review SEC-08: group display names are mutable and not unique (e.g. use
 - [x] Test setup: test IdP with configurable claims, login with and without a matching claim
 - [x] Measurement tool: test suite of the auth module
 - [x] Pass criterion: AC1–AC4 green
-- [ ] Integrated in CI: yes, once the implementation exists
+- [x] Integrated in CI: yes
 
 ## Dependencies
 
@@ -137,3 +137,4 @@ Derived from UC-02, Alternative A1.
 | 0.1.0 | 2026-06-24 | requirements-engineer | Initial draft from UC-02 |
 | 0.2.0 | 2026-10-13 | requirements-engineer | Security review SEC-08: immutable claim identifiers, issuer binding, fail-closed overage handling (AC3, AC4); LDAP wording removed (owner decision Q6) |
 | 0.3.0 | 2026-10-28 | requirements-engineer | Realigned to the IdP group mappings with role `system-admin` (change `us-019-admin-safeguards`) |
+| 0.3.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

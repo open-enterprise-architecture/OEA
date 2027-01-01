@@ -3,10 +3,10 @@ id: REQ-155
 title: Service Account Management for External Systems
 type: functional
 priority: should
-status: proposed
-version: 0.4.0
+status: realized
+version: 0.4.1
 created: 2026-06-29
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -134,3 +134,4 @@ Service accounts are `persons` with `person_type=service-account`. Credentials i
 | 0.3.0 | 2026-11-14 | solution-architect | Change us-142-service-accounts: inputs as a role list with a default, name and validity limits; error cases for unknown or non-assignable roles, taken names and the re-authentication; AC1 with `roles` |
 | 0.3.1 | 2026-11-15 | solution-architect | Change s12-client-credentials-token: AC2 with the opaque access token of ADR-050 instead of a JWT, and the entity batch as the implemented write operation |
 | 0.4.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added |
+| 0.4.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

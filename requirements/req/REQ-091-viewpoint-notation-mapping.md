@@ -3,10 +3,10 @@ id: REQ-091
 title: Viewpoint notation mapping consistency
 type: functional
 priority: must
-status: proposed
-version: 0.4.0
+status: realized
+version: 0.4.1
 created: 2026-06-28
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -83,3 +83,4 @@ An ArchiMate viewpoint with UML elements would lead to inconsistent diagrams tha
 | 0.2.0 | 2026-11-17 | Change us-091-viewpoint-notations | Implemented; prefixes, generic elements and limits realigned |
 | 0.3.0 | 2026-11-19 | Change s17-viewpoint-default-sizes | Default sizes in pt stored per metatype apart from the mapping; defaults 90 × 30 pt and 90 pt |
 | 0.4.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `metamodel` added; prefix of ArchiMate corrected |
+| 0.4.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

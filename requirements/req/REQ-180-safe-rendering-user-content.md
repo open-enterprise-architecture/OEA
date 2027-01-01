@@ -3,10 +3,10 @@ id: REQ-180
 title: Safe rendering of user-supplied content
 type: constraint
 priority: must
-status: proposed
-version: 0.1.0
+status: realized
+version: 0.1.1
 created: 2026-10-13
-last_updated: 2026-10-13
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -104,3 +104,4 @@ Source: security review SEC-18 (proposal PR-24); owner decision Q9: PlantUML, dr
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-10-13 | requirements-engineer | Initial draft from security review SEC-18 (PR-24), owner decision Q9 |
+| 0.1.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

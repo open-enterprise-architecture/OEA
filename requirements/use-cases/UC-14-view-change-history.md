@@ -1,13 +1,13 @@
 ---
 id: UC-14
 title: View the Change History of an Entity
-status: draft
+status: implemented
 priority: must
 target_release: v1.0
 complexity: medium
-version: 0.2.0
+version: 0.2.1
 created: 2026-06-27
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 primary_actor: SH-03
 secondary_actors:
   - SH-02
@@ -185,3 +185,9 @@ OEA stores an immutable snapshot of the previous state in `entity_versions` befo
 - **MetamodelConfiguration history**: Changes to the metamodel (EntityTypes, layers, rules) are recorded in a separate audit log; UC-14 covers only `ArchitectureEntity` versions
 - **Mass history** (all changes of all entities): global audit log is a separate UC (not yet created; compliance requirement)
 - **Export of the history** as PDF/CSV: deferred v2.0
+
+## Change History
+
+| Version | Date | Author | Change |
+|---|---|---|---|
+| 0.2.1 | 2027-01-01 | requirements-engineer | Status raised to `implemented` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

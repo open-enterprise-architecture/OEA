@@ -3,10 +3,10 @@ id: REQ-065
 title: Catalog join for connection-type primaries and n-connection traversal
 type: functional
 priority: should
-status: proposed
-version: 0.3.0
+status: realized
+version: 0.3.1
 created: 2026-06-26
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -154,3 +154,4 @@ If `primaryEntityType.isConnection=true` is set, at least one JoinDefinition mus
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | AC6 and AC7 from the specifications `catalog/catalog-joins` and `catalog/catalog-query` |
 | 0.2.0 | 2026-11-05 | Change us-080-connection-catalogs | Endpoint columns instead of virtual fields, allowed endpoints instead of `allowsConnectionAsSource`, BR-04 as hint, query operation; implementation note |
 | 0.1.0 | 2026-06-26 | requirements-engineer | Initial draft |
+| 0.3.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

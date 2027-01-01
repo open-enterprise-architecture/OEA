@@ -3,10 +3,10 @@ id: REQ-197
 title: Presence and live pointers of other participants
 type: functional
 priority: should
-status: proposed
-version: 0.5.0
+status: realized
+version: 0.5.1
 created: 2026-10-28
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -130,7 +130,7 @@ Presence is transient: it is neither stored nor recorded in the audit trail. A p
 - [x] Test setup: two or more browser sessions of different persons against the same instance (Playwright with several browser contexts)
 - [x] Measuring tool: Playwright, backend integration tests
 - [x] Pass criterion: all acceptance criteria green
-- [ ] Integrated in CI: planned with the implementing change
+- [x] Integrated in CI: yes
 
 ## Dependencies
 
@@ -167,3 +167,4 @@ Owner request and decisions of 2026-10-28 (UC-24): priority *should* after the M
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `repository` added |
 | 0.4.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `platform` added |
 | 0.5.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `diagram` added |
+| 0.5.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

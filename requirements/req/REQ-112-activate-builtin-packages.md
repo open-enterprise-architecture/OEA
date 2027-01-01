@@ -3,10 +3,10 @@ id: REQ-112
 title: Activate Embedded Continuum Packages
 type: functional
 priority: should
-status: proposed
-version: 0.3.0
+status: realized
+version: 0.3.1
 created: 2026-06-28
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -81,3 +81,4 @@ Manually recreating the TOGAF TRM would be prohibitively laborious for operators
 | 0.2.0 | 2026-12-16 | fullstack-engineer | Realized by change us-112-continuum-content-import: the shipped package is "OEA Technical Reference Model" (`oea-trm`) with OEA's own TRM categories and generic ABBs (continuum level `foundation`, governance status `proposed`), the operations are under `/continuum/packages`, imported building blocks carry the origin of the content import instead of a `scope` field. |
 | 0.2.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `continuum` added; shipped package named |
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `metamodel` added |
+| 0.3.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

@@ -3,10 +3,10 @@ id: REQ-232
 title: Maintain architecture layers
 type: functional
 priority: should
-status: proposed
-version: 0.1.0
+status: realized
+version: 0.1.1
 created: 2026-12-31
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -112,3 +112,4 @@ Recorded afterwards from the specification `metamodel/architecture-layers` (owne
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-12-31 | Comparison with the specifications | Recorded from the specification `metamodel/architecture-layers` |
+| 0.1.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

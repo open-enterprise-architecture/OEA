@@ -3,10 +3,10 @@ id: REQ-096
 title: Navigation tree drag & drop with cycle protection
 type: functional
 priority: must
-status: proposed
-version: 0.3.0
+status: realized
+version: 0.3.1
 created: 2026-06-28
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -88,3 +88,4 @@ Drag & drop is the most ergonomic form of tree reorganization. Without cycle pro
 | 0.1.0 | 2026-06-28 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-11-17 | Solution Architect | Implementation note (us-095-navigation-tree-items) |
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | AC4 to AC7 from the specification `navigation/navigation-tree` |
+| 0.3.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

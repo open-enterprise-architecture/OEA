@@ -3,10 +3,10 @@ id: REQ-024
 title: Set initial password by administrator
 type: functional
 priority: must
-status: proposed
-version: 0.5.0
+status: realized
+version: 0.5.1
 created: 2026-06-25
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -130,7 +130,7 @@ Security review SEC-12 (2026-10-13): an initial password without expiry and with
 - [x] Test setup: set password, check hash format, attempt plain-text retrieval, log scan
 - [x] Measurement tool: test suite of the admin module; DB inspection in the test
 - [x] Pass criterion: AC1–AC7 green; login with the set password (AC3) works via REQ-011
-- [ ] Integrated in CI: yes, once the implementation exists
+- [x] Integrated in CI: yes
 
 ## Dependencies
 
@@ -178,3 +178,4 @@ v0.2.0: Completely rewritten. v0.1.0 (password enrollment by the user themselves
 | 0.3.0 | 2026-10-13 | requirements-engineer | Security review SEC-12/SEC-09: expiry (default 72 h), mandatory password change (AC6, AC7); argon2id only per REQ-169 |
 | 0.4.0 | 2026-10-29 | requirements-engineer | Implementation note (change `us-011-local-password`) |
 | 0.5.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added; an entered password is not returned |
+| 0.5.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

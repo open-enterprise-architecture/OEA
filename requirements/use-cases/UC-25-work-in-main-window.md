@@ -1,13 +1,13 @@
 ---
 id: UC-25
 title: Inspect, compare and correct the architecture in one main window
-status: draft
+status: implemented
 priority: should
 target_release: v1.x
 complexity: xl
-version: 0.1.0
+version: 0.1.1
 created: 2026-12-23
-last_updated: 2026-12-23
+last_updated: 2027-01-01
 primary_actor: SH-03
 secondary_actors:
   - SH-04
@@ -180,3 +180,4 @@ Architects follow a question through several views: a catalog leads to an entity
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-12-23 | requirements-engineer | Initial draft (owner request and decisions of 2026-12-23) |
+| 0.1.1 | 2027-01-01 | requirements-engineer | Status raised to `implemented` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

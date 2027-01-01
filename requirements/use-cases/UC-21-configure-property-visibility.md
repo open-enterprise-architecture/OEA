@@ -1,13 +1,13 @@
 ---
 id: UC-21
 title: Configure Property Visibility
-status: draft
+status: implemented
 priority: must
 target_release: v1.0
 complexity: large
-version: 0.1.0
+version: 0.1.1
 created: 2026-06-28
-last_updated: 2026-06-28
+last_updated: 2027-01-01
 primary_actor: SH-03
 secondary_actors:
   - SH-04
@@ -131,3 +131,9 @@ Not all properties of an entity may be visible to all users. Investment costs, c
 - The value is filtered server-side — the frontend never receives the actual value for unauthorized users (`null` instead of the real value)
 - `connection-scoped` requires a graph traversal at runtime; this has performance implications with deep graph structures (caching recommended)
 - `visibilityMode` applies only to read and write access to the value, not to the existence of the field (the field itself is visible to everyone, but empty)
+
+## Change History
+
+| Version | Date | Author | Change |
+|---|---|---|---|
+| 0.1.1 | 2027-01-01 | requirements-engineer | Status raised to `implemented` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

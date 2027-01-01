@@ -3,10 +3,10 @@ id: REQ-052
 title: Add, configure, and remove a widget
 type: functional
 priority: should
-status: proposed
-version: 0.4.0
+status: realized
+version: 0.4.1
 created: 2026-06-26
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -148,3 +148,4 @@ Widget configuration takes place in the **client app**. The **web portal** rende
 | 0.2.0 | 2026-11-18 | Fullstack Engineer | us-055-dashboards: who changes widgets; versions; the first implementation (text and table) |
 | 0.3.0 | 2026-11-19 | Fullstack Engineer | us-056-kpi-and-chart-widgets: KPI and chart widgets accepted; fields per type |
 | 0.4.0 | 2026-12-31 | Comparison with the specifications | Responses, mandatory fields and AC2 as implemented; AC7 to AC9 from the specification `dashboard/widgets` |
+| 0.4.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

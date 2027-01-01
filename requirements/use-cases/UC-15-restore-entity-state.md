@@ -1,13 +1,13 @@
 ---
 id: UC-15
 title: Restore Entity State
-status: draft
+status: implemented
 priority: should
 target_release: v1.0
 complexity: medium
-version: 0.3.0
+version: 0.3.1
 created: 2026-06-27
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 primary_actor: SH-03
 secondary_actors: []
 references:
@@ -209,3 +209,9 @@ Restorable are: `name`, `description`, `isLogical`, `stereotypeIds`, `properties
 - **Restoring deleted entities**: Entities that were removed from the repository cannot be restored via UC-15 (separate UC, not yet created; soft delete would be a prerequisite)
 - **Mass restore**: Simultaneously resetting several entities to a common point in time is not a v1.0 feature (the plateau model offers an alternative for state snapshots)
 - **Restoring MetamodelConfiguration states**: separate UC, not yet created
+
+## Change History
+
+| Version | Date | Author | Change |
+|---|---|---|---|
+| 0.3.1 | 2027-01-01 | requirements-engineer | Status raised to `implemented` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

@@ -40,7 +40,7 @@ More details: [business-analysis/vision.md](business-analysis/vision.md)
 | ADRs | 53 |
 | Business Objects | 33 |
 
-_Concept: v0.20.1 · Last update: 2026-12-31._
+_Concept: v0.20.1 · Last update: 2027-01-01._
 <!-- /AUTO-GENERATED: stats -->
 
 ### Lines of Code
@@ -62,7 +62,7 @@ _Concept: v0.20.1 · Last update: 2026-12-31._
 | HTML | 2 | 30 | 0 | 30 |
 | **Total** | **2,597** | **154,631** | **251,054** | **405,685** |
 
-_Lines without blank lines and comments, counted with [cloc](https://github.com/AlDanial/cloc). In addition 135,948 lines of documentation (Markdown, PlantUML) and 56,546 lines of data and configuration (YAML, JSON, XML, SVG)._
+_Lines without blank lines and comments, counted with [cloc](https://github.com/AlDanial/cloc). In addition 136,160 lines of documentation (Markdown, PlantUML) and 56,546 lines of data and configuration (YAML, JSON, XML, SVG)._
 <!-- /AUTO-GENERATED: code -->
 
 **Next step**: the go-live of solutions in project mode and the plateaus with their go-live (S14), which completes Milestone 2.

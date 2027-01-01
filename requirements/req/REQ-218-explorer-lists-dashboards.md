@@ -3,10 +3,10 @@ id: REQ-218
 title: Dashboards in the explorer
 type: functional
 priority: should
-status: proposed
-version: 0.3.0
+status: realized
+version: 0.3.1
 created: 2026-12-23
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -85,7 +85,7 @@ As for catalogs, the category contains shared dashboards and the personal ones o
 - [ ] Method: test (automated)
 - [ ] Test setup: component and story tests of the client; integration tests of the server where it is involved
 - [ ] Pass criterion: all acceptance criteria green
-- [ ] Integrated in CI: planned with the implementing change
+- [x] Integrated in CI: yes
 
 ## Dependencies
 
@@ -115,3 +115,4 @@ Owner decision of 2026-12-23.
 | 0.1.0 | 2026-12-23 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-12-25 | Fullstack Engineer | Implementation note (us-176-dashboards-in-explorer) |
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | AC4 from the specification `navigation/solution-browser` (US-176 AC5) |
+| 0.3.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

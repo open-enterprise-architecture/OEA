@@ -3,10 +3,10 @@ id: REQ-133
 title: Nesting of Chapters (Hierarchical Chapter Structure)
 type: functional
 priority: must
-status: accepted
-version: 0.2.0
+status: realized
+version: 0.2.1
 created: 2026-06-28
-last_updated: 2026-12-05
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -82,3 +82,4 @@ Without nesting, complex documentation (e.g. Arc42 §5 building block view with 
 |---|---|---|---|
 | 0.1.0 | 2026-06-28 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-12-05 | change us-071-entity-documentation | Realigned: the depth counted from level 1, 409 and 422 as answers, the move through `moveDocumentChapter` with `If-Match`, Alt+Arrow keys |
+| 0.2.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

@@ -3,10 +3,10 @@ id: REQ-043
 title: Create a catalog
 type: functional
 priority: must
-status: proposed
-version: 0.3.0
+status: realized
+version: 0.3.1
 created: 2026-06-26
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -132,3 +132,4 @@ A catalog is a configuration object – it stores the query definition, not the 
 | 0.1.0 | 2026-06-26 | Requirements Engineer | Initial draft |
 | 0.2.0 | 2026-10-19 | Change us-046-create-catalog | AC5 and 403 output aligned with ADR-032 (personal catalogs with `entity:read`, owner decision 2026-10-19) |
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | AC6 to AC8 (boundaries, change, audit) from the specification `catalog/catalog-definition` |
+| 0.3.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

@@ -3,10 +3,10 @@ id: REQ-117
 title: Automatically Set and Filter TRM Category Review Date
 type: functional
 priority: must
-status: proposed
-version: 0.3.0
+status: realized
+version: 0.3.1
 created: 2026-06-28
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -75,3 +75,4 @@ Without review date tracking, the TRM becomes outdated silently and unnoticed. T
 | 0.1.0 | 2026-06-28 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-12-14 | fullstack-engineer | Implementation notes of change us-115-trm-categories |
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `continuum` added |
+| 0.3.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

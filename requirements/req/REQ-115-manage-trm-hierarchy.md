@@ -3,10 +3,10 @@ id: REQ-115
 title: Manage TRM Category Hierarchy
 type: functional
 priority: must
-status: proposed
-version: 0.3.0
+status: realized
+version: 0.3.1
 created: 2026-06-28
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -93,3 +93,4 @@ The TRM is a living taxonomy. Without CRUD and reorganization, an organization c
 | 0.1.0 | 2026-06-28 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-12-14 | fullstack-engineer | Implementation notes of change us-115-trm-categories |
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `continuum` added; deletion with subcategories (AC2) realigned with the owner decision of 2026-12-14 |
+| 0.3.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

@@ -1,13 +1,13 @@
 ---
 id: UC-01
 title: Login
-status: draft
+status: implemented
 priority: must
 target_release: walking-skeleton
 complexity: small
-version: 0.6.0
+version: 0.6.1
 created: 2026-06-24
-last_updated: 2026-10-13
+last_updated: 2027-01-01
 primary_actor: SH-03
 secondary_actors:
   - SH-06
@@ -275,3 +275,4 @@ Local authentication (passkey, TOTP, username/password) was added as an optional
 | 0.5.0 | 2026-06-24 | Requirements Engineer | Added REQ-020: instance-wide enforcement of a second factor for regular persons, explicitly excluding the system admin account from UC-02 |
 | 0.5.1 | 2026-10-13 | requirements-engineer | Security review SEC-05/06/10/15 (owner decisions Q1, Q5): A2 uses service accounts with client credentials instead of API keys; no public content for persons without role; system admin 2FA exemption limited to the first bootstrap login; session lifetime note |
 | 0.6.0 | 2026-10-13 | requirements-engineer | ADR-032: precondition "active role", step 6, E3, data flow and implementation notes refer to authorization roles (local assignments, IdP group mappings) instead of business RoleAssignments; role management referenced as UC-23 |
+| 0.6.1 | 2027-01-01 | requirements-engineer | Status raised to `implemented` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

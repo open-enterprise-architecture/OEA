@@ -3,10 +3,10 @@ id: REQ-104
 title: Partial restore three-step wizard
 type: functional
 priority: should
-status: proposed
-version: 0.2.0
+status: realized
+version: 0.2.1
 created: 2026-06-28
-last_updated: 2026-11-15
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -65,3 +65,4 @@ A full restore overwrites correct changes. The wizard enables surgical correctio
 |---|---|---|---|
 | 0.1.0 | 2026-06-28 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-11-15 | Change us-104-partial-restore | Realigned: four steps including the summary; the connection step links each changed connection to its own history (statement, implementation notes; owner decisions 2026-11-15) |
+| 0.2.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

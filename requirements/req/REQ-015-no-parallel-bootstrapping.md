@@ -3,10 +3,10 @@ id: REQ-015
 title: No parallel or repeated bootstrapping
 type: business-rule
 priority: must
-status: proposed
-version: 0.1.0
+status: realized
+version: 0.1.1
 created: 2026-06-24
-last_updated: 2026-06-24
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -76,7 +76,7 @@ if exists(SystemAdminAccount for instance) or bootstrappingInProgress(instance):
 - [x] Test setup: parallel bootstrapping attempts (concurrency test), bootstrapping attempt on an already configured instance
 - [x] Measurement tool: test suite of the auth module
 - [x] Pass criterion: AC1, AC2 green
-- [ ] Integrated in CI: yes, once the implementation exists
+- [x] Integrated in CI: yes
 
 ## Dependencies
 
@@ -112,3 +112,4 @@ Derived from UC-02, Exception Flow E3, and Business Rule BR-01 from `system-admi
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-06-24 | requirements-engineer | Initial draft from UC-02 |
+| 0.1.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

@@ -3,10 +3,10 @@ id: REQ-039
 title: Show the current IT landscape as the solution baseline
 type: functional
 priority: must
-status: proposed
-version: 0.3.0
+status: realized
+version: 0.3.1
 created: 2026-06-26
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -134,7 +134,7 @@ The baseline is context-bound: it appears only within a concrete solution and se
 - [x] Test setup: catalog with element and connection entities, deleted and renamed entities; plateau mode variant (S14); empty landscape; search and filter
 - [x] Measurement tool: backend integration and Cucumber tests; frontend component tests and screen stories for the UI display
 - [x] Pass criterion: AC1–AC6 green
-- [ ] Integrated in CI: yes, once the implementation exists
+- [x] Integrated in CI: yes
 
 ## Dependencies
 
@@ -171,3 +171,4 @@ The baseline is context-bound: it appears only within a concrete solution and se
 | 0.1.0 | 2026-06-26 | requirements-engineer | Initial draft from UC-05 |
 | 0.2.0 | 2026-11-12 | Change us-039-solution-baseline | Project mode implemented; the baseline is the current catalog; plateau mode deferred to S14 |
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `solution` added; baseline in plateau mode corrected |
+| 0.3.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

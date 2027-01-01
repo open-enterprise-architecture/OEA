@@ -3,10 +3,10 @@ id: REQ-192
 title: Least privilege for CI/CD workflows
 type: constraint
 priority: should
-status: proposed
-version: 0.2.0
+status: realized
+version: 0.2.1
 created: 2026-10-13
-last_updated: 2026-10-23
+last_updated: 2027-01-01
 author: requirements-engineer
 references:
   use_cases:
@@ -89,3 +89,4 @@ Source: security review SEC-29, SEC-30 (proposal PR-36). ADR-031 needs amendment
 |---|---|---|---|
 | 0.1.0 | 2026-10-13 | requirements-engineer | Initial draft from security review SEC-29/SEC-30 (PR-36) |
 | 0.2.0 | 2026-10-23 | solution-architect | AC3 for the license workflow of Dependabot pull requests (change s2b-ci-and-contract) |
+| 0.2.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |

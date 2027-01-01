@@ -1,13 +1,13 @@
 ---
 id: UC-26
 title: Find and correct incomplete or wrong data
-status: draft
+status: implemented
 priority: should
 target_release: v1.x
 complexity: large
-version: 0.2.0
+version: 0.2.1
 created: 2026-12-23
-last_updated: 2026-12-25
+last_updated: 2027-01-01
 primary_actor: SH-03
 secondary_actors:
   - SH-04
@@ -163,3 +163,4 @@ Mandatory properties are introduced over time, imports deliver gaps, and solutio
 |---|---|---|---|
 | 0.1.0 | 2026-12-23 | requirements-engineer | Initial draft (owner request of 2026-12-23) |
 | 0.2.0 | 2026-12-25 | fullstack-engineer | A3: deletions and restores of deleted entities are listed (owner decision of 2026-12-25) |
+| 0.2.1 | 2027-01-01 | requirements-engineer | Status raised to `implemented` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |
