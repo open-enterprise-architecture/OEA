@@ -2,7 +2,7 @@
 
 ## Why
 
-S21 change 3 ([sprint plan](../../../docs/sprint-plan.md)), the remainder of UC-20. The conformance analysis SCR-036 shows the ABB coverage and the standards drift of prohibited and deprecated products (S20 change 7). Three things are still missing:
+S21 change 3 ([sprint plan](../../../../docs/sprint-plan.md)), the remainder of UC-20. The conformance analysis SCR-036 shows the ABB coverage and the standards drift of prohibited and deprecated products (S20 change 7). Three things are still missing:
 
 - There is no view of technology diversity, that is, how many different products are in use per TRM category and which categories lack a standard.
 - The drift does not show the TRM deviation of change 1, or classified entities without a product.
@@ -24,14 +24,14 @@ Answering the check of the change on 2026-12-16, the owner decided:
 
 | Artifact | Reference |
 |---|---|
-| User stories | [US-120](../../../requirements/user-stories/US-120-technology-diversity-analysis.md) AC1–AC3, [US-119](../../../requirements/user-stories/US-119-standards-drift-analysis.md) AC2 |
-| Requirements | [REQ-120](../../../requirements/req/REQ-120-technology-diversity-analysis.md), [REQ-119](../../../requirements/req/REQ-119-standards-drift-analysis.md) |
-| Use cases | [UC-20](../../../requirements/use-cases/UC-20-analyze-continuum-conformance.md) section 2 (deviation, without SBB), section 3, A2, A3, A4, BR-01, BR-02 |
-| Business objects | [trm-category](../../../business-objects/trm-category.md), [solution-building-block](../../../business-objects/solution-building-block.md), [entity](../../../business-objects/entity.md) |
+| User stories | [US-120](../../../../requirements/user-stories/US-120-technology-diversity-analysis.md) AC1–AC3, [US-119](../../../../requirements/user-stories/US-119-standards-drift-analysis.md) AC2 |
+| Requirements | [REQ-120](../../../../requirements/req/REQ-120-technology-diversity-analysis.md), [REQ-119](../../../../requirements/req/REQ-119-standards-drift-analysis.md) |
+| Use cases | [UC-20](../../../../requirements/use-cases/UC-20-analyze-continuum-conformance.md) section 2 (deviation, without SBB), section 3, A2, A3, A4, BR-01, BR-02 |
+| Business objects | [trm-category](../../../../business-objects/trm-category.md), [solution-building-block](../../../../business-objects/solution-building-block.md), [entity](../../../../business-objects/entity.md) |
 | Sprint | S21, change 3 (after 1 `us-115-trm-categories` and 2 `us-112-continuum-content-import`; then 4 `us-150-four-eyes-approval`) |
 | Owner decisions | 2026-12-14: CSV per section and a PDF with the executive summary; a category without preferred standard and accepted alternative produces no deviation. 2026-12-16: in use including subcategories; "Missing standards" filterable (in use / all); PDF from the server; classified without product as its own drift filter |
 | Screens | SCR-036 (section "Technology diversity", drift filters, "Export") |
-| ADRs | [ADR-002](../../../adrs/ADR-002-continuum-repository.md), ADR-013 (spec-first), ADR-028 (package structure), ADR-031 (screens), [ADR-043](../../../adrs/ADR-043-third-party-license-policy.md) (Apache PDFBox, Apache-2.0; amended on 2026-12-16 to allow the Ubuntu Font Licence 1.0 for bundled fonts) |
+| ADRs | [ADR-002](../../../../adrs/ADR-002-continuum-repository.md), ADR-013 (spec-first), ADR-028 (package structure), ADR-031 (screens), [ADR-043](../../../../adrs/ADR-043-third-party-license-policy.md) (Apache PDFBox, Apache-2.0; amended on 2026-12-16 to allow the Ubuntu Font Licence 1.0 for bundled fonts) |
 | Other requirements | REQ-175 (bulk exports audited), REQ-186 (rate limits), REQ-160 (restricted values) |
 
 ### Realigned REQ and US details

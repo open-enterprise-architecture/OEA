@@ -9,10 +9,10 @@ The manual published by `s2c-manual-site` describes `main` only, has no screensh
 | Artifact | Reference |
 |---|---|
 | Use Case | – (technical package; the screenshots show UC-01, UC-02 and UC-23 as far as they are implemented) |
-| User Stories | – (no story is implemented; the walkthrough covers the functions of [US-001](../../../requirements/user-stories/US-001-oidc-login.md), [US-013](../../../requirements/user-stories/US-013-local-bootstrapping.md), [US-046](../../../requirements/user-stories/US-046-create-catalog.md) and [US-049](../../../requirements/user-stories/US-049-show-catalog-data.md)) |
-| Requirements | [REQ-196: Multilingual user manual per release](../../../requirements/req/REQ-196-user-manual.md) (AC4, AC5, AC6), [REQ-192: Least privilege for CI/CD workflows](../../../requirements/req/REQ-192-ci-least-privilege.md) (publication jobs) |
-| ADRs | [ADR-045](../../../adrs/ADR-045-user-manual.md) (rules 5, 6, 7), [ADR-036](../../../adrs/ADR-036-dev-test-identity-provider.md) (development stack used for the walkthrough), [ADR-025](../../../adrs/ADR-025-i18n-strategy.md) (screenshot languages), [ADR-031](../../../adrs/ADR-031-ui-prototyping-storybook.md) (Storybook under `/storybook/`) |
-| Sprint / Milestone | S2c / Milestone 1 ([Sprint plan](../../../docs/sprint-plan.md)) |
+| User Stories | – (no story is implemented; the walkthrough covers the functions of [US-001](../../../../requirements/user-stories/US-001-oidc-login.md), [US-013](../../../../requirements/user-stories/US-013-local-bootstrapping.md), [US-046](../../../../requirements/user-stories/US-046-create-catalog.md) and [US-049](../../../../requirements/user-stories/US-049-show-catalog-data.md)) |
+| Requirements | [REQ-196: Multilingual user manual per release](../../../../requirements/req/REQ-196-user-manual.md) (AC4, AC5, AC6), [REQ-192: Least privilege for CI/CD workflows](../../../../requirements/req/REQ-192-ci-least-privilege.md) (publication jobs) |
+| ADRs | [ADR-045](../../../../adrs/ADR-045-user-manual.md) (rules 5, 6, 7), [ADR-036](../../../../adrs/ADR-036-dev-test-identity-provider.md) (development stack used for the walkthrough), [ADR-025](../../../../adrs/ADR-025-i18n-strategy.md) (screenshot languages), [ADR-031](../../../../adrs/ADR-031-ui-prototyping-storybook.md) (Storybook under `/storybook/`) |
+| Sprint / Milestone | S2c / Milestone 1 ([Sprint plan](../../../../docs/sprint-plan.md)) |
 
 The change name follows the package (`s2c-`), like `s2c-manual-site`, because it implements ADR-045 and REQ-196, not a user story. It is the second of the two S2c changes (owner decision of 2026-10-24).
 

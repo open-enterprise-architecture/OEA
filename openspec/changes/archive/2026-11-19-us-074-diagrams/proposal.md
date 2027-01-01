@@ -5,23 +5,23 @@
 UC-10 models business processes in diagrams, and OEA has no diagrams yet:
 
 - **The contract** has only the planned read `getDiagramView`.
-- **The business object** [Diagram](../../../business-objects/diagram.md) is modeled.
+- **The business object** [Diagram](../../../../business-objects/diagram.md) is modeled.
 - **The viewpoints** (S15) and their default sizes (S17 change 9) are ready.
 - **US-090 AC2 and US-093 AC1** are still open: the diagrams affected by deleting a viewpoint.
 
 This change brings diagrams as objects: create, list, rename and delete, and where people find them. The canvas editor follows in change 11 (`us-074-diagram-canvas`).
 
-This is S17 change 10 ([sprint plan](../../../docs/sprint-plan.md)).
+This is S17 change 10 ([sprint plan](../../../../docs/sprint-plan.md)).
 
 ## Traceability
 
 | Artifact | Reference |
 |---|---|
-| Use Cases | [UC-10](../../../requirements/use-cases/UC-10-model-business-processes.md), [UC-12](../../../requirements/use-cases/UC-12-manage-viewpoints.md), [UC-13](../../../requirements/use-cases/UC-13-manage-navigation-tree.md) |
-| User Stories | [US-074](../../../requirements/user-stories/US-074-create-process-diagram-and-place-bpmn-elements.md) (creating a diagram), [US-090](../../../requirements/user-stories/US-090-viewpoint-crud.md) AC2, [US-093](../../../requirements/user-stories/US-093-viewpoint-delete-warning.md) AC1 |
-| Business Object | [Diagram](../../../business-objects/diagram.md) |
-| ADRs | [ADR-032](../../../adrs/ADR-032-authorization-model.md), [ADR-033](../../../adrs/ADR-033-audit-trail-hardening.md), [ADR-051](../../../adrs/ADR-051-backend-module-cut.md) |
-| Sprint / Milestone | S17 / Milestone 3 ([sprint plan](../../../docs/sprint-plan.md)) |
+| Use Cases | [UC-10](../../../../requirements/use-cases/UC-10-model-business-processes.md), [UC-12](../../../../requirements/use-cases/UC-12-manage-viewpoints.md), [UC-13](../../../../requirements/use-cases/UC-13-manage-navigation-tree.md) |
+| User Stories | [US-074](../../../../requirements/user-stories/US-074-create-process-diagram-and-place-bpmn-elements.md) (creating a diagram), [US-090](../../../../requirements/user-stories/US-090-viewpoint-crud.md) AC2, [US-093](../../../../requirements/user-stories/US-093-viewpoint-delete-warning.md) AC1 |
+| Business Object | [Diagram](../../../../business-objects/diagram.md) |
+| ADRs | [ADR-032](../../../../adrs/ADR-032-authorization-model.md), [ADR-033](../../../../adrs/ADR-033-audit-trail-hardening.md), [ADR-051](../../../../adrs/ADR-051-backend-module-cut.md) |
+| Sprint / Milestone | S17 / Milestone 3 ([sprint plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

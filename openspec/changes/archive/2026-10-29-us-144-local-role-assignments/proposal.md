@@ -8,11 +8,11 @@ Today a person receives roles only from IdP group mappings. An administrator can
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-23: Manage roles and role assignments](../../../requirements/use-cases/UC-23-manage-roles-and-role-assignments.md) (basic flow, A3, E3) |
-| User Stories | [US-144: Assign and revoke a local role](../../../requirements/user-stories/US-144-assign-and-revoke-local-role.md); [US-146: Protect the last system admin path](../../../requirements/user-stories/US-146-protect-last-system-admin-path.md) |
-| Requirements | [REQ-157: Permission model](../../../requirements/req/REQ-157-permission-model.md); [REQ-003: Access without role assignment](../../../requirements/req/REQ-003-access-without-role-assignment.md); [REQ-164: Session termination and revocation](../../../requirements/req/REQ-164-session-termination-revocation.md) AC3; [REQ-175: Security event logging](../../../requirements/req/REQ-175-security-event-logging.md) |
-| ADRs | [ADR-032: Authorization model](../../../adrs/ADR-032-authorization-model.md) (§7, DM-4, SoD-1, SoD-3, SoD-4, SoD-7, SoD-8, API-4, API-9) |
-| Sprint / Milestone | S4 / Milestone 1 ([Sprint plan](../../../docs/sprint-plan.md), re-scoped 2026-10-29) |
+| Use Case | [UC-23: Manage roles and role assignments](../../../../requirements/use-cases/UC-23-manage-roles-and-role-assignments.md) (basic flow, A3, E3) |
+| User Stories | [US-144: Assign and revoke a local role](../../../../requirements/user-stories/US-144-assign-and-revoke-local-role.md); [US-146: Protect the last system admin path](../../../../requirements/user-stories/US-146-protect-last-system-admin-path.md) |
+| Requirements | [REQ-157: Permission model](../../../../requirements/req/REQ-157-permission-model.md); [REQ-003: Access without role assignment](../../../../requirements/req/REQ-003-access-without-role-assignment.md); [REQ-164: Session termination and revocation](../../../../requirements/req/REQ-164-session-termination-revocation.md) AC3; [REQ-175: Security event logging](../../../../requirements/req/REQ-175-security-event-logging.md) |
+| ADRs | [ADR-032: Authorization model](../../../../adrs/ADR-032-authorization-model.md) (§7, DM-4, SoD-1, SoD-3, SoD-4, SoD-7, SoD-8, API-4, API-9) |
+| Sprint / Milestone | S4 / Milestone 1 ([Sprint plan](../../../../docs/sprint-plan.md), re-scoped 2026-10-29) |
 
 **Realigned sections** (non-binding details made concrete by this change):
 

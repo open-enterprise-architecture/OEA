@@ -4,17 +4,17 @@
 
 The viewpoint of a diagram is fixed at its creation. The owner decided on 2026-11-19 that it can be changed: the change is saved immediately, shapes whose type the new viewpoint does not allow stay marked as conflicts, and further changes can be saved only after all conflicts are resolved – the shape removed or the type allowed in the viewpoint. On 2026-11-26 the owner decided that the same conflict rule applies to shapes whose type is removed from a viewpoint that diagrams use; today they are tolerated silently, and the warning "N diagrams affected" counts every diagram of the viewpoint.
 
-This is S17 change 17 ([sprint plan](../../../docs/sprint-plan.md)).
+This is S17 change 17 ([sprint plan](../../../../docs/sprint-plan.md)).
 
 ## Traceability
 
 | Artifact | Reference |
 |---|---|
-| User story | [US-074](../../../requirements/user-stories/US-074-create-process-diagram-and-place-bpmn-elements.md) |
+| User story | [US-074](../../../../requirements/user-stories/US-074-create-process-diagram-and-place-bpmn-elements.md) |
 | Use cases | UC-10, UC-12 |
-| ADRs | [ADR-032](../../../adrs/ADR-032-authorization-model.md), [ADR-051](../../../adrs/ADR-051-backend-module-cut.md) |
+| ADRs | [ADR-032](../../../../adrs/ADR-032-authorization-model.md), [ADR-051](../../../../adrs/ADR-051-backend-module-cut.md) |
 | Screens | SCR-021 "Diagram editor", SCR-031 "Viewpoints" |
-| Sprint / Milestone | S17 / Milestone 3 ([sprint plan](../../../docs/sprint-plan.md)) |
+| Sprint / Milestone | S17 / Milestone 3 ([sprint plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

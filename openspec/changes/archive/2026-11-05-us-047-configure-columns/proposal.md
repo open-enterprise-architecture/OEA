@@ -15,13 +15,13 @@ This is S8 change 4.
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-06: Create, Configure and Use an Architecture Catalog](../../../requirements/use-cases/UC-06-create-and-use-catalog.md) |
-| User Story | [US-047: Configure the Columns of a Catalog](../../../requirements/user-stories/US-047-configure-columns.md) |
-| Requirements | [REQ-044: Configure the Columns of a Catalog](../../../requirements/req/REQ-044-configure-columns.md), [REQ-046](../../../requirements/req/REQ-046-catalog-query.md) (query uses the configured columns) |
+| Use Case | [UC-06: Create, Configure and Use an Architecture Catalog](../../../../requirements/use-cases/UC-06-create-and-use-catalog.md) |
+| User Story | [US-047: Configure the Columns of a Catalog](../../../../requirements/user-stories/US-047-configure-columns.md) |
+| Requirements | [REQ-044: Configure the Columns of a Catalog](../../../../requirements/req/REQ-044-configure-columns.md), [REQ-046](../../../../requirements/req/REQ-046-catalog-query.md) (query uses the configured columns) |
 | Issues | [#64](https://github.com/open-enterprise-architecture/OEA/issues/64) typed catalog schemas, [#65](https://github.com/open-enterprise-architecture/OEA/issues/65) enum order |
-| ADRs | [ADR-032: Authorization Model](../../../adrs/ADR-032-authorization-model.md) (§8, object-level checks), [ADR-031](../../../adrs/ADR-031-ui-prototyping-storybook.md), [ADR-045: User Manual](../../../adrs/ADR-045-user-manual.md) |
+| ADRs | [ADR-032: Authorization Model](../../../../adrs/ADR-032-authorization-model.md) (§8, object-level checks), [ADR-031](../../../../adrs/ADR-031-ui-prototyping-storybook.md), [ADR-045: User Manual](../../../../adrs/ADR-045-user-manual.md) |
 | Screen | SCR-020 Catalog Browser |
-| Sprint / Milestone | S8 / Milestone 1 ([Sprint-Plan](../../../docs/sprint-plan.md)) |
+| Sprint / Milestone | S8 / Milestone 1 ([Sprint-Plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

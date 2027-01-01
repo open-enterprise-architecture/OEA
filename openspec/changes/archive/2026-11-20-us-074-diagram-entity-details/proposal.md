@@ -6,18 +6,18 @@ Since change 11 (`us-074-diagram-canvas`), entities are placed on the canvas, an
 
 Interactive edits need the optimistic lock on the entity version that issue [#69](https://github.com/open-enterprise-architecture/OEA/issues/69) deferred: the batch writes last-writer-wins, and the canvas is the first interactive entity write.
 
-This is S17 change 12 ([sprint plan](../../../docs/sprint-plan.md)).
+This is S17 change 12 ([sprint plan](../../../../docs/sprint-plan.md)).
 
 ## Traceability
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-10](../../../requirements/use-cases/UC-10-model-business-processes.md) step 6 |
-| User Story | [US-074](../../../requirements/user-stories/US-074-create-process-diagram-and-place-bpmn-elements.md) |
+| Use Case | [UC-10](../../../../requirements/use-cases/UC-10-model-business-processes.md) step 6 |
+| User Story | [US-074](../../../../requirements/user-stories/US-074-create-process-diagram-and-place-bpmn-elements.md) |
 | Issue | [#69](https://github.com/open-enterprise-architecture/OEA/issues/69) (optimistic locking for interactive entity edits) |
-| Requirements | [REQ-160](../../../requirements/req/REQ-160-visibility-on-all-read-channels.md) |
-| ADRs | [ADR-032](../../../adrs/ADR-032-authorization-model.md), [ADR-033](../../../adrs/ADR-033-audit-trail-hardening.md), [ADR-051](../../../adrs/ADR-051-backend-module-cut.md) |
-| Sprint / Milestone | S17 / Milestone 3 ([sprint plan](../../../docs/sprint-plan.md)) |
+| Requirements | [REQ-160](../../../../requirements/req/REQ-160-visibility-on-all-read-channels.md) |
+| ADRs | [ADR-032](../../../../adrs/ADR-032-authorization-model.md), [ADR-033](../../../../adrs/ADR-033-audit-trail-hardening.md), [ADR-051](../../../../adrs/ADR-051-backend-module-cut.md) |
+| Sprint / Milestone | S17 / Milestone 3 ([sprint plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

@@ -2,17 +2,17 @@
 
 ## Why
 
-Since S10 changes 2 and 3, restricted properties are hidden from everyone without a read role or scope, administrators included (owner decision Q14). Exceptional work such as error analysis or a data migration then needs every property's read roles changed. [US-128](../../../requirements/user-stories/US-128-admin-override-property-visibility.md) adds an explicit, audited exception instead: the override role list. Organizations also need their own roles for it and for read roles (`iso`, `migration-support`), which OEA cannot create yet ([UC-23](../../../requirements/use-cases/UC-23-manage-roles-and-role-assignments.md) A5). This change delivers both. It is S10 change 4.
+Since S10 changes 2 and 3, restricted properties are hidden from everyone without a read role or scope, administrators included (owner decision Q14). Exceptional work such as error analysis or a data migration then needs every property's read roles changed. [US-128](../../../../requirements/user-stories/US-128-admin-override-property-visibility.md) adds an explicit, audited exception instead: the override role list. Organizations also need their own roles for it and for read roles (`iso`, `migration-support`), which OEA cannot create yet ([UC-23](../../../../requirements/use-cases/UC-23-manage-roles-and-role-assignments.md) A5). This change delivers both. It is S10 change 4.
 
 ## Traceability
 
 | Artifact | Reference |
 |---|---|
-| Use Cases | [UC-21: Configure Property Visibility](../../../requirements/use-cases/UC-21-configure-property-visibility.md), [UC-23: Manage Roles and Role Assignments](../../../requirements/use-cases/UC-23-manage-roles-and-role-assignments.md) (A5) |
-| User Stories | [US-128: Explicit, audited override for restricted properties](../../../requirements/user-stories/US-128-admin-override-property-visibility.md), [US-151: Define a custom authorization role](../../../requirements/user-stories/US-151-define-custom-authorization-role.md) (new) |
-| Requirements | [REQ-128: Admin override for property visibility](../../../requirements/req/REQ-128-property-visibility-admin-override.md), [REQ-161: Governance](../../../requirements/req/REQ-161-visibility-configuration-governance.md), [REQ-157: Permission model](../../../requirements/req/REQ-157-permission-model.md), [REQ-160: Visibility on all read channels](../../../requirements/req/REQ-160-visibility-on-all-read-channels.md) |
-| ADRs | [ADR-032: Authorization model](../../../adrs/ADR-032-authorization-model.md) (§4 override, SoD-2, SoD-4, SoD-6), [ADR-033: Audit trail hardening](../../../adrs/ADR-033-audit-trail-hardening.md), [ADR-031: Screen prototypes](../../../adrs/ADR-031-ui-prototyping-storybook.md) |
-| Sprint / Milestone | S10 / Milestone 2 ([Sprint-Plan](../../../docs/sprint-plan.md)) |
+| Use Cases | [UC-21: Configure Property Visibility](../../../../requirements/use-cases/UC-21-configure-property-visibility.md), [UC-23: Manage Roles and Role Assignments](../../../../requirements/use-cases/UC-23-manage-roles-and-role-assignments.md) (A5) |
+| User Stories | [US-128: Explicit, audited override for restricted properties](../../../../requirements/user-stories/US-128-admin-override-property-visibility.md), [US-151: Define a custom authorization role](../../../../requirements/user-stories/US-151-define-custom-authorization-role.md) (new) |
+| Requirements | [REQ-128: Admin override for property visibility](../../../../requirements/req/REQ-128-property-visibility-admin-override.md), [REQ-161: Governance](../../../../requirements/req/REQ-161-visibility-configuration-governance.md), [REQ-157: Permission model](../../../../requirements/req/REQ-157-permission-model.md), [REQ-160: Visibility on all read channels](../../../../requirements/req/REQ-160-visibility-on-all-read-channels.md) |
+| ADRs | [ADR-032: Authorization model](../../../../adrs/ADR-032-authorization-model.md) (§4 override, SoD-2, SoD-4, SoD-6), [ADR-033: Audit trail hardening](../../../../adrs/ADR-033-audit-trail-hardening.md), [ADR-031: Screen prototypes](../../../../adrs/ADR-031-ui-prototyping-storybook.md) |
+| Sprint / Milestone | S10 / Milestone 2 ([Sprint-Plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

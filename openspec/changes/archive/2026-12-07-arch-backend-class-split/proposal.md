@@ -16,8 +16,8 @@ This is issue #260. The change is a refactoring: no behavior, contract or data c
 | Artifact | Reference |
 |---|---|
 | Issue | [#260](https://github.com/open-enterprise-architecture/OEA/issues/260) |
-| Review | [Architecture review 2026-11](../../../docs/reviews/architecture-2026-11.md), findings ARCH-5 (Medium), ARCH-6 and ARCH-7 (Low) |
-| ADRs | [ADR-028](../../../adrs/ADR-028-backend-layered-architecture.md) (layers), [ADR-051](../../../adrs/ADR-051-backend-module-cut.md) (SQL in the stores of `core`) |
+| Review | [Architecture review 2026-11](../../../../docs/reviews/architecture-2026-11.md), findings ARCH-5 (Medium), ARCH-6 and ARCH-7 (Low) |
+| ADRs | [ADR-028](../../../../adrs/ADR-028-backend-layered-architecture.md) (layers), [ADR-051](../../../../adrs/ADR-051-backend-module-cut.md) (SQL in the stores of `core`) |
 | Sprint | not assigned in `docs/sprint-plan.md`; review follow-up |
 | Screens | none |
 

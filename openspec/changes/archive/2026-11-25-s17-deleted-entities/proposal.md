@@ -4,16 +4,16 @@
 
 Since change 14 (`s17-entity-delete`) entities can be deleted and restored through `restoreDeletedEntity`. No screen lists deleted entities, so a restore needs the entity ID. The owner decided on 2026-11-20 that deleted entities are found on a page "Deleted entities" and through "Show deleted" in the catalog, both for holders of `entity:restore`.
 
-This is S17 change 15 ([sprint plan](../../../docs/sprint-plan.md)).
+This is S17 change 15 ([sprint plan](../../../../docs/sprint-plan.md)).
 
 ## Traceability
 
 | Artifact | Reference |
 |---|---|
-| ADR | [ADR-019](../../../adrs/ADR-019-soft-delete-strategy.md) (amendment 2026-11-20) |
-| ADRs | [ADR-032](../../../adrs/ADR-032-authorization-model.md) (`entity:restore`), [ADR-051](../../../adrs/ADR-051-backend-module-cut.md) |
+| ADR | [ADR-019](../../../../adrs/ADR-019-soft-delete-strategy.md) (amendment 2026-11-20) |
+| ADRs | [ADR-032](../../../../adrs/ADR-032-authorization-model.md) (`entity:restore`), [ADR-051](../../../../adrs/ADR-051-backend-module-cut.md) |
 | Screens | SCR-020 "Catalog Browser", SCR-068 "Deleted entities" (new) |
-| Sprint / Milestone | S17 / Milestone 3 ([sprint plan](../../../docs/sprint-plan.md)) |
+| Sprint / Milestone | S17 / Milestone 3 ([sprint plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

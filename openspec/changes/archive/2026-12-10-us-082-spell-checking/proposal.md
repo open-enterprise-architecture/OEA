@@ -2,15 +2,15 @@
 
 ## Why
 
-S20 change 3 ([sprint plan](../../../docs/sprint-plan.md), owner decision 2026-12-07). Solution architects write Arc42 chapters in the chapter editor and want their spelling and grammar checked without an external tool. US-082 and REQ-080 ask for the spell checking of the browser as the basis, and an optional self-hosted LanguageTool server for spelling, grammar and style. The owner decided: browser plus optional LanguageTool, configured like PlantUML: a service in `compose.yaml`, the URL in the system settings, and without a URL only the browser.
+S20 change 3 ([sprint plan](../../../../docs/sprint-plan.md), owner decision 2026-12-07). Solution architects write Arc42 chapters in the chapter editor and want their spelling and grammar checked without an external tool. US-082 and REQ-080 ask for the spell checking of the browser as the basis, and an optional self-hosted LanguageTool server for spelling, grammar and style. The owner decided: browser plus optional LanguageTool, configured like PlantUML: a service in `compose.yaml`, the URL in the system settings, and without a URL only the browser.
 
 ## Traceability
 
 | Artifact | Reference |
 |---|---|
-| User story | [US-082](../../../requirements/user-stories/US-082-spell-checking-wysiwyg.md) |
-| Requirement | [REQ-080](../../../requirements/req/REQ-080-spell-checking-wysiwyg.md); REQ-075 (offline/air-gapped), REQ-079 (UI language), REQ-178 (outbound requests) |
-| Use case | [UC-09](../../../requirements/use-cases/UC-09-document-solution-architecture-arc42.md) |
+| User story | [US-082](../../../../requirements/user-stories/US-082-spell-checking-wysiwyg.md) |
+| Requirement | [REQ-080](../../../../requirements/req/REQ-080-spell-checking-wysiwyg.md); REQ-075 (offline/air-gapped), REQ-079 (UI language), REQ-178 (outbound requests) |
+| Use case | [UC-09](../../../../requirements/use-cases/UC-09-document-solution-architecture-arc42.md) |
 | Sprint | S20, change 3 |
 | Owner decisions | 2026-12-07: "Browser + optional LanguageTool", configured like PlantUML; 2026-12-10: a maintained community image is acceptable, descriptions and free-text properties get the check too (change 3b), external `https` servers are allowed as with PlantUML |
 | Screens | SCR-038 (system settings, new section "Spell checking"), SCR-069 (chapter editor toolbar) |

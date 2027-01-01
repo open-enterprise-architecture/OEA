@@ -20,12 +20,12 @@ This is S9 change 1. Owner decisions of 2026-11-05 cut S9 into seven changes:
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-06: Create, Configure and Use an Architecture Catalog](../../../requirements/use-cases/UC-06-create-and-use-catalog.md) |
-| User Stories | [US-048: Add a Join to the Catalog](../../../requirements/user-stories/US-048-add-join.md), [US-050: Switch Join Mode](../../../requirements/user-stories/US-050-switch-join-mode.md), [US-049](../../../requirements/user-stories/US-049-show-catalog-data.md) AC1 (join column) |
-| Requirements | [REQ-045: Add a Join Definition](../../../requirements/req/REQ-045-configure-join-definition.md), [REQ-049: Switch Join Mode at Runtime](../../../requirements/req/REQ-049-join-mode-runtime.md), [REQ-046](../../../requirements/req/REQ-046-catalog-query.md) (join results in the query) |
-| ADRs | [ADR-004](../../../adrs/ADR-004-reification-details.md) (one traversal level), [ADR-010](../../../adrs/ADR-010-n-connection-data-lineage.md) (connections), [ADR-032: Authorization Model](../../../adrs/ADR-032-authorization-model.md) (§8), [ADR-044: View State in the URL](../../../adrs/ADR-044-view-state-in-url.md), [ADR-031](../../../adrs/ADR-031-ui-prototyping-storybook.md), [ADR-045: User Manual](../../../adrs/ADR-045-user-manual.md) |
+| Use Case | [UC-06: Create, Configure and Use an Architecture Catalog](../../../../requirements/use-cases/UC-06-create-and-use-catalog.md) |
+| User Stories | [US-048: Add a Join to the Catalog](../../../../requirements/user-stories/US-048-add-join.md), [US-050: Switch Join Mode](../../../../requirements/user-stories/US-050-switch-join-mode.md), [US-049](../../../../requirements/user-stories/US-049-show-catalog-data.md) AC1 (join column) |
+| Requirements | [REQ-045: Add a Join Definition](../../../../requirements/req/REQ-045-configure-join-definition.md), [REQ-049: Switch Join Mode at Runtime](../../../../requirements/req/REQ-049-join-mode-runtime.md), [REQ-046](../../../../requirements/req/REQ-046-catalog-query.md) (join results in the query) |
+| ADRs | [ADR-004](../../../../adrs/ADR-004-reification-details.md) (one traversal level), [ADR-010](../../../../adrs/ADR-010-n-connection-data-lineage.md) (connections), [ADR-032: Authorization Model](../../../../adrs/ADR-032-authorization-model.md) (§8), [ADR-044: View State in the URL](../../../../adrs/ADR-044-view-state-in-url.md), [ADR-031](../../../../adrs/ADR-031-ui-prototyping-storybook.md), [ADR-045: User Manual](../../../../adrs/ADR-045-user-manual.md) |
 | Screen | SCR-020 Catalog Browser |
-| Sprint / Milestone | S9 / Milestone 2 ([Sprint-Plan](../../../docs/sprint-plan.md)) |
+| Sprint / Milestone | S9 / Milestone 2 ([Sprint-Plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

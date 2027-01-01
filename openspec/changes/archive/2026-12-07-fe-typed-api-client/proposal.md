@@ -11,8 +11,8 @@ This is the first part of issue #261. The second part, feature folders and the q
 | Artifact | Reference |
 |---|---|
 | Issue | [#261](https://github.com/open-enterprise-architecture/OEA/issues/261) (part 1) |
-| Review | [Architecture review 2026-11](../../../docs/reviews/architecture-2026-11.md), findings API-4 (Medium) and ARCH-8 (Low) |
-| ADRs | [ADR-011](../../../adrs/ADR-011-frontend-framework.md) (frontend), [ADR-013](../../../adrs/ADR-013-api-style.md) (spec-first contract), [ADR-052](../../../adrs/ADR-052-optimistic-locking-shared-resources.md) (`If-Match`) |
+| Review | [Architecture review 2026-11](../../../../docs/reviews/architecture-2026-11.md), findings API-4 (Medium) and ARCH-8 (Low) |
+| ADRs | [ADR-011](../../../../adrs/ADR-011-frontend-framework.md) (frontend), [ADR-013](../../../../adrs/ADR-013-api-style.md) (spec-first contract), [ADR-052](../../../../adrs/ADR-052-optimistic-locking-shared-resources.md) (`If-Match`) |
 | Sprint | not assigned in `docs/sprint-plan.md`; review follow-up |
 | Screens | none changed |
 

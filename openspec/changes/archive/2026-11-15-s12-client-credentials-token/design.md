@@ -41,21 +41,21 @@
 
 ## Architecture Constraints
 
-- [ADR-050](../../../adrs/ADR-050-service-account-access-tokens.md):
+- [ADR-050](../../../../adrs/ADR-050-service-account-access-tokens.md):
   - an opaque token with only its SHA-256 hash stored, 900 seconds of lifetime and no refresh token;
   - revocation on rotation and deactivation;
   - only `client_credentials` with `client_secret_basic`, and a uniform 401 `invalid_client`;
   - a dummy hash for unknown clients, a concurrency limit and throttling;
   - the events `token.issued`, `token.denied` and `token.revoked`;
   - `no-store`, and the `Authorization` header only.
-- [ADR-028](../../../adrs/ADR-028-backend-layered-architecture.md):
+- [ADR-028](../../../../adrs/ADR-028-backend-layered-architecture.md):
   - the token store in `core/access`, next to `ServiceAccountStore`;
   - issuance, check and cleanup in `app/login` (`AccessTokens`, `AccessTokenCleanup`), next to `LoginThrottle`, since `app/login` already depends on `app/access`; the revocation in `app/access` (`ServiceAccounts`) through the core store;
   - the filter in `config/security`;
   - the endpoint in `IdentityController` (`api/identity`, the generated `IdentityApi`), with the RFC 6749 errors in `ApiExceptionHandler`.
-- [ADR-032](../../../adrs/ADR-032-authorization-model.md) §7: the token carries no permissions, and `PermissionResolver` resolves them per request.
-- [ADR-033](../../../adrs/ADR-033-audit-trail-hardening.md) §7 and REQ-174: `agentId` comes only from the authenticated client ID. `X-Agent-Id` stays informational.
-- [ADR-035](../../../adrs/ADR-035-electron-security-baseline.md): the Electron client will present the same token through its main-process proxy. Nothing here may tie the check to service accounts beyond the issuing path.
+- [ADR-032](../../../../adrs/ADR-032-authorization-model.md) §7: the token carries no permissions, and `PermissionResolver` resolves them per request.
+- [ADR-033](../../../../adrs/ADR-033-audit-trail-hardening.md) §7 and REQ-174: `agentId` comes only from the authenticated client ID. `X-Agent-Id` stays informational.
+- [ADR-035](../../../../adrs/ADR-035-electron-security-baseline.md): the Electron client will present the same token through its main-process proxy. Nothing here may tie the check to service accounts beyond the issuing path.
 
 ## Decisions
 

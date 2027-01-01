@@ -2,7 +2,7 @@
 
 ## Why
 
-The catalog query pages with `OFFSET`, which gets slower on deep pages of large metatypes, and the latency targets of [REQ-071](../../../requirements/req/REQ-071-catalog-query-latency.md) have never been measured ([#66](https://github.com/open-enterprise-architecture/OEA/issues/66)). In addition, no query of the application has a time limit. A catalog query with several joins, filters and rows mode can run for a long time and tie up a database connection. The owner's SQL review of 2026-11-06 (finding L1) asked for a statement timeout.
+The catalog query pages with `OFFSET`, which gets slower on deep pages of large metatypes, and the latency targets of [REQ-071](../../../../requirements/req/REQ-071-catalog-query-latency.md) have never been measured ([#66](https://github.com/open-enterprise-architecture/OEA/issues/66)). In addition, no query of the application has a time limit. A catalog query with several joins, filters and rows mode can run for a long time and tie up a database connection. The owner's SQL review of 2026-11-06 (finding L1) asked for a statement timeout.
 
 This is S9 change 7 of the cut of 2026-11-05 (see `us-048-catalog-joins`): performance (#66), measured against the finished query, which now includes joins, filters, views and the portal.
 
@@ -10,12 +10,12 @@ This is S9 change 7 of the cut of 2026-11-05 (see `us-048-catalog-joins`): perfo
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-06: Create, Configure and Use an Architecture Catalog](../../../requirements/use-cases/UC-06-create-and-use-catalog.md) |
-| Requirements | [REQ-071: Catalog query latency](../../../requirements/req/REQ-071-catalog-query-latency.md), [REQ-046: Catalog query](../../../requirements/req/REQ-046-catalog-query.md) (AC5 paging), [REQ-186: Rate limits and resource quotas](../../../requirements/req/REQ-186-rate-limits-resource-quotas.md) |
-| User Stories | [US-049: Show catalog data](../../../requirements/user-stories/US-049-show-catalog-data.md) (AC5 paging) |
+| Use Case | [UC-06: Create, Configure and Use an Architecture Catalog](../../../../requirements/use-cases/UC-06-create-and-use-catalog.md) |
+| Requirements | [REQ-071: Catalog query latency](../../../../requirements/req/REQ-071-catalog-query-latency.md), [REQ-046: Catalog query](../../../../requirements/req/REQ-046-catalog-query.md) (AC5 paging), [REQ-186: Rate limits and resource quotas](../../../../requirements/req/REQ-186-rate-limits-resource-quotas.md) |
+| User Stories | [US-049: Show catalog data](../../../../requirements/user-stories/US-049-show-catalog-data.md) (AC5 paging) |
 | Issues | [#66: keyset paging and latency target for the catalog query](https://github.com/open-enterprise-architecture/OEA/issues/66) |
-| ADRs | [ADR-013: API Style](../../../adrs/ADR-013-api-style.md) (spec-first), [ADR-024: Audit Separation](../../../adrs/ADR-024-audit-separation.md) (audit) |
-| Sprint / Milestone | S9 / Milestone 2 ([Sprint-Plan](../../../docs/sprint-plan.md)) |
+| ADRs | [ADR-013: API Style](../../../../adrs/ADR-013-api-style.md) (spec-first), [ADR-024: Audit Separation](../../../../adrs/ADR-024-audit-separation.md) (audit) |
+| Sprint / Milestone | S9 / Milestone 2 ([Sprint-Plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

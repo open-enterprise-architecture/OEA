@@ -8,11 +8,11 @@ Change 5 of S24, owner request of 2026-12-23. Missing values and open issues sho
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-26: Find and correct incomplete or wrong data](../../../requirements/use-cases/UC-26-correct-incomplete-data.md) |
-| User Story | [US-172: See Validation Errors in a Log and Jump to the Entity](../../../requirements/user-stories/US-172-message-log.md) |
-| Requirements | [REQ-222: Log of data problems](../../../requirements/req/REQ-222-validation-log.md), [REQ-223: Jump from the log](../../../requirements/req/REQ-223-jump-from-log-to-field.md), [REQ-224: Recent changes](../../../requirements/req/REQ-224-recent-changes-log.md), [REQ-226: Response time of the log](../../../requirements/req/REQ-226-validation-log-query-time.md), [REQ-149: Property validation](../../../requirements/req/REQ-149-property-validation-necessity.md), [REQ-160: Visibility on all read channels](../../../requirements/req/REQ-160-visibility-on-all-read-channels.md), [REQ-208: Side panels](../../../requirements/req/REQ-208-side-panels-collapse-resize.md), [REQ-210: Select and open](../../../requirements/req/REQ-210-select-and-open-entity.md), [REQ-130: Accessibility](../../../requirements/req/REQ-130-wcag-accessibility.md) |
+| Use Case | [UC-26: Find and correct incomplete or wrong data](../../../../requirements/use-cases/UC-26-correct-incomplete-data.md) |
+| User Story | [US-172: See Validation Errors in a Log and Jump to the Entity](../../../../requirements/user-stories/US-172-message-log.md) |
+| Requirements | [REQ-222: Log of data problems](../../../../requirements/req/REQ-222-validation-log.md), [REQ-223: Jump from the log](../../../../requirements/req/REQ-223-jump-from-log-to-field.md), [REQ-224: Recent changes](../../../../requirements/req/REQ-224-recent-changes-log.md), [REQ-226: Response time of the log](../../../../requirements/req/REQ-226-validation-log-query-time.md), [REQ-149: Property validation](../../../../requirements/req/REQ-149-property-validation-necessity.md), [REQ-160: Visibility on all read channels](../../../../requirements/req/REQ-160-visibility-on-all-read-channels.md), [REQ-208: Side panels](../../../../requirements/req/REQ-208-side-panels-collapse-resize.md), [REQ-210: Select and open](../../../../requirements/req/REQ-210-select-and-open-entity.md), [REQ-130: Accessibility](../../../../requirements/req/REQ-130-wcag-accessibility.md) |
 | Issue | [#475](https://github.com/open-enterprise-architecture/OEA/issues/475) |
-| Sprint / Milestone | S24 / v1.x ([Sprint-Plan](../../../docs/sprint-plan.md)) |
+| Sprint / Milestone | S24 / v1.x ([Sprint-Plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

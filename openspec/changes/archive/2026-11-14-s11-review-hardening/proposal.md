@@ -2,7 +2,7 @@
 
 ## Why
 
-The [architecture review](../../../docs/reviews/architecture-2026-11.md) and the [application security audit](../../../security-reviews/application-audit-2026-11.md) of 2026-11-13 found weaknesses that get worse with every further sprint:
+The [architecture review](../../../../docs/reviews/architecture-2026-11.md) and the [application security audit](../../../../security-reviews/application-audit-2026-11.md) of 2026-11-13 found weaknesses that get worse with every further sprint:
 
 - **AA-01 (security, Medium):** behind the reverse proxy that the operator setup requires, every request appears to come from the proxy. One unauthenticated client can then block all local logins of the instance, and the audit trail records only the proxy's address. The sign-off of the audit requires a fix before any runnable release.
 - **API-1 (first part):** the contract declares bearer and OAuth2 authentication as global alternatives, although only the session cookie is implemented.
@@ -16,10 +16,10 @@ The owner decided on 2026-11-13 to resolve these points before S12 adds the appr
 |---|---|
 | Use Case | – (technical package, no user goal) |
 | User Stories | – |
-| Requirements | [REQ-168: Local authentication throttling](../../../requirements/req/REQ-168-local-auth-throttling.md), [REQ-175: Security event logging](../../../requirements/req/REQ-175-security-event-logging.md), [REQ-187: HTTP security baseline](../../../requirements/req/REQ-187-http-security-baseline.md), [REQ-176: Machine credential lifecycle](../../../requirements/req/REQ-176-machine-credential-lifecycle.md), [REQ-158: Deny-by-default authorization](../../../requirements/req/REQ-158-deny-by-default-authorization.md) |
-| ADRs | [ADR-028: Backend layered architecture](../../../adrs/ADR-028-backend-layered-architecture.md) (amended by this change), [ADR-013: API style](../../../adrs/ADR-013-api-style.md), [ADR-036 §8](../../../adrs/ADR-036-dev-test-identity-provider.md) |
-| Reviews | [Architecture review 2026-11](../../../docs/reviews/architecture-2026-11.md) (ARCH-1, ARCH-2, API-1), [application security audit 2026-11](../../../security-reviews/application-audit-2026-11.md) (AA-01) |
-| Sprint / Milestone | Between S11 and S12 / Milestone 2 ([Sprint-Plan](../../../docs/sprint-plan.md)) |
+| Requirements | [REQ-168: Local authentication throttling](../../../../requirements/req/REQ-168-local-auth-throttling.md), [REQ-175: Security event logging](../../../../requirements/req/REQ-175-security-event-logging.md), [REQ-187: HTTP security baseline](../../../../requirements/req/REQ-187-http-security-baseline.md), [REQ-176: Machine credential lifecycle](../../../../requirements/req/REQ-176-machine-credential-lifecycle.md), [REQ-158: Deny-by-default authorization](../../../../requirements/req/REQ-158-deny-by-default-authorization.md) |
+| ADRs | [ADR-028: Backend layered architecture](../../../../adrs/ADR-028-backend-layered-architecture.md) (amended by this change), [ADR-013: API style](../../../../adrs/ADR-013-api-style.md), [ADR-036 §8](../../../../adrs/ADR-036-dev-test-identity-provider.md) |
+| Reviews | [Architecture review 2026-11](../../../../docs/reviews/architecture-2026-11.md) (ARCH-1, ARCH-2, API-1), [application security audit 2026-11](../../../../security-reviews/application-audit-2026-11.md) (AA-01) |
+| Sprint / Milestone | Between S11 and S12 / Milestone 2 ([Sprint-Plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 
@@ -38,7 +38,7 @@ The owner decided on 2026-11-13 to resolve these points before S12 adds the appr
   - A new package `io.oea.infrastructure` takes the technical adapters that `app` and `audit` use: the OIDC client, the WebAuthn verifier, the secret cipher with its key ring, and the configuration guards.
   - ArchUnit checks all layers (`api`, `config`, `app`, `audit`, `infrastructure`, `core`) and that the packages are free of cycles.
   - The cycles `app.access ↔ app.login ↔ app.metamodel`, `api ↔ api.entity` and `config.migration ↔ config.startup` are resolved.
-  - [ADR-028](../../../adrs/ADR-028-backend-layered-architecture.md) is amended with the new layer and the rules (owner decision).
+  - [ADR-028](../../../../adrs/ADR-028-backend-layered-architecture.md) is amended with the new layer and the rules (owner decision).
 - **Behavior:** apart from AA-01, no behavior changes. The refactoring moves classes only, and all existing tests stay green.
 
 ## Out of Scope

@@ -8,11 +8,11 @@ Change of S23 (US-077 v2.0). Since S20 an entity can be chosen with `[[` in a sh
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-09: Document the solution architecture](../../../requirements/use-cases/UC-09-document-solution-architecture-arc42.md) |
-| User Story | [US-180: Names in Draw.io labels follow renames](../../../requirements/user-stories/US-180-drawio-label-names.md) |
-| Requirements | [REQ-070](../../../requirements/req/REQ-070-entity-mention-autocomplete.md) (AC11 to AC14), [REQ-078](../../../requirements/req/REQ-078-embed-drawio.md), [REQ-180](../../../requirements/req/REQ-180-safe-rendering-user-content.md), [REQ-130](../../../requirements/req/REQ-130-wcag-accessibility.md) |
-| ADRs | [ADR-014](../../../adrs/ADR-014-frontend-component-library.md) (editor and preview of diagrams) |
-| Sprint / Milestone | S23 / v1.x ([Sprint-Plan](../../../docs/sprint-plan.md)) |
+| Use Case | [UC-09: Document the solution architecture](../../../../requirements/use-cases/UC-09-document-solution-architecture-arc42.md) |
+| User Story | [US-180: Names in Draw.io labels follow renames](../../../../requirements/user-stories/US-180-drawio-label-names.md) |
+| Requirements | [REQ-070](../../../../requirements/req/REQ-070-entity-mention-autocomplete.md) (AC11 to AC14), [REQ-078](../../../../requirements/req/REQ-078-embed-drawio.md), [REQ-180](../../../../requirements/req/REQ-180-safe-rendering-user-content.md), [REQ-130](../../../../requirements/req/REQ-130-wcag-accessibility.md) |
+| ADRs | [ADR-014](../../../../adrs/ADR-014-frontend-component-library.md) (editor and preview of diagrams) |
+| Sprint / Milestone | S23 / v1.x ([Sprint-Plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

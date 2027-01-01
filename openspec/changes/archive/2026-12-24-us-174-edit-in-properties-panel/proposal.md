@@ -8,10 +8,10 @@ Change 4 of S24: the properties panel shows the selected object in every view, b
 
 | Artifact | Reference |
 |---|---|
-| Use Cases | [UC-25: Inspect, compare and correct the architecture in one main window](../../../requirements/use-cases/UC-25-work-in-main-window.md), [UC-06: Create, Configure and Use an Architecture Catalog](../../../requirements/use-cases/UC-06-create-and-use-catalog.md) |
-| User Story | [US-174: Edit the Selected Entity in the Properties Panel Everywhere](../../../requirements/user-stories/US-174-edit-in-properties-panel.md) |
-| Requirements | [REQ-215: Edit in the properties panel](../../../requirements/req/REQ-215-edit-in-properties-panel.md), [REQ-216: Unsaved inputs](../../../requirements/req/REQ-216-unsaved-inputs-protected.md), [REQ-162: Property write protection](../../../requirements/req/REQ-162-property-write-protection-all-paths.md), [REQ-160: Visibility on all read channels](../../../requirements/req/REQ-160-visibility-on-all-read-channels.md), [REQ-130: Accessibility](../../../requirements/req/REQ-130-wcag-accessibility.md) |
-| Sprint / Milestone | S24 / v1.x ([Sprint-Plan](../../../docs/sprint-plan.md)) |
+| Use Cases | [UC-25: Inspect, compare and correct the architecture in one main window](../../../../requirements/use-cases/UC-25-work-in-main-window.md), [UC-06: Create, Configure and Use an Architecture Catalog](../../../../requirements/use-cases/UC-06-create-and-use-catalog.md) |
+| User Story | [US-174: Edit the Selected Entity in the Properties Panel Everywhere](../../../../requirements/user-stories/US-174-edit-in-properties-panel.md) |
+| Requirements | [REQ-215: Edit in the properties panel](../../../../requirements/req/REQ-215-edit-in-properties-panel.md), [REQ-216: Unsaved inputs](../../../../requirements/req/REQ-216-unsaved-inputs-protected.md), [REQ-162: Property write protection](../../../../requirements/req/REQ-162-property-write-protection-all-paths.md), [REQ-160: Visibility on all read channels](../../../../requirements/req/REQ-160-visibility-on-all-read-channels.md), [REQ-130: Accessibility](../../../../requirements/req/REQ-130-wcag-accessibility.md) |
+| Sprint / Milestone | S24 / v1.x ([Sprint-Plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

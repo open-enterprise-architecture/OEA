@@ -8,11 +8,11 @@ Change 7a of S22 (owner decisions 2026-12-23): diagrams are live since US-161 to
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-24: Collaborate on the architecture in real time](../../../requirements/use-cases/UC-24-collaborate-in-real-time.md) |
-| User Stories | [US-167: See changes of others in open views](../../../requirements/user-stories/US-167-live-views.md) |
-| Requirements | [REQ-198: Live display of changes](../../../requirements/req/REQ-198-live-changes-everywhere.md), [REQ-202: Latency and scale](../../../requirements/req/REQ-202-collaboration-latency-scale.md), [REQ-203: Authorization and audit](../../../requirements/req/REQ-203-collaboration-security.md), [REQ-164: Session termination](../../../requirements/req/REQ-164-session-termination-revocation.md), [REQ-165: Session timeouts](../../../requirements/req/REQ-165-session-timeouts-token-storage.md), [REQ-186: Rate limits](../../../requirements/req/REQ-186-rate-limits-resource-quotas.md), [REQ-130: Accessibility](../../../requirements/req/REQ-130-wcag-accessibility.md) |
-| ADRs | [ADR-047: Real-time collaboration](../../../adrs/ADR-047-real-time-collaboration.md), [ADR-025: i18n strategy](../../../adrs/ADR-025-i18n-strategy.md), [ADR-028: Layers](../../../adrs/ADR-028-backend-layered-architecture.md), [ADR-032: Authorization](../../../adrs/ADR-032-authorization-model.md), [ADR-035: Client security](../../../adrs/ADR-035-electron-security-baseline.md) |
-| Sprint / Milestone | S22 / Milestone 5 ([Sprint-Plan](../../../docs/sprint-plan.md)) |
+| Use Case | [UC-24: Collaborate on the architecture in real time](../../../../requirements/use-cases/UC-24-collaborate-in-real-time.md) |
+| User Stories | [US-167: See changes of others in open views](../../../../requirements/user-stories/US-167-live-views.md) |
+| Requirements | [REQ-198: Live display of changes](../../../../requirements/req/REQ-198-live-changes-everywhere.md), [REQ-202: Latency and scale](../../../../requirements/req/REQ-202-collaboration-latency-scale.md), [REQ-203: Authorization and audit](../../../../requirements/req/REQ-203-collaboration-security.md), [REQ-164: Session termination](../../../../requirements/req/REQ-164-session-termination-revocation.md), [REQ-165: Session timeouts](../../../../requirements/req/REQ-165-session-timeouts-token-storage.md), [REQ-186: Rate limits](../../../../requirements/req/REQ-186-rate-limits-resource-quotas.md), [REQ-130: Accessibility](../../../../requirements/req/REQ-130-wcag-accessibility.md) |
+| ADRs | [ADR-047: Real-time collaboration](../../../../adrs/ADR-047-real-time-collaboration.md), [ADR-025: i18n strategy](../../../../adrs/ADR-025-i18n-strategy.md), [ADR-028: Layers](../../../../adrs/ADR-028-backend-layered-architecture.md), [ADR-032: Authorization](../../../../adrs/ADR-032-authorization-model.md), [ADR-035: Client security](../../../../adrs/ADR-035-electron-security-baseline.md) |
+| Sprint / Milestone | S22 / Milestone 5 ([Sprint-Plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

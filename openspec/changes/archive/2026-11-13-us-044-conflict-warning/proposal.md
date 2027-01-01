@@ -2,17 +2,17 @@
 
 ## Why
 
-Several change initiatives usually run at the same time. When two of them modify or retire the same entity, the conflict only surfaces at the go-live, where resolving it is expensive ([UC-05](../../../requirements/use-cases/UC-05-describe-architecture-vision.md)). [US-044](../../../requirements/user-stories/US-044-conflict-warning.md) warns the architect early, while they capture the change, so that they can coordinate with the owner of the other solution. It is S11 change 5, the last change of the sprint.
+Several change initiatives usually run at the same time. When two of them modify or retire the same entity, the conflict only surfaces at the go-live, where resolving it is expensive ([UC-05](../../../../requirements/use-cases/UC-05-describe-architecture-vision.md)). [US-044](../../../../requirements/user-stories/US-044-conflict-warning.md) warns the architect early, while they capture the change, so that they can coordinate with the owner of the other solution. It is S11 change 5, the last change of the sprint.
 
 ## Traceability
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-05: Describe the Architecture Vision of a Change Initiative](../../../requirements/use-cases/UC-05-describe-architecture-vision.md) |
-| User Stories | [US-044: Show Conflict Warning for Parallel EntityDeltas](../../../requirements/user-stories/US-044-conflict-warning.md) (AC1–AC5, realigned) |
-| Requirements | [REQ-042: Conflict warning for parallel EntityDeltas](../../../requirements/req/REQ-042-conflict-warning-parallel-solutions.md) (AC1–AC6, realigned) |
-| ADRs | [ADR-028: Backend layered architecture](../../../adrs/ADR-028-backend-layered-architecture.md), [ADR-032: Authorization model](../../../adrs/ADR-032-authorization-model.md), [ADR-049: Organization extensions of packages](../../../adrs/ADR-049-organization-extensions-of-packages.md) (settings that a re-import keeps), [ADR-031: Screen prototypes](../../../adrs/ADR-031-ui-prototyping-storybook.md) |
-| Sprint / Milestone | S11 / Milestone 2 ([Sprint-Plan](../../../docs/sprint-plan.md)) |
+| Use Case | [UC-05: Describe the Architecture Vision of a Change Initiative](../../../../requirements/use-cases/UC-05-describe-architecture-vision.md) |
+| User Stories | [US-044: Show Conflict Warning for Parallel EntityDeltas](../../../../requirements/user-stories/US-044-conflict-warning.md) (AC1–AC5, realigned) |
+| Requirements | [REQ-042: Conflict warning for parallel EntityDeltas](../../../../requirements/req/REQ-042-conflict-warning-parallel-solutions.md) (AC1–AC6, realigned) |
+| ADRs | [ADR-028: Backend layered architecture](../../../../adrs/ADR-028-backend-layered-architecture.md), [ADR-032: Authorization model](../../../../adrs/ADR-032-authorization-model.md), [ADR-049: Organization extensions of packages](../../../../adrs/ADR-049-organization-extensions-of-packages.md) (settings that a re-import keeps), [ADR-031: Screen prototypes](../../../../adrs/ADR-031-ui-prototyping-storybook.md) |
+| Sprint / Milestone | S11 / Milestone 2 ([Sprint-Plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

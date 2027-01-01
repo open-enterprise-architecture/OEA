@@ -10,18 +10,18 @@ UC-07 asks for dashboards, which give the CIO and other stakeholders a structure
 
 KPI and chart widgets with the property aggregation (US-056, US-057) and the read-only portal view (US-061) follow in S17. The contract already has the planned operations `getDashboardConfig` and `getDashboardData` (SCR-024) and the permission `dashboard:manage`, which the role `enterprise-architect` holds.
 
-This is S16 change 3 ([sprint plan](../../../docs/sprint-plan.md), UC-07 1/2). It takes migration V43.
+This is S16 change 3 ([sprint plan](../../../../docs/sprint-plan.md), UC-07 1/2). It takes migration V43.
 
 ## Traceability
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-07](../../../requirements/use-cases/UC-07-create-and-use-dashboard.md) |
-| User Story | [US-055](../../../requirements/user-stories/US-055-create-dashboard.md) (AC1–AC4), [US-058](../../../requirements/user-stories/US-058-configure-table-widget.md) (AC1–AC5), [US-059](../../../requirements/user-stories/US-059-add-text-widget.md) (AC1–AC4), [US-060](../../../requirements/user-stories/US-060-adjust-widget-layout.md) (AC1–AC4; AC5 with the portal view in S17), [US-062](../../../requirements/user-stories/US-062-personal-dashboard.md) (AC1–AC5) |
-| Requirements | [REQ-051](../../../requirements/req/REQ-051-create-dashboard.md), [REQ-052](../../../requirements/req/REQ-052-configure-widget.md), [REQ-054](../../../requirements/req/REQ-054-catalog-query-datasource.md), [REQ-055](../../../requirements/req/REQ-055-retrieve-dashboard-data.md), [REQ-056](../../../requirements/req/REQ-056-dashboard-access-visibility.md), [REQ-057](../../../requirements/req/REQ-057-widget-grid-layout.md) |
-| ADRs | [ADR-032](../../../adrs/ADR-032-authorization-model.md) (`dashboard:manage`), [ADR-043](../../../adrs/ADR-043-third-party-license-policy.md) (licenses of new libraries), [ADR-051](../../../adrs/ADR-051-backend-module-cut.md) |
-| Business object | [dashboard](../../../business-objects/dashboard.md) |
-| Sprint / Milestone | S16 / Milestone 3 ([sprint plan](../../../docs/sprint-plan.md)) |
+| Use Case | [UC-07](../../../../requirements/use-cases/UC-07-create-and-use-dashboard.md) |
+| User Story | [US-055](../../../../requirements/user-stories/US-055-create-dashboard.md) (AC1–AC4), [US-058](../../../../requirements/user-stories/US-058-configure-table-widget.md) (AC1–AC5), [US-059](../../../../requirements/user-stories/US-059-add-text-widget.md) (AC1–AC4), [US-060](../../../../requirements/user-stories/US-060-adjust-widget-layout.md) (AC1–AC4; AC5 with the portal view in S17), [US-062](../../../../requirements/user-stories/US-062-personal-dashboard.md) (AC1–AC5) |
+| Requirements | [REQ-051](../../../../requirements/req/REQ-051-create-dashboard.md), [REQ-052](../../../../requirements/req/REQ-052-configure-widget.md), [REQ-054](../../../../requirements/req/REQ-054-catalog-query-datasource.md), [REQ-055](../../../../requirements/req/REQ-055-retrieve-dashboard-data.md), [REQ-056](../../../../requirements/req/REQ-056-dashboard-access-visibility.md), [REQ-057](../../../../requirements/req/REQ-057-widget-grid-layout.md) |
+| ADRs | [ADR-032](../../../../adrs/ADR-032-authorization-model.md) (`dashboard:manage`), [ADR-043](../../../../adrs/ADR-043-third-party-license-policy.md) (licenses of new libraries), [ADR-051](../../../../adrs/ADR-051-backend-module-cut.md) |
+| Business object | [dashboard](../../../../business-objects/dashboard.md) |
+| Sprint / Milestone | S16 / Milestone 3 ([sprint plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

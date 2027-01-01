@@ -8,11 +8,11 @@ Change 2 of S24: since US-170 an opened entity replaces the page shown, so the c
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-25: Inspect, compare and correct the architecture in one main window](../../../requirements/use-cases/UC-25-work-in-main-window.md) |
-| User Stories | [US-173: Keep several objects open in tabs, also side by side](../../../requirements/user-stories/US-173-work-area-tabs.md) |
-| Requirements | [REQ-213: Tabs](../../../requirements/req/REQ-213-work-area-tabs.md), [REQ-214: Side by side](../../../requirements/req/REQ-214-work-area-side-by-side.md), [REQ-216: Unsaved inputs](../../../requirements/req/REQ-216-unsaved-inputs-protected.md), [REQ-225: Response time](../../../requirements/req/REQ-225-main-window-response-time.md), [REQ-130: Accessibility WCAG 2.1 Level AA](../../../requirements/req/REQ-130-wcag-accessibility.md) |
-| ADRs | [ADR-053: Tabs of the work area](../../../adrs/ADR-053-work-area-tabs.md), [ADR-044: View state in the URL](../../../adrs/ADR-044-view-state-in-url.md), [ADR-047: Real-time collaboration](../../../adrs/ADR-047-real-time-collaboration.md) |
-| Sprint / Milestone | S24 / v1.x ([Sprint-Plan](../../../docs/sprint-plan.md)) |
+| Use Case | [UC-25: Inspect, compare and correct the architecture in one main window](../../../../requirements/use-cases/UC-25-work-in-main-window.md) |
+| User Stories | [US-173: Keep several objects open in tabs, also side by side](../../../../requirements/user-stories/US-173-work-area-tabs.md) |
+| Requirements | [REQ-213: Tabs](../../../../requirements/req/REQ-213-work-area-tabs.md), [REQ-214: Side by side](../../../../requirements/req/REQ-214-work-area-side-by-side.md), [REQ-216: Unsaved inputs](../../../../requirements/req/REQ-216-unsaved-inputs-protected.md), [REQ-225: Response time](../../../../requirements/req/REQ-225-main-window-response-time.md), [REQ-130: Accessibility WCAG 2.1 Level AA](../../../../requirements/req/REQ-130-wcag-accessibility.md) |
+| ADRs | [ADR-053: Tabs of the work area](../../../../adrs/ADR-053-work-area-tabs.md), [ADR-044: View state in the URL](../../../../adrs/ADR-044-view-state-in-url.md), [ADR-047: Real-time collaboration](../../../../adrs/ADR-047-real-time-collaboration.md) |
+| Sprint / Milestone | S24 / v1.x ([Sprint-Plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

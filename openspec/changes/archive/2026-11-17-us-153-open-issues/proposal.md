@@ -4,9 +4,9 @@
 
 The go-live of change 1 (`us-152-solution-go-live`) takes metamodel violations live and records them as open issues, but nothing makes anyone fix them. The owner decided that open issues block their entities until they are resolved (2026-11-16).
 
-[US-153](../../../requirements/user-stories/US-153-resolve-open-issues.md) (new) makes the open issues blocking and resolvable.
+[US-153](../../../../requirements/user-stories/US-153-resolve-open-issues.md) (new) makes the open issues blocking and resolvable.
 
-A metamodel change already removes the values of a removed property, or of a deleted enumeration value, from the entities in the catalog. Active solutions are not considered, so their deltas keep values that the go-live can no longer write. [US-154](../../../requirements/user-stories/US-154-metamodel-change-in-solutions.md) (new) asks, for every affected active solution, whether the change applies there too, or whether the solution keeps the property as a snapshot until its go-live.
+A metamodel change already removes the values of a removed property, or of a deleted enumeration value, from the entities in the catalog. Active solutions are not considered, so their deltas keep values that the go-live can no longer write. [US-154](../../../../requirements/user-stories/US-154-metamodel-change-in-solutions.md) (new) asks, for every affected active solution, whether the change applies there too, or whether the solution keeps the property as a snapshot until its go-live.
 
 This is S14 change 2.
 
@@ -14,11 +14,11 @@ This is S14 change 2.
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-05](../../../requirements/use-cases/UC-05-describe-architecture-vision.md) (project mode, after the go-live); [UC-04](../../../requirements/use-cases/UC-04-configure-metamodel.md) (metamodel changes) |
-| User Story | [US-153: Resolve the Open Issues of a Go-Live](../../../requirements/user-stories/US-153-resolve-open-issues.md) (new, AC1–AC5); [US-154: Decide Whether a Metamodel Change Applies to Active Solutions](../../../requirements/user-stories/US-154-metamodel-change-in-solutions.md) (new, AC1–AC5); [US-152](../../../requirements/user-stories/US-152-solution-go-live.md) AC4 |
-| Requirements | [REQ-032](../../../requirements/req/REQ-032-entitytype-gui-configuration.md) AC4, [REQ-037](../../../requirements/req/REQ-037-architecture-metamodel-extension.md), [REQ-040](../../../requirements/req/REQ-040-capture-entity-deltas.md), [REQ-162](../../../requirements/req/REQ-162-property-write-protection-all-paths.md) |
-| ADRs | [ADR-022](../../../adrs/ADR-022-structured-property-model.md), [ADR-051](../../../adrs/ADR-051-backend-module-cut.md) (SQL only in `core`) |
-| Sprint / Milestone | S14 / Milestone 2 ([Sprint-Plan](../../../docs/sprint-plan.md)) |
+| Use Case | [UC-05](../../../../requirements/use-cases/UC-05-describe-architecture-vision.md) (project mode, after the go-live); [UC-04](../../../../requirements/use-cases/UC-04-configure-metamodel.md) (metamodel changes) |
+| User Story | [US-153: Resolve the Open Issues of a Go-Live](../../../../requirements/user-stories/US-153-resolve-open-issues.md) (new, AC1–AC5); [US-154: Decide Whether a Metamodel Change Applies to Active Solutions](../../../../requirements/user-stories/US-154-metamodel-change-in-solutions.md) (new, AC1–AC5); [US-152](../../../../requirements/user-stories/US-152-solution-go-live.md) AC4 |
+| Requirements | [REQ-032](../../../../requirements/req/REQ-032-entitytype-gui-configuration.md) AC4, [REQ-037](../../../../requirements/req/REQ-037-architecture-metamodel-extension.md), [REQ-040](../../../../requirements/req/REQ-040-capture-entity-deltas.md), [REQ-162](../../../../requirements/req/REQ-162-property-write-protection-all-paths.md) |
+| ADRs | [ADR-022](../../../../adrs/ADR-022-structured-property-model.md), [ADR-051](../../../../adrs/ADR-051-backend-module-cut.md) (SQL only in `core`) |
+| Sprint / Milestone | S14 / Milestone 2 ([Sprint-Plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

@@ -2,17 +2,17 @@
 
 ## Why
 
-Since change 3, a solution holds new, modified and retiring entities. The delta list shows what was captured, but not what the landscape looks like afterwards. With more than a handful of deltas, the architect has to compare each one against the catalog in their head ([UC-05](../../../requirements/use-cases/UC-05-describe-architecture-vision.md)). [US-043](../../../requirements/user-stories/US-043-diff-view.md) adds a diff view: each affected entity once, with its current state from the catalog next to its target state after the solution. It is S11 change 4. The conflict warning of change 5 follows.
+Since change 3, a solution holds new, modified and retiring entities. The delta list shows what was captured, but not what the landscape looks like afterwards. With more than a handful of deltas, the architect has to compare each one against the catalog in their head ([UC-05](../../../../requirements/use-cases/UC-05-describe-architecture-vision.md)). [US-043](../../../../requirements/user-stories/US-043-diff-view.md) adds a diff view: each affected entity once, with its current state from the catalog next to its target state after the solution. It is S11 change 4. The conflict warning of change 5 follows.
 
 ## Traceability
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-05: Describe the Architecture Vision of a Change Initiative](../../../requirements/use-cases/UC-05-describe-architecture-vision.md) |
-| User Stories | [US-043: Show the Diff View of a Solution](../../../requirements/user-stories/US-043-diff-view.md) (AC1–AC6, realigned) |
-| Requirements | [REQ-041: Diff view of current state vs. target state of a solution](../../../requirements/req/REQ-041-diff-view.md) (AC1–AC5, realigned) |
-| ADRs | [ADR-022: Structured property model](../../../adrs/ADR-022-structured-property-model.md), [ADR-028: Backend layered architecture](../../../adrs/ADR-028-backend-layered-architecture.md), [ADR-032: Authorization model](../../../adrs/ADR-032-authorization-model.md), [ADR-031: Screen prototypes](../../../adrs/ADR-031-ui-prototyping-storybook.md) |
-| Sprint / Milestone | S11 / Milestone 2 ([Sprint-Plan](../../../docs/sprint-plan.md)) |
+| Use Case | [UC-05: Describe the Architecture Vision of a Change Initiative](../../../../requirements/use-cases/UC-05-describe-architecture-vision.md) |
+| User Stories | [US-043: Show the Diff View of a Solution](../../../../requirements/user-stories/US-043-diff-view.md) (AC1–AC6, realigned) |
+| Requirements | [REQ-041: Diff view of current state vs. target state of a solution](../../../../requirements/req/REQ-041-diff-view.md) (AC1–AC5, realigned) |
+| ADRs | [ADR-022: Structured property model](../../../../adrs/ADR-022-structured-property-model.md), [ADR-028: Backend layered architecture](../../../../adrs/ADR-028-backend-layered-architecture.md), [ADR-032: Authorization model](../../../../adrs/ADR-032-authorization-model.md), [ADR-031: Screen prototypes](../../../../adrs/ADR-031-ui-prototyping-storybook.md) |
+| Sprint / Milestone | S11 / Milestone 2 ([Sprint-Plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

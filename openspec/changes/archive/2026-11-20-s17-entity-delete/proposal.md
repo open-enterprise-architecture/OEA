@@ -2,23 +2,23 @@
 
 ## Why
 
-Entities cannot be deleted through the API or the screens: `deleteEntity` is planned. The canvas needs "Delete from repository" (owner decision 2026-11-19). [ADR-019](../../../adrs/ADR-019-soft-delete-strategy.md) fixes the soft delete with a cascade to connections and a cascade restore. Today only the go-live of a solution and the hierarchy delete entities, through `EntityDeletion`.
+Entities cannot be deleted through the API or the screens: `deleteEntity` is planned. The canvas needs "Delete from repository" (owner decision 2026-11-19). [ADR-019](../../../../adrs/ADR-019-soft-delete-strategy.md) fixes the soft delete with a cascade to connections and a cascade restore. Today only the go-live of a solution and the hierarchy delete entities, through `EntityDeletion`.
 
 Issue [#70](https://github.com/open-enterprise-architecture/OEA/issues/70) waits for this change: the external ID of a deleted entity stays reserved.
 
-This is S17 change 14 ([sprint plan](../../../docs/sprint-plan.md)). The screens to find and restore deleted entities follow in change 15 (`s17-deleted-entities`).
+This is S17 change 14 ([sprint plan](../../../../docs/sprint-plan.md)). The screens to find and restore deleted entities follow in change 15 (`s17-deleted-entities`).
 
 ## Traceability
 
 | Artifact | Reference |
 |---|---|
-| ADR | [ADR-019](../../../adrs/ADR-019-soft-delete-strategy.md) (soft delete, cascade, cascade restore) |
+| ADR | [ADR-019](../../../../adrs/ADR-019-soft-delete-strategy.md) (soft delete, cascade, cascade restore) |
 | Issue | [#70](https://github.com/open-enterprise-architecture/OEA/issues/70) (external IDs of deleted entities) |
-| Use Case | [UC-10](../../../requirements/use-cases/UC-10-model-business-processes.md) |
-| User Stories | [US-074](../../../requirements/user-stories/US-074-create-process-diagram-and-place-bpmn-elements.md) ("Delete from repository" on the canvas), [US-141](../../../requirements/user-stories/US-141-entity-batch-import.md) (#70), [US-152](../../../requirements/user-stories/US-152-solution-go-live.md) and [US-157](../../../requirements/user-stories/US-157-plateau-solutions-go-live.md) (deletion conflicts) |
-| Requirements | [REQ-146](../../../requirements/req/REQ-146-diagram-delete-vs-entity-delete.md) (realigned: "Delete from repository", repository instead of solution, shapes hidden and shown again after a restore), [REQ-159](../../../requirements/req/REQ-159-object-level-authorization.md) (deleted entities only with `entity:restore`) |
-| ADRs | [ADR-032](../../../adrs/ADR-032-authorization-model.md) (`entity:delete`, `entity:restore`), [ADR-033](../../../adrs/ADR-033-audit-trail-hardening.md), [ADR-051](../../../adrs/ADR-051-backend-module-cut.md) |
-| Sprint / Milestone | S17 / Milestone 3 ([sprint plan](../../../docs/sprint-plan.md)) |
+| Use Case | [UC-10](../../../../requirements/use-cases/UC-10-model-business-processes.md) |
+| User Stories | [US-074](../../../../requirements/user-stories/US-074-create-process-diagram-and-place-bpmn-elements.md) ("Delete from repository" on the canvas), [US-141](../../../../requirements/user-stories/US-141-entity-batch-import.md) (#70), [US-152](../../../../requirements/user-stories/US-152-solution-go-live.md) and [US-157](../../../../requirements/user-stories/US-157-plateau-solutions-go-live.md) (deletion conflicts) |
+| Requirements | [REQ-146](../../../../requirements/req/REQ-146-diagram-delete-vs-entity-delete.md) (realigned: "Delete from repository", repository instead of solution, shapes hidden and shown again after a restore), [REQ-159](../../../../requirements/req/REQ-159-object-level-authorization.md) (deleted entities only with `entity:restore`) |
+| ADRs | [ADR-032](../../../../adrs/ADR-032-authorization-model.md) (`entity:delete`, `entity:restore`), [ADR-033](../../../../adrs/ADR-033-audit-trail-hardening.md), [ADR-051](../../../../adrs/ADR-051-backend-module-cut.md) |
+| Sprint / Milestone | S17 / Milestone 3 ([sprint plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

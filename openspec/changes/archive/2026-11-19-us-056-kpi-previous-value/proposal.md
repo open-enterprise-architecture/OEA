@@ -4,17 +4,17 @@
 
 The KPI widget of US-056 offers three comparison modes. `none` and `vs-target` came with change 5 (`us-056-kpi-and-chart-widgets`). The third, `vs-previous-value`, needs a past value of the same aggregation. The owner decided on 2026-11-18 that the previous value is the value the aggregation had 30 days ago, computed from the entity history.
 
-This is S17 change 6 ([sprint plan](../../../docs/sprint-plan.md)). It completes US-056.
+This is S17 change 6 ([sprint plan](../../../../docs/sprint-plan.md)). It completes US-056.
 
 ## Traceability
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-07](../../../requirements/use-cases/UC-07-create-and-use-dashboard.md) |
-| User Story | [US-056](../../../requirements/user-stories/US-056-configure-kpi-widget.md) (comparison modes) |
-| Requirements | [REQ-053](../../../requirements/req/REQ-053-property-aggregation-datasource.md), [REQ-055](../../../requirements/req/REQ-055-retrieve-dashboard-data.md) |
-| ADRs | [ADR-022](../../../adrs/ADR-022-structured-property-model.md) (versions as deltas), [ADR-032](../../../adrs/ADR-032-authorization-model.md), [ADR-051](../../../adrs/ADR-051-backend-module-cut.md) |
-| Sprint / Milestone | S17 / Milestone 3 ([sprint plan](../../../docs/sprint-plan.md)) |
+| Use Case | [UC-07](../../../../requirements/use-cases/UC-07-create-and-use-dashboard.md) |
+| User Story | [US-056](../../../../requirements/user-stories/US-056-configure-kpi-widget.md) (comparison modes) |
+| Requirements | [REQ-053](../../../../requirements/req/REQ-053-property-aggregation-datasource.md), [REQ-055](../../../../requirements/req/REQ-055-retrieve-dashboard-data.md) |
+| ADRs | [ADR-022](../../../../adrs/ADR-022-structured-property-model.md) (versions as deltas), [ADR-032](../../../../adrs/ADR-032-authorization-model.md), [ADR-051](../../../../adrs/ADR-051-backend-module-cut.md) |
+| Sprint / Milestone | S17 / Milestone 3 ([sprint plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

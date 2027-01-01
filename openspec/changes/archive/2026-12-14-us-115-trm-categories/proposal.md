@@ -2,7 +2,7 @@
 
 ## Why
 
-S21 change 1 ([sprint plan](../../../docs/sprint-plan.md)), the start of UC-19. Kurt (SH-03) has no Technical Reference Model (TRM): no category hierarchy, no place to name which products (SBBs) are the preferred standard, accepted alternatives or deprecated options of a technology service category, and no way to see that an entity deviates from the standard. SCR-033 is a legacy mockup, and its planned operations (`listTRMEntries`, `createTRMEntry`, `updateTRMEntry`, `deleteTRMEntry`) model the TRM as a flat list of products with a status, which neither the business object nor the owner decisions of S20 support.
+S21 change 1 ([sprint plan](../../../../docs/sprint-plan.md)), the start of UC-19. Kurt (SH-03) has no Technical Reference Model (TRM): no category hierarchy, no place to name which products (SBBs) are the preferred standard, accepted alternatives or deprecated options of a technology service category, and no way to see that an entity deviates from the standard. SCR-033 is a legacy mockup, and its planned operations (`listTRMEntries`, `createTRMEntry`, `updateTRMEntry`, `deleteTRMEntry`) model the TRM as a flat list of products with a status, which neither the business object nor the owner decisions of S20 support.
 
 The owner decided on 2026-12-14 that TRM categories are entities of a metatype of the shipped continuum package, that their hierarchy is the parent of the entity and that the SBB assignments and the classification of entities are connection types, as for the building blocks of S20 (ADR-002, one repository with scope marking). Deleting a category cascades to its subcategories like every entity. An entity deviates from the TRM standard when it is an instance of an SBB that is neither the preferred standard nor an accepted alternative of a category it is classified in.
 
@@ -12,14 +12,14 @@ The content import (change 2 of S21) fills the TRM with imported categories; thi
 
 | Artifact | Reference |
 |---|---|
-| User stories | [US-115](../../../requirements/user-stories/US-115-manage-trm-hierarchy.md) AC1–AC3, [US-116](../../../requirements/user-stories/US-116-trm-sbb-governance-assignment.md) AC1–AC3, [US-117](../../../requirements/user-stories/US-117-trm-review-date.md) AC1–AC2, [US-111](../../../requirements/user-stories/US-111-continuum-scope-protection.md) AC3 |
-| Requirements | [REQ-115](../../../requirements/req/REQ-115-manage-trm-hierarchy.md), [REQ-116](../../../requirements/req/REQ-116-trm-sbb-governance-assignment.md), [REQ-117](../../../requirements/req/REQ-117-trm-review-date.md), [REQ-111](../../../requirements/req/REQ-111-continuum-scope-protection.md) AC3 |
-| Use cases | [UC-19](../../../requirements/use-cases/UC-19-configure-trm.md) basic flow, A1, A2, A3, E1, E2, E3 |
-| Business objects | [trm-category](../../../business-objects/trm-category.md), [solution-building-block](../../../business-objects/solution-building-block.md), [entity](../../../business-objects/entity.md) |
+| User stories | [US-115](../../../../requirements/user-stories/US-115-manage-trm-hierarchy.md) AC1–AC3, [US-116](../../../../requirements/user-stories/US-116-trm-sbb-governance-assignment.md) AC1–AC3, [US-117](../../../../requirements/user-stories/US-117-trm-review-date.md) AC1–AC2, [US-111](../../../../requirements/user-stories/US-111-continuum-scope-protection.md) AC3 |
+| Requirements | [REQ-115](../../../../requirements/req/REQ-115-manage-trm-hierarchy.md), [REQ-116](../../../../requirements/req/REQ-116-trm-sbb-governance-assignment.md), [REQ-117](../../../../requirements/req/REQ-117-trm-review-date.md), [REQ-111](../../../../requirements/req/REQ-111-continuum-scope-protection.md) AC3 |
+| Use cases | [UC-19](../../../../requirements/use-cases/UC-19-configure-trm.md) basic flow, A1, A2, A3, E1, E2, E3 |
+| Business objects | [trm-category](../../../../business-objects/trm-category.md), [solution-building-block](../../../../business-objects/solution-building-block.md), [entity](../../../../business-objects/entity.md) |
 | Sprint | S21, change 1 (then 2 `us-112-continuum-content-import`, 3 `us-120-technology-diversity`, 4 `us-150-four-eyes-approval`) |
 | Owner decisions | 2026-12-14: S21 order TRM, content import, technology diversity with export, four-eyes approval; TRM categories are entities, hierarchy by parent, SBB assignments and classification by connection types; deletion cascades like every entity; a deviation is an SBB that is neither preferred standard nor accepted alternative; OEA ships its own TRM taxonomy instead of the TOGAF 10 TRM (change 2); CSV and PDF export (change 3) |
 | Screens | SCR-033 (new story, `legacy-mockup` → `implemented`), SCR-034 and SCR-036 (the tab "Technical Reference Model"), SCR-030 (section "Continuum model"), SCR-012, SCR-020, SCR-051 (the deviation notice) |
-| ADRs | [ADR-002](../../../adrs/ADR-002-continuum-repository.md), [ADR-019](../../../adrs/ADR-019-soft-delete-strategy.md), [ADR-049](../../../adrs/ADR-049-organization-extensions-of-packages.md), ADR-013 (spec-first), ADR-031 (screens), ADR-052 (optimistic locking) |
+| ADRs | [ADR-002](../../../../adrs/ADR-002-continuum-repository.md), [ADR-019](../../../../adrs/ADR-019-soft-delete-strategy.md), [ADR-049](../../../../adrs/ADR-049-organization-extensions-of-packages.md), ADR-013 (spec-first), ADR-031 (screens), ADR-052 (optimistic locking) |
 
 ### Realigned REQ and US details
 

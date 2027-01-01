@@ -8,11 +8,11 @@ UC-02 requires that system administration can move to the identity provider with
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-02: System admin bootstrapping](../../../requirements/use-cases/UC-02-system-admin-bootstrapping.md) (A1 remote bootstrapping, E4 complete lockout) |
-| User Stories | [US-014: Remote bootstrapping via IdP claim mapping](../../../requirements/user-stories/US-014-remote-bootstrapping.md); [US-018: Warning for an empty or non-existent remote admin claim](../../../requirements/user-stories/US-018-warning-empty-admin-claim.md); [US-019: Ability to disable the local system admin account](../../../requirements/user-stories/US-019-disable-local-admin.md) |
-| Requirements | [REQ-014: Remote bootstrapping via IdP claim mapping](../../../requirements/req/REQ-014-remote-bootstrapping.md); [REQ-018: Warning for empty remote admin claim](../../../requirements/req/REQ-018-warning-empty-admin-claim.md); [REQ-019: Ability to disable the local system admin account](../../../requirements/req/REQ-019-disable-local-admin.md); [REQ-173: Account recovery and temporary password lifecycle](../../../requirements/req/REQ-173-account-recovery-temporary-passwords.md) AC4 (break-glass) |
-| ADRs | [ADR-032: Authorization model](../../../adrs/ADR-032-authorization-model.md) (SoD-7, DM-6), [ADR-042](../../../adrs/ADR-042-setup-phase-without-second-factor.md) (setup phase, second factor), [ADR-033: Audit trail](../../../adrs/ADR-033-audit-trail-hardening.md) (event catalog), [ADR-006](../../../adrs/ADR-006-auth-stack-choice.md) |
-| Sprint / Milestone | S3 / Milestone 1 ([Sprint plan](../../../docs/sprint-plan.md), S3 change 2) |
+| Use Case | [UC-02: System admin bootstrapping](../../../../requirements/use-cases/UC-02-system-admin-bootstrapping.md) (A1 remote bootstrapping, E4 complete lockout) |
+| User Stories | [US-014: Remote bootstrapping via IdP claim mapping](../../../../requirements/user-stories/US-014-remote-bootstrapping.md); [US-018: Warning for an empty or non-existent remote admin claim](../../../../requirements/user-stories/US-018-warning-empty-admin-claim.md); [US-019: Ability to disable the local system admin account](../../../../requirements/user-stories/US-019-disable-local-admin.md) |
+| Requirements | [REQ-014: Remote bootstrapping via IdP claim mapping](../../../../requirements/req/REQ-014-remote-bootstrapping.md); [REQ-018: Warning for empty remote admin claim](../../../../requirements/req/REQ-018-warning-empty-admin-claim.md); [REQ-019: Ability to disable the local system admin account](../../../../requirements/req/REQ-019-disable-local-admin.md); [REQ-173: Account recovery and temporary password lifecycle](../../../../requirements/req/REQ-173-account-recovery-temporary-passwords.md) AC4 (break-glass) |
+| ADRs | [ADR-032: Authorization model](../../../../adrs/ADR-032-authorization-model.md) (SoD-7, DM-6), [ADR-042](../../../../adrs/ADR-042-setup-phase-without-second-factor.md) (setup phase, second factor), [ADR-033: Audit trail](../../../../adrs/ADR-033-audit-trail-hardening.md) (event catalog), [ADR-006](../../../../adrs/ADR-006-auth-stack-choice.md) |
+| Sprint / Milestone | S3 / Milestone 1 ([Sprint plan](../../../../docs/sprint-plan.md), S3 change 2) |
 
 The change is named after US-019. It also covers US-014, US-018 and the break-glass procedure of UC-02 E4.
 
@@ -51,7 +51,7 @@ The change is named after US-019. It also covers US-014, US-018 and the break-gl
 
 ## Out of Scope
 
-- **SoD-7 for revocations:** deleting or deactivating the last mapping to `system-admin`, and the other revocations of SoD-7, stay unchecked; they are covered by [US-146](../../../requirements/user-stories/US-146-protect-last-system-admin-path.md). Until then, the break-glass command is the way back after such a change.
+- **SoD-7 for revocations:** deleting or deactivating the last mapping to `system-admin`, and the other revocations of SoD-7, stay unchecked; they are covered by [US-146](../../../../requirements/user-stories/US-146-protect-last-system-admin-path.md). Until then, the break-glass command is the way back after such a change.
 - **Reactivation through the API:** reactivating a deactivated local account through the API is not offered; the break-glass command reactivates it.
 - **Provider API checks:** group checks through provider APIs such as Microsoft Graph or the Authentik API are not part of this change (owner decision).
 - **REQ-173 beyond AC4:** temporary passwords, password change, recovery codes and the factor reset of persons follow with UC-03.

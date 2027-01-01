@@ -8,11 +8,11 @@ First change of S25. Shapes can be placed at any fraction of a point, so that al
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-05: Describe the architecture vision](../../../requirements/use-cases/UC-05-describe-architecture-vision.md), [UC-10: Model business processes](../../../requirements/use-cases/UC-10-model-business-processes.md) |
-| User Story | [US-121: Canvas grid with guide lines](../../../requirements/user-stories/US-121-canvas-grid.md) |
-| Requirements | [REQ-121](../../../requirements/req/REQ-121-canvas-grid.md), [REQ-130](../../../requirements/req/REQ-130-wcag-accessibility.md) |
-| ADRs | [ADR-007](../../../adrs/ADR-007-canvas-library.md) (Vue Flow) |
-| Sprint / Milestone | S25 / v1.x ([Sprint-Plan](../../../docs/sprint-plan.md)) |
+| Use Case | [UC-05: Describe the architecture vision](../../../../requirements/use-cases/UC-05-describe-architecture-vision.md), [UC-10: Model business processes](../../../../requirements/use-cases/UC-10-model-business-processes.md) |
+| User Story | [US-121: Canvas grid with guide lines](../../../../requirements/user-stories/US-121-canvas-grid.md) |
+| Requirements | [REQ-121](../../../../requirements/req/REQ-121-canvas-grid.md), [REQ-130](../../../../requirements/req/REQ-130-wcag-accessibility.md) |
+| ADRs | [ADR-007](../../../../adrs/ADR-007-canvas-library.md) (Vue Flow) |
+| Sprint / Milestone | S25 / v1.x ([Sprint-Plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

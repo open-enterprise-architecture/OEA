@@ -16,7 +16,7 @@ Entities are not part of this change: single-entity writes already require `If-M
 
 ## Decisions
 
-### D1 – The rule ([ADR-052](../../../adrs/ADR-052-optimistic-locking-shared-resources.md))
+### D1 – The rule ([ADR-052](../../../../adrs/ADR-052-optimistic-locking-shared-resources.md))
 
 - Every implemented `PUT`, `PATCH` and `DELETE` whose path does not start with `/me/` has `IfMatchRequiredHeader` and the responses 412 and 428.
 - A `POST` that changes a resource that carries a version (an action such as a go-live, or the addition of a part stored inside the resource) has `IfMatchRequiredHeader` for that resource. A `POST` that creates an independent resource with its own version has none. The `POST` operations of D2 are the complete list for this change.

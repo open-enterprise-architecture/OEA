@@ -2,26 +2,26 @@
 
 ## Why
 
-Since S11, solutions capture deltas `new`, `modified` and `retiring`, but nothing takes them into the repository. In project mode, the current state of the landscape is meant to be the sum of the implemented solutions ([architecture](../../../business-objects/architecture.md), operating modes). Without a go-live, every captured change stays a plan.
+Since S11, solutions capture deltas `new`, `modified` and `retiring`, but nothing takes them into the repository. In project mode, the current state of the landscape is meant to be the sum of the implemented solutions ([architecture](../../../../business-objects/architecture.md), operating modes). Without a go-live, every captured change stays a plan.
 
-[US-152](../../../requirements/user-stories/US-152-solution-go-live.md) (new) adds the go-live of a solution in project mode:
+[US-152](../../../../requirements/user-stories/US-152-solution-go-live.md) (new) adds the go-live of a solution in project mode:
 
 - the deltas become entities, changes and soft deletions in one transaction;
 - a real field conflict with a later change is merged by hand;
 - metamodel violations do not block and are recorded as open issues.
 
-This is S14 change 1. The plateau mode of [UC-11](../../../requirements/use-cases/UC-11-define-plateau-and-go-live.md) follows in changes 3 and 4.
+This is S14 change 1. The plateau mode of [UC-11](../../../../requirements/use-cases/UC-11-define-plateau-and-go-live.md) follows in changes 3 and 4.
 
 ## Traceability
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-05](../../../requirements/use-cases/UC-05-describe-architecture-vision.md) (project mode, go-live of the deltas); [UC-11](../../../requirements/use-cases/UC-11-define-plateau-and-go-live.md) for the plateau go-live |
-| User Story | [US-152: Go Live with a Solution in Project Mode](../../../requirements/user-stories/US-152-solution-go-live.md) (new, AC1–AC5) |
-| Requirements | [REQ-040](../../../requirements/req/REQ-040-capture-entity-deltas.md), [REQ-162](../../../requirements/req/REQ-162-property-write-protection-all-paths.md), [REQ-103](../../../requirements/req/REQ-103-restore-atomic-transaction.md) (atomic writes) |
-| ADRs | [ADR-019: Soft delete](../../../adrs/ADR-019-soft-delete-strategy.md), [ADR-022](../../../adrs/ADR-022-structured-property-model.md), [ADR-028](../../../adrs/ADR-028-backend-layered-architecture.md) |
+| Use Case | [UC-05](../../../../requirements/use-cases/UC-05-describe-architecture-vision.md) (project mode, go-live of the deltas); [UC-11](../../../../requirements/use-cases/UC-11-define-plateau-and-go-live.md) for the plateau go-live |
+| User Story | [US-152: Go Live with a Solution in Project Mode](../../../../requirements/user-stories/US-152-solution-go-live.md) (new, AC1–AC5) |
+| Requirements | [REQ-040](../../../../requirements/req/REQ-040-capture-entity-deltas.md), [REQ-162](../../../../requirements/req/REQ-162-property-write-protection-all-paths.md), [REQ-103](../../../../requirements/req/REQ-103-restore-atomic-transaction.md) (atomic writes) |
+| ADRs | [ADR-019: Soft delete](../../../../adrs/ADR-019-soft-delete-strategy.md), [ADR-022](../../../../adrs/ADR-022-structured-property-model.md), [ADR-028](../../../../adrs/ADR-028-backend-layered-architecture.md) |
 | Issues | [#69](https://github.com/open-enterprise-architecture/OEA/issues/69) (concurrent edits: answered by the field conflict merge), [#263](https://github.com/open-enterprise-architecture/OEA/issues/263) (go-live question) |
-| Sprint / Milestone | S14 / Milestone 2 ([Sprint-Plan](../../../docs/sprint-plan.md)) |
+| Sprint / Milestone | S14 / Milestone 2 ([Sprint-Plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

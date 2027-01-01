@@ -2,16 +2,16 @@
 
 ## Why
 
-S20 change 2 ([sprint plan](../../../docs/sprint-plan.md), owner decisions 2026-12-07). Chapters of the entity documentation name other entities of the repository as plain text. A rename leaves the text wrong, and a reader cannot open the named entity. US-073 and REQ-070 ask for mentions that are inserted from a live search, always show the current name, mark a deleted entity and open the entity. Diagram code (Mermaid, PlantUML) gets the plain name from the same search. In a solution, the documentation describes the planned state, so it names entities as the solution plans them, including entities the solution proposes.
+S20 change 2 ([sprint plan](../../../../docs/sprint-plan.md), owner decisions 2026-12-07). Chapters of the entity documentation name other entities of the repository as plain text. A rename leaves the text wrong, and a reader cannot open the named entity. US-073 and REQ-070 ask for mentions that are inserted from a live search, always show the current name, mark a deleted entity and open the entity. Diagram code (Mermaid, PlantUML) gets the plain name from the same search. In a solution, the documentation describes the planned state, so it names entities as the solution plans them, including entities the solution proposes.
 
 ## Traceability
 
 | Artifact | Reference |
 |---|---|
-| User stories | [US-073](../../../requirements/user-stories/US-073-entity-mention-autocomplete.md) AC1–AC6 |
-| User stories (solutions) | [US-158](../../../requirements/user-stories/US-158-document-within-a-solution.md), [US-159](../../../requirements/user-stories/US-159-document-within-a-plateau-solution.md) |
-| Requirements | [REQ-070](../../../requirements/req/REQ-070-entity-mention-autocomplete.md) AC1–AC8 (realigned by this change; AC9 with change 4, the portal), [REQ-206](../../../requirements/req/REQ-206-documentation-in-solutions.md) (solution documents) |
-| Use case | [UC-09](../../../requirements/use-cases/UC-09-document-solution-architecture-arc42.md) |
+| User stories | [US-073](../../../../requirements/user-stories/US-073-entity-mention-autocomplete.md) AC1–AC6 |
+| User stories (solutions) | [US-158](../../../../requirements/user-stories/US-158-document-within-a-solution.md), [US-159](../../../../requirements/user-stories/US-159-document-within-a-plateau-solution.md) |
+| Requirements | [REQ-070](../../../../requirements/req/REQ-070-entity-mention-autocomplete.md) AC1–AC8 (realigned by this change; AC9 with change 4, the portal), [REQ-206](../../../../requirements/req/REQ-206-documentation-in-solutions.md) (solution documents) |
+| Use case | [UC-09](../../../../requirements/use-cases/UC-09-document-solution-architecture-arc42.md) |
 | Sprint | S20, change 2a of the cut of 2026-12-07 (the Draw.io label search is change 2b, `us-077-drawio-entity-search`) |
 | Owner decisions | 2026-12-07: trigger `[[`; proposed entities mentionable per metatype setting; badge names in the state of the solution; Draw.io label search split off |
 | Screens | SCR-069 (entity documentation), SCR-012 (entity details, opened by a mention), the metatype detail of the metamodel administration (new setting) |

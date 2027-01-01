@@ -2,19 +2,19 @@
 
 ## Why
 
-S26 ([sprint plan](../../../docs/sprint-plan.md), milestone v1.x), the first of three changes of UC-04 "exchanging metamodels between instances"; then US-033 (import of an own file) and US-079 (single viewpoints). An organization with several OEA instances cannot move its metamodel from one to another, back it up outside the database or keep it in Git (US-078, REQ-058). The contract has the operation `exportMetamodelPackage` as planned, but the package format describes the content of one publisher: it knows neither the origin of an element nor what an organization added to the types of a package.
+S26 ([sprint plan](../../../../docs/sprint-plan.md), milestone v1.x), the first of three changes of UC-04 "exchanging metamodels between instances"; then US-033 (import of an own file) and US-079 (single viewpoints). An organization with several OEA instances cannot move its metamodel from one to another, back it up outside the database or keep it in Git (US-078, REQ-058). The contract has the operation `exportMetamodelPackage` as planned, but the package format describes the content of one publisher: it knows neither the origin of an element nor what an organization added to the types of a package.
 
 ## Traceability
 
 | Artifact | Reference |
 |---|---|
-| User stories | [US-078](../../../requirements/user-stories/US-078-export-metamodel-configuration.md); prepares [US-033](../../../requirements/user-stories/US-033-import-metamodel.md) AC1–AC4 and [US-079](../../../requirements/user-stories/US-079-export-and-import-viewpoint.md) |
-| Requirements | [REQ-058](../../../requirements/req/REQ-058-export-metamodel.md) AC1, AC2, AC4, AC5; AC3 with US-033; [REQ-033](../../../requirements/req/REQ-033-metamodel-import.md), [REQ-059](../../../requirements/req/REQ-059-viewpoint-import-export.md), REQ-175 (audited exports), REQ-184 (import limit) |
-| Use case | [UC-04](../../../requirements/use-cases/UC-04-configure-metamodel.md) |
+| User stories | [US-078](../../../../requirements/user-stories/US-078-export-metamodel-configuration.md); prepares [US-033](../../../../requirements/user-stories/US-033-import-metamodel.md) AC1–AC4 and [US-079](../../../../requirements/user-stories/US-079-export-and-import-viewpoint.md) |
+| Requirements | [REQ-058](../../../../requirements/req/REQ-058-export-metamodel.md) AC1, AC2, AC4, AC5; AC3 with US-033; [REQ-033](../../../../requirements/req/REQ-033-metamodel-import.md), [REQ-059](../../../../requirements/req/REQ-059-viewpoint-import-export.md), REQ-175 (audited exports), REQ-184 (import limit) |
+| Use case | [UC-04](../../../../requirements/use-cases/UC-04-configure-metamodel.md) |
 | Sprint | S26, change 1 |
 | Owner decisions | 2026-12-29: content chosen at the export (all by default, or own content with the packages it needs); in the target own content is editable, package content stays read-only; document collections and additions to packages are exported, the visibility of properties is not |
 | Screens | SCR-030 (tab "Export") |
-| ADRs | [ADR-002](../../../adrs/ADR-002-continuum-repository.md), [ADR-026](../../../adrs/ADR-026-external-system-integration.md) §9, [ADR-049](../../../adrs/ADR-049-organization-extensions-of-packages.md), [ADR-032](../../../adrs/ADR-032-authorization-model.md), [ADR-025](../../../adrs/ADR-025-i18n-strategy.md), ADR-013 (spec-first) |
+| ADRs | [ADR-002](../../../../adrs/ADR-002-continuum-repository.md), [ADR-026](../../../../adrs/ADR-026-external-system-integration.md) §9, [ADR-049](../../../../adrs/ADR-049-organization-extensions-of-packages.md), [ADR-032](../../../../adrs/ADR-032-authorization-model.md), [ADR-025](../../../../adrs/ADR-025-i18n-strategy.md), ADR-013 (spec-first) |
 
 ### Realigned REQ and US details
 

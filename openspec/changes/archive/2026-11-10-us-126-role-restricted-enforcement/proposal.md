@@ -7,18 +7,18 @@ Since S10 change 1, security administration can restrict a property to roles, bu
 - the catalog and the portal leave out every non-public property;
 - the entity write rejects every value of such a property.
 
-So a restricted property can neither be maintained nor read by the people it is meant for ([US-126](../../../requirements/user-stories/US-126-role-restricted-property-enforcement.md), [#68](https://github.com/open-enterprise-architecture/OEA/issues/68)). This change enforces `role-restricted` on the read and write channels that exist today. This is S10 change 2.
+So a restricted property can neither be maintained nor read by the people it is meant for ([US-126](../../../../requirements/user-stories/US-126-role-restricted-property-enforcement.md), [#68](https://github.com/open-enterprise-architecture/OEA/issues/68)). This change enforces `role-restricted` on the read and write channels that exist today. This is S10 change 2.
 
 ## Traceability
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-21: Configure Property Visibility](../../../requirements/use-cases/UC-21-configure-property-visibility.md) |
-| User Stories | [US-126: Role-restricted property enforcement](../../../requirements/user-stories/US-126-role-restricted-property-enforcement.md) |
-| Requirements | [REQ-126: Enforcement of role-restricted visibility](../../../requirements/req/REQ-126-property-visibility-enforcement-role.md), [REQ-160: Visibility on all read channels](../../../requirements/req/REQ-160-visibility-on-all-read-channels.md) (AC2, AC4), [REQ-188: Secrets and key management](../../../requirements/req/REQ-188-secrets-key-management.md) |
+| Use Case | [UC-21: Configure Property Visibility](../../../../requirements/use-cases/UC-21-configure-property-visibility.md) |
+| User Stories | [US-126: Role-restricted property enforcement](../../../../requirements/user-stories/US-126-role-restricted-property-enforcement.md) |
+| Requirements | [REQ-126: Enforcement of role-restricted visibility](../../../../requirements/req/REQ-126-property-visibility-enforcement-role.md), [REQ-160: Visibility on all read channels](../../../../requirements/req/REQ-160-visibility-on-all-read-channels.md) (AC2, AC4), [REQ-188: Secrets and key management](../../../../requirements/req/REQ-188-secrets-key-management.md) |
 | Issues | [#68: role-restricted and connection-scoped properties in catalog rows](https://github.com/open-enterprise-architecture/OEA/issues/68) |
-| ADRs | [ADR-033: Audit trail hardening](../../../adrs/ADR-033-audit-trail-hardening.md) (§3, encrypted restricted values), [ADR-032: Authorization model](../../../adrs/ADR-032-authorization-model.md) (§5), [ADR-013: API Style](../../../adrs/ADR-013-api-style.md) |
-| Sprint / Milestone | S10 / Milestone 2 ([Sprint-Plan](../../../docs/sprint-plan.md)) |
+| ADRs | [ADR-033: Audit trail hardening](../../../../adrs/ADR-033-audit-trail-hardening.md) (§3, encrypted restricted values), [ADR-032: Authorization model](../../../../adrs/ADR-032-authorization-model.md) (§5), [ADR-013: API Style](../../../../adrs/ADR-013-api-style.md) |
+| Sprint / Milestone | S10 / Milestone 2 ([Sprint-Plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

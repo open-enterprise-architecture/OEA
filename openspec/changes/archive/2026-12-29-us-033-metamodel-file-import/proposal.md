@@ -2,19 +2,19 @@
 
 ## Why
 
-S26 ([sprint plan](../../../docs/sprint-plan.md), milestone v1.x), the second of three changes of UC-04 "exchanging metamodels between instances", after US-078 (export) and before US-079 (single viewpoints). The export file of US-078 cannot be read by any instance yet, and an organization can import only the packages shipped with OEA through the screen. The API takes a package as JSON, without a preview and only as a whole (US-033 AC1–AC5, REQ-033).
+S26 ([sprint plan](../../../../docs/sprint-plan.md), milestone v1.x), the second of three changes of UC-04 "exchanging metamodels between instances", after US-078 (export) and before US-079 (single viewpoints). The export file of US-078 cannot be read by any instance yet, and an organization can import only the packages shipped with OEA through the screen. The API takes a package as JSON, without a preview and only as a whole (US-033 AC1–AC5, REQ-033).
 
 ## Traceability
 
 | Artifact | Reference |
 |---|---|
-| User stories | [US-033](../../../requirements/user-stories/US-033-import-metamodel.md) AC1–AC5; completes [US-078](../../../requirements/user-stories/US-078-export-metamodel-configuration.md) ("can be re-imported") |
-| Requirements | [REQ-033](../../../requirements/req/REQ-033-metamodel-import.md) AC1–AC5, [REQ-058](../../../requirements/req/REQ-058-export-metamodel.md) AC3, [REQ-184](../../../requirements/req/REQ-184-safe-import-parsing.md) AC1, AC2, AC4, REQ-114, REQ-034 |
-| Use case | [UC-04](../../../requirements/use-cases/UC-04-configure-metamodel.md) A1, E1, E2 |
+| User stories | [US-033](../../../../requirements/user-stories/US-033-import-metamodel.md) AC1–AC5; completes [US-078](../../../../requirements/user-stories/US-078-export-metamodel-configuration.md) ("can be re-imported") |
+| Requirements | [REQ-033](../../../../requirements/req/REQ-033-metamodel-import.md) AC1–AC5, [REQ-058](../../../../requirements/req/REQ-058-export-metamodel.md) AC3, [REQ-184](../../../../requirements/req/REQ-184-safe-import-parsing.md) AC1, AC2, AC4, REQ-114, REQ-034 |
+| Use case | [UC-04](../../../../requirements/use-cases/UC-04-configure-metamodel.md) A1, E1, E2 |
 | Sprint | S26, change 2 |
 | Owner decisions | 2026-12-29 (US-078): own content of the file is editable in the target, content of packages stays read-only. 2026-12-29 (US-033): a package missing in the target is installed from the file; a package installed in another version is brought to the version of the file; overwriting an own element keeps what the file does not have, deleting is possible only on the screen |
 | Screens | SCR-030 (tab "Import") |
-| ADRs | [ADR-002](../../../adrs/ADR-002-continuum-repository.md), [ADR-026](../../../adrs/ADR-026-external-system-integration.md) §9, [ADR-049](../../../adrs/ADR-049-organization-extensions-of-packages.md), [ADR-032](../../../adrs/ADR-032-authorization-model.md), ADR-013 (spec-first) |
+| ADRs | [ADR-002](../../../../adrs/ADR-002-continuum-repository.md), [ADR-026](../../../../adrs/ADR-026-external-system-integration.md) §9, [ADR-049](../../../../adrs/ADR-049-organization-extensions-of-packages.md), [ADR-032](../../../../adrs/ADR-032-authorization-model.md), ADR-013 (spec-first) |
 
 ### Realigned REQ and US details
 

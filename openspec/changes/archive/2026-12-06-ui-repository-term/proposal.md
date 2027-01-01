@@ -11,7 +11,7 @@ The owner decided on 2026-12-06 that the current state of the architecture is ca
 | Decision | owner decision 2026-12-06 (the main state is called Repository) |
 | Requirements | REQ-041 (solution diff) |
 | Screens | SCR-061 (solution), SCR-062 (solution diff), SCR-063 (go-live merge), SCR-065 (plateau dialog) |
-| Manual | [Concepts](../../../manual/introduction/concepts.md) |
+| Manual | [Concepts](../../../../manual/introduction/concepts.md) |
 
 ## What Changes
 

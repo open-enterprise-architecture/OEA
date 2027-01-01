@@ -10,10 +10,10 @@ Today the login validates the identity token offline (signature, issuer, audienc
 
 | Artifact | Reference |
 |---|---|
-| User story | [US-001](../../../requirements/user-stories/US-001-oidc-login.md) AC4 |
-| Requirements | [REQ-001](../../../requirements/req/REQ-001-oidc-login-session.md), [REQ-166](../../../requirements/req/REQ-166-oidc-hardening-identity-binding.md) |
+| User story | [US-001](../../../../requirements/user-stories/US-001-oidc-login.md) AC4 |
+| Requirements | [REQ-001](../../../../requirements/req/REQ-001-oidc-login-session.md), [REQ-166](../../../../requirements/req/REQ-166-oidc-hardening-identity-binding.md) |
 | Issue | [#122](https://github.com/open-enterprise-architecture/OEA/issues/122) |
-| ADRs | [ADR-036](../../../adrs/ADR-036-dev-test-identity-provider.md) §6 (G1 to G3: token validation, `https`, no loopback) |
+| ADRs | [ADR-036](../../../../adrs/ADR-036-dev-test-identity-provider.md) §6 (G1 to G3: token validation, `https`, no loopback) |
 | Sprint | not assigned in `docs/sprint-plan.md`; deferred story criterion |
 | Screens | none: identity providers are managed through the API (SCR-037 is a legacy mockup) |
 

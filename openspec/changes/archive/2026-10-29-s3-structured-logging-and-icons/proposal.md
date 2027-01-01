@@ -15,10 +15,10 @@ Both are deferred items of the walking-skeleton retrospective (F7, A7). They are
 |---|---|
 | Use Case | – (operations and build, cross-cutting) |
 | User Stories | – (deferred design items, no story) |
-| Requirements | [REQ-174: Audit tamper resistance](../../../requirements/req/REQ-174-audit-tamper-resistance.md) AC5 (checkpoints outside the database); [REQ-175: Security event logging](../../../requirements/req/REQ-175-security-event-logging.md) (no secrets in logs); [REQ-075: Platform independence and cloud operability](../../../requirements/req/REQ-075-platform-independent-deployment.md) (operation with standard log tooling, offline client) |
-| ADRs | [ADR-033: Audit trail](../../../adrs/ADR-033-audit-trail-hardening.md) §6 (checkpoints), [ADR-035: Electron security baseline](../../../adrs/ADR-035-electron-security-baseline.md) (CSP `connect-src 'self'`), [ADR-040](../../../adrs/ADR-040-ui-component-library-after-primevue-license-change.md) (Nuxt UI icons) |
-| Findings | Issues #62, #63; [walking-skeleton retrospective](../../../docs/retrospectives/2026-10-walking-skeleton.md) F7, A7 |
-| Sprint / Milestone | S3 / Milestone 1 ([Sprint plan](../../../docs/sprint-plan.md), S3 change 3) |
+| Requirements | [REQ-174: Audit tamper resistance](../../../../requirements/req/REQ-174-audit-tamper-resistance.md) AC5 (checkpoints outside the database); [REQ-175: Security event logging](../../../../requirements/req/REQ-175-security-event-logging.md) (no secrets in logs); [REQ-075: Platform independence and cloud operability](../../../../requirements/req/REQ-075-platform-independent-deployment.md) (operation with standard log tooling, offline client) |
+| ADRs | [ADR-033: Audit trail](../../../../adrs/ADR-033-audit-trail-hardening.md) §6 (checkpoints), [ADR-035: Electron security baseline](../../../../adrs/ADR-035-electron-security-baseline.md) (CSP `connect-src 'self'`), [ADR-040](../../../../adrs/ADR-040-ui-component-library-after-primevue-license-change.md) (Nuxt UI icons) |
+| Findings | Issues #62, #63; [walking-skeleton retrospective](../../../../docs/retrospectives/2026-10-walking-skeleton.md) F7, A7 |
+| Sprint / Milestone | S3 / Milestone 1 ([Sprint plan](../../../../docs/sprint-plan.md), S3 change 3) |
 
 The change name follows the package (`s3-`) instead of a user story, like `s3-throttling-and-denials`, because it resolves deferred design items, not a story.
 

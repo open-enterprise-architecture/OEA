@@ -9,18 +9,18 @@ US-074 asks for process diagrams with pools, lanes, tasks, events and gateways (
 - lanes in a pool stack automatically;
 - breaking the pool rules of sequence and message flows is marked with a warning, and the diagram is saved anyway.
 
-This is S17 change 18 ([sprint plan](../../../docs/sprint-plan.md)). It brings the package, the BPMN symbols and the flow warnings. The automatic stacking of lanes and the collapsing of sub-processes (REQ-076 AC8) follow with change 18b, `us-074-bpmn-pools-and-lanes`.
+This is S17 change 18 ([sprint plan](../../../../docs/sprint-plan.md)). It brings the package, the BPMN symbols and the flow warnings. The automatic stacking of lanes and the collapsing of sub-processes (REQ-076 AC8) follow with change 18b, `us-074-bpmn-pools-and-lanes`.
 
 ## Traceability
 
 | Artifact | Reference |
 |---|---|
-| User story | [US-074](../../../requirements/user-stories/US-074-create-process-diagram-and-place-bpmn-elements.md) |
-| Requirement | [REQ-076](../../../requirements/req/REQ-076-bpmn-process-types-metamodel.md) |
+| User story | [US-074](../../../../requirements/user-stories/US-074-create-process-diagram-and-place-bpmn-elements.md) |
+| Requirement | [REQ-076](../../../../requirements/req/REQ-076-bpmn-process-types-metamodel.md) |
 | Use cases | UC-10, UC-12 |
-| ADRs | [ADR-005](../../../adrs/ADR-005-app-vs-tech-default.md), [ADR-007](../../../adrs/ADR-007-canvas-library.md), [ADR-013](../../../adrs/ADR-013-api-style.md), [ADR-051](../../../adrs/ADR-051-backend-module-cut.md) |
+| ADRs | [ADR-005](../../../../adrs/ADR-005-app-vs-tech-default.md), [ADR-007](../../../../adrs/ADR-007-canvas-library.md), [ADR-013](../../../../adrs/ADR-013-api-style.md), [ADR-051](../../../../adrs/ADR-051-backend-module-cut.md) |
 | Screens | SCR-021 "Diagram editor", SCR-030 "Metamodel configuration" |
-| Sprint / Milestone | S17 / Milestone 3 ([sprint plan](../../../docs/sprint-plan.md)) |
+| Sprint / Milestone | S17 / Milestone 3 ([sprint plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

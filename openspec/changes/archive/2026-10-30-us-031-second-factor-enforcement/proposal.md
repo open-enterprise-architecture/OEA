@@ -2,7 +2,7 @@
 
 ## Why
 
-Since changes 3 and 4 of S5, persons can set up authenticator apps and passkeys, but nobody has to: a password alone still opens an account. An organization that requires two factors cannot enforce it ([US-031](../../../requirements/user-stories/US-031-configure-2fa-enforcement.md), [REQ-020](../../../requirements/req/REQ-020-enforce-second-factor.md)), nor exempt low-risk roles ([US-028](../../../requirements/user-stories/US-028-role-based-2fa-exemption.md), [REQ-029](../../../requirements/req/REQ-029-role-based-2fa-exemption.md)).
+Since changes 3 and 4 of S5, persons can set up authenticator apps and passkeys, but nobody has to: a password alone still opens an account. An organization that requires two factors cannot enforce it ([US-031](../../../../requirements/user-stories/US-031-configure-2fa-enforcement.md), [REQ-020](../../../../requirements/req/REQ-020-enforce-second-factor.md)), nor exempt low-risk roles ([US-028](../../../../requirements/user-stories/US-028-role-based-2fa-exemption.md), [REQ-029](../../../../requirements/req/REQ-029-role-based-2fa-exemption.md)).
 
 The owner decided on 2026-10-30:
 
@@ -13,11 +13,11 @@ The owner decided on 2026-10-30:
 
 | Artifact | Reference |
 |---|---|
-| Use Cases | [UC-01: Login](../../../requirements/use-cases/UC-01-login.md); [UC-03: Set up authentication method](../../../requirements/use-cases/UC-03-set-up-authentication-method.md) |
-| User Stories | [US-031: Configure 2FA enforcement](../../../requirements/user-stories/US-031-configure-2fa-enforcement.md); [US-028: Role-based 2FA exemption](../../../requirements/user-stories/US-028-role-based-2fa-exemption.md) |
-| Requirements | [REQ-020](../../../requirements/req/REQ-020-enforce-second-factor.md); [REQ-029](../../../requirements/req/REQ-029-role-based-2fa-exemption.md); [REQ-171](../../../requirements/req/REQ-171-mfa-privileged-accounts.md); [REQ-173](../../../requirements/req/REQ-173-account-recovery-temporary-passwords.md) AC5 |
-| ADRs | [ADR-032](../../../adrs/ADR-032-authorization-model.md) (admin-class permissions, SoD-8), [ADR-042](../../../adrs/ADR-042-setup-phase-without-second-factor.md), [ADR-013](../../../adrs/ADR-013-api-style.md), [ADR-031](../../../adrs/ADR-031-ui-prototyping-storybook.md) |
-| Sprint / Milestone | S5 change 5 ([Sprint plan](../../../docs/sprint-plan.md)) |
+| Use Cases | [UC-01: Login](../../../../requirements/use-cases/UC-01-login.md); [UC-03: Set up authentication method](../../../../requirements/use-cases/UC-03-set-up-authentication-method.md) |
+| User Stories | [US-031: Configure 2FA enforcement](../../../../requirements/user-stories/US-031-configure-2fa-enforcement.md); [US-028: Role-based 2FA exemption](../../../../requirements/user-stories/US-028-role-based-2fa-exemption.md) |
+| Requirements | [REQ-020](../../../../requirements/req/REQ-020-enforce-second-factor.md); [REQ-029](../../../../requirements/req/REQ-029-role-based-2fa-exemption.md); [REQ-171](../../../../requirements/req/REQ-171-mfa-privileged-accounts.md); [REQ-173](../../../../requirements/req/REQ-173-account-recovery-temporary-passwords.md) AC5 |
+| ADRs | [ADR-032](../../../../adrs/ADR-032-authorization-model.md) (admin-class permissions, SoD-8), [ADR-042](../../../../adrs/ADR-042-setup-phase-without-second-factor.md), [ADR-013](../../../../adrs/ADR-013-api-style.md), [ADR-031](../../../../adrs/ADR-031-ui-prototyping-storybook.md) |
+| Sprint / Milestone | S5 change 5 ([Sprint plan](../../../../docs/sprint-plan.md)) |
 
 **Realigned sections** (non-binding details made concrete by this change):
 

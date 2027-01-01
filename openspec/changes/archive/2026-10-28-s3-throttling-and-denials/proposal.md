@@ -8,12 +8,12 @@ The security re-review of the walking skeleton signed off under the condition th
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-02: System admin bootstrapping](../../../requirements/use-cases/UC-02-system-admin-bootstrapping.md) (setup-token throttling); the rate limits and denial audit are cross-cutting |
+| Use Case | [UC-02: System admin bootstrapping](../../../../requirements/use-cases/UC-02-system-admin-bootstrapping.md) (setup-token throttling); the rate limits and denial audit are cross-cutting |
 | User Stories | – (security findings, no story) |
-| Requirements | [REQ-186: Rate limiting and resource quotas](../../../requirements/req/REQ-186-rate-limits-resource-quotas.md) AC1; [REQ-168: Brute-force protection for local authentication](../../../requirements/req/REQ-168-local-auth-throttling.md) AC3 (setup-token endpoint); [REQ-175: Security event logging](../../../requirements/req/REQ-175-security-event-logging.md) AC1, AC5 |
-| ADRs | [ADR-032: Authorization model](../../../adrs/ADR-032-authorization-model.md) (§8 L2), [ADR-033: Audit trail](../../../adrs/ADR-033-audit-trail-hardening.md) (§8 event catalog), [ADR-013](../../../adrs/ADR-013-api-style.md) (spec-first contract), [ADR-029](../../../adrs/ADR-029-cucumber-test-framework.md) (Cucumber) |
-| Findings | [Security re-review](../../../security-reviews/walking-skeleton-2026-10.md) WS-01, WS-02 (rate limits), WS-04; issues #61, #74, #75 |
-| Sprint / Milestone | S3 / Milestone 1 ([Sprint plan](../../../docs/sprint-plan.md)) |
+| Requirements | [REQ-186: Rate limiting and resource quotas](../../../../requirements/req/REQ-186-rate-limits-resource-quotas.md) AC1; [REQ-168: Brute-force protection for local authentication](../../../../requirements/req/REQ-168-local-auth-throttling.md) AC3 (setup-token endpoint); [REQ-175: Security event logging](../../../../requirements/req/REQ-175-security-event-logging.md) AC1, AC5 |
+| ADRs | [ADR-032: Authorization model](../../../../adrs/ADR-032-authorization-model.md) (§8 L2), [ADR-033: Audit trail](../../../../adrs/ADR-033-audit-trail-hardening.md) (§8 event catalog), [ADR-013](../../../../adrs/ADR-013-api-style.md) (spec-first contract), [ADR-029](../../../../adrs/ADR-029-cucumber-test-framework.md) (Cucumber) |
+| Findings | [Security re-review](../../../../security-reviews/walking-skeleton-2026-10.md) WS-01, WS-02 (rate limits), WS-04; issues #61, #74, #75 |
+| Sprint / Milestone | S3 / Milestone 1 ([Sprint plan](../../../../docs/sprint-plan.md)) |
 
 The change name follows the package (`s3-`) instead of a user story, like `s2b-backend-hardening`, because it resolves security findings, not a story.
 

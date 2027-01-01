@@ -2,7 +2,7 @@
 
 ## Why
 
-S20 change 5 ([sprint plan](../../../docs/sprint-plan.md)), the start of UC-17. Kurt (SH-03) has no place for reusable building blocks: there is no metatype for an Architecture Building Block (ABB) or a Solution Building Block (SBB), no refinement between ABBs, no realization of an ABB by an SBB, and SCR-034 is a legacy mockup whose planned operations (`getContinuumConfig`, `updateContinuumConfig`) configure "continuum levels" as a structure of their own.
+S20 change 5 ([sprint plan](../../../../docs/sprint-plan.md)), the start of UC-17. Kurt (SH-03) has no place for reusable building blocks: there is no metatype for an Architecture Building Block (ABB) or a Solution Building Block (SBB), no refinement between ABBs, no realization of an ABB by an SBB, and SCR-034 is a legacy mockup whose planned operations (`getContinuumConfig`, `updateContinuumConfig`) configure "continuum levels" as a structure of their own.
 
 The owner decided on 2026-12-07 that continuum building blocks are entities of metatypes of a shipped continuum package and that refinement, realization and conformance are connection types, so catalogs, history, permissions, diagrams and solutions apply to them (ADR-002, one repository with scope marking), with SCR-034 as the library view. On 2026-12-10 the owner decided that the package of S20 holds types only, that the origin marking with write protection is built now and filled by the content import of S21, and where the notice of a prohibited SBB appears.
 
@@ -19,14 +19,14 @@ The owner's scope is unchanged. US-111 AC3 (TRM categories) belongs to S21.
 
 | Artifact | Reference |
 |---|---|
-| User stories | [US-107](../../../requirements/user-stories/US-107-create-refine-abb.md) AC1–AC3, [US-108](../../../requirements/user-stories/US-108-manage-sbb-governance.md) AC1 (AC2, AC3 in 5b), [US-111](../../../requirements/user-stories/US-111-continuum-scope-protection.md) (AC1, AC2 in 5b) |
-| Requirements | [REQ-107](../../../requirements/req/REQ-107-create-refine-abb.md), [REQ-108](../../../requirements/req/REQ-108-manage-sbb-governance.md) (statement and AC1), [REQ-111](../../../requirements/req/REQ-111-continuum-scope-protection.md) (5b) |
-| Use cases | [UC-17](../../../requirements/use-cases/UC-17-manage-continuum-building-blocks.md) basic flow, A4, A5 (browse), E1, E3 (5b) |
-| Business objects | [architecture-building-block](../../../business-objects/architecture-building-block.md), [solution-building-block](../../../business-objects/solution-building-block.md) |
+| User stories | [US-107](../../../../requirements/user-stories/US-107-create-refine-abb.md) AC1–AC3, [US-108](../../../../requirements/user-stories/US-108-manage-sbb-governance.md) AC1 (AC2, AC3 in 5b), [US-111](../../../../requirements/user-stories/US-111-continuum-scope-protection.md) (AC1, AC2 in 5b) |
+| Requirements | [REQ-107](../../../../requirements/req/REQ-107-create-refine-abb.md), [REQ-108](../../../../requirements/req/REQ-108-manage-sbb-governance.md) (statement and AC1), [REQ-111](../../../../requirements/req/REQ-111-continuum-scope-protection.md) (5b) |
+| Use cases | [UC-17](../../../../requirements/use-cases/UC-17-manage-continuum-building-blocks.md) basic flow, A4, A5 (browse), E1, E3 (5b) |
+| Business objects | [architecture-building-block](../../../../business-objects/architecture-building-block.md), [solution-building-block](../../../../business-objects/solution-building-block.md) |
 | Sprint | S20, change 5a (then 5b `us-108-sbb-governance-protection`, then 6 `us-109-patterns-reference-architectures`, 7 `us-118-abb-coverage`) |
 | Owner decisions | 2026-12-07: building blocks are entities of metatypes of a shipped continuum package, refinement, realization and conformance are connection types, SCR-034 is the library view. 2026-12-10: the package of S20 holds types only; origin marking and write protection now, filled by S21; the prohibited notice in SCR-012, the catalog and SCR-051, not on diagram shapes. Answers to the check of the cut (2026-12-10): SCR-034 gets a form "New building block" (UC-17 step 3) that creates an ABB or SBB with its refined or implemented ABBs; names are not unique per continuum level; an ABB refines at most one ABB |
 | Screens | SCR-034 (new story, `legacy-mockup` → `implemented`), SCR-030 (section "Continuum model") |
-| ADRs | [ADR-002](../../../adrs/ADR-002-continuum-repository.md), [ADR-005](../../../adrs/ADR-005-app-vs-tech-default.md), [ADR-049](../../../adrs/ADR-049-organization-extensions-of-packages.md), ADR-013 (spec-first), ADR-031 (screens), ADR-052 (optimistic locking) |
+| ADRs | [ADR-002](../../../../adrs/ADR-002-continuum-repository.md), [ADR-005](../../../../adrs/ADR-005-app-vs-tech-default.md), [ADR-049](../../../../adrs/ADR-049-organization-extensions-of-packages.md), ADR-013 (spec-first), ADR-031 (screens), ADR-052 (optimistic locking) |
 
 ### Realigned REQ and US details
 

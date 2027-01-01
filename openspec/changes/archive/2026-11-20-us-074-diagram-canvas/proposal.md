@@ -2,20 +2,20 @@
 
 ## Why
 
-Diagrams exist as objects since S17 change 10 (`us-074-diagrams`), but their page has no canvas yet. UC-10 and US-074 need a canvas on which entities of the viewpoint are placed, arranged and saved. The layout of the business object [Diagram](../../../business-objects/diagram.md) (shapes with position and size) and the planned read `getDiagramView` are the base.
+Diagrams exist as objects since S17 change 10 (`us-074-diagrams`), but their page has no canvas yet. UC-10 and US-074 need a canvas on which entities of the viewpoint are placed, arranged and saved. The layout of the business object [Diagram](../../../../business-objects/diagram.md) (shapes with position and size) and the planned read `getDiagramView` are the base.
 
-This is S17 change 11 ([sprint plan](../../../docs/sprint-plan.md)). The details panel follows in change 12, connections in change 13, "Delete from repository" with the soft delete of entities in change 14, and the change of the viewpoint in change 15.
+This is S17 change 11 ([sprint plan](../../../../docs/sprint-plan.md)). The details panel follows in change 12, connections in change 13, "Delete from repository" with the soft delete of entities in change 14, and the change of the viewpoint in change 15.
 
 ## Traceability
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-10](../../../requirements/use-cases/UC-10-model-business-processes.md) |
-| User Story | [US-074](../../../requirements/user-stories/US-074-create-process-diagram-and-place-bpmn-elements.md) (AC1, AC2 generic part, AC8 layout) |
-| Business Object | [Diagram](../../../business-objects/diagram.md) |
-| ADRs | [ADR-007](../../../adrs/ADR-007-canvas-library.md) (Vue Flow), [ADR-032](../../../adrs/ADR-032-authorization-model.md), [ADR-033](../../../adrs/ADR-033-audit-trail-hardening.md), [ADR-043](../../../adrs/ADR-043-third-party-license-policy.md), [ADR-051](../../../adrs/ADR-051-backend-module-cut.md) |
+| Use Case | [UC-10](../../../../requirements/use-cases/UC-10-model-business-processes.md) |
+| User Story | [US-074](../../../../requirements/user-stories/US-074-create-process-diagram-and-place-bpmn-elements.md) (AC1, AC2 generic part, AC8 layout) |
+| Business Object | [Diagram](../../../../business-objects/diagram.md) |
+| ADRs | [ADR-007](../../../../adrs/ADR-007-canvas-library.md) (Vue Flow), [ADR-032](../../../../adrs/ADR-032-authorization-model.md), [ADR-033](../../../../adrs/ADR-033-audit-trail-hardening.md), [ADR-043](../../../../adrs/ADR-043-third-party-license-policy.md), [ADR-051](../../../../adrs/ADR-051-backend-module-cut.md) |
 | Screen | SCR-021 "Diagram editor" |
-| Sprint / Milestone | S17 / Milestone 3 ([sprint plan](../../../docs/sprint-plan.md)) |
+| Sprint / Milestone | S17 / Milestone 3 ([sprint plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

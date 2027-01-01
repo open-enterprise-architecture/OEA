@@ -8,11 +8,11 @@ An administrator cannot change the status of a person: there is no operation to 
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-23: Manage roles and role assignments](../../../requirements/use-cases/UC-23-manage-roles-and-role-assignments.md) (A2 offboarding, E3) |
-| User Stories | [US-148: Revoke access on offboarding](../../../requirements/user-stories/US-148-revoke-access-on-offboarding.md); [US-146: Protect the last system admin path](../../../requirements/user-stories/US-146-protect-last-system-admin-path.md) AC5 |
-| Requirements | [REQ-164: Session termination and revocation](../../../requirements/req/REQ-164-session-termination-revocation.md) AC2; [REQ-004: Reject unknown or offboarded person](../../../requirements/req/REQ-004-reject-unknown-offboarded-person.md); [REQ-175: Security event logging](../../../requirements/req/REQ-175-security-event-logging.md) |
-| ADRs | [ADR-032: Authorization model](../../../adrs/ADR-032-authorization-model.md) (DM-4, SoD-1, SoD-7, API-9) |
-| Sprint / Milestone | S4 / Milestone 1 ([Sprint plan](../../../docs/sprint-plan.md)) |
+| Use Case | [UC-23: Manage roles and role assignments](../../../../requirements/use-cases/UC-23-manage-roles-and-role-assignments.md) (A2 offboarding, E3) |
+| User Stories | [US-148: Revoke access on offboarding](../../../../requirements/user-stories/US-148-revoke-access-on-offboarding.md); [US-146: Protect the last system admin path](../../../../requirements/user-stories/US-146-protect-last-system-admin-path.md) AC5 |
+| Requirements | [REQ-164: Session termination and revocation](../../../../requirements/req/REQ-164-session-termination-revocation.md) AC2; [REQ-004: Reject unknown or offboarded person](../../../../requirements/req/REQ-004-reject-unknown-offboarded-person.md); [REQ-175: Security event logging](../../../../requirements/req/REQ-175-security-event-logging.md) |
+| ADRs | [ADR-032: Authorization model](../../../../adrs/ADR-032-authorization-model.md) (DM-4, SoD-1, SoD-7, API-9) |
+| Sprint / Milestone | S4 / Milestone 1 ([Sprint plan](../../../../docs/sprint-plan.md)) |
 
 **Realigned sections** (non-binding details made concrete by this change):
 

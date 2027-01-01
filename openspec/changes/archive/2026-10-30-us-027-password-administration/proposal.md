@@ -2,7 +2,7 @@
 
 ## Why
 
-The first S5 change gives persons a local password, but every password only has to be 12 to 128 characters long. An organization cannot enforce its password policy: character types, expiry, no reuse ([REQ-028](../../../requirements/req/REQ-028-password-policies.md)). Administrators have to invent compliant initial passwords themselves ([REQ-027](../../../requirements/req/REQ-027-password-generator.md)). A person who forgot the password has no way back except a new person record ([REQ-031](../../../requirements/req/REQ-031-password-reset-by-admin.md)).
+The first S5 change gives persons a local password, but every password only has to be 12 to 128 characters long. An organization cannot enforce its password policy: character types, expiry, no reuse ([REQ-028](../../../../requirements/req/REQ-028-password-policies.md)). Administrators have to invent compliant initial passwords themselves ([REQ-027](../../../../requirements/req/REQ-027-password-generator.md)). A person who forgot the password has no way back except a new person record ([REQ-031](../../../../requirements/req/REQ-031-password-reset-by-admin.md)).
 
 The owner decided on 2026-10-29 (API-first):
 
@@ -14,11 +14,11 @@ The owner decided on 2026-10-29 (API-first):
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-03: Set up authentication method](../../../requirements/use-cases/UC-03-set-up-authentication-method.md) |
-| User Stories | [US-027: Configure password policies](../../../requirements/user-stories/US-027-configure-password-policies.md); [US-026: Password generator](../../../requirements/user-stories/US-026-password-generator.md); [US-030: Password reset by an administrator](../../../requirements/user-stories/US-030-password-reset-by-admin.md); [US-011](../../../requirements/user-stories/US-011-password-minimal.md) (switch, realigned) |
-| Requirements | [REQ-028](../../../requirements/req/REQ-028-password-policies.md); [REQ-027](../../../requirements/req/REQ-027-password-generator.md); [REQ-031](../../../requirements/req/REQ-031-password-reset-by-admin.md); [REQ-173](../../../requirements/req/REQ-173-account-recovery-temporary-passwords.md) AC3; REQ-169 (argon2id, 12 to 128 characters) |
-| ADRs | [ADR-032](../../../adrs/ADR-032-authorization-model.md) (SoD-1, admin-class permissions), [ADR-013](../../../adrs/ADR-013-api-style.md) (API-first), [ADR-031](../../../adrs/ADR-031-ui-prototyping-storybook.md) (screen story SCR-004) |
-| Sprint / Milestone | S5 change 2 ([Sprint plan](../../../docs/sprint-plan.md)) |
+| Use Case | [UC-03: Set up authentication method](../../../../requirements/use-cases/UC-03-set-up-authentication-method.md) |
+| User Stories | [US-027: Configure password policies](../../../../requirements/user-stories/US-027-configure-password-policies.md); [US-026: Password generator](../../../../requirements/user-stories/US-026-password-generator.md); [US-030: Password reset by an administrator](../../../../requirements/user-stories/US-030-password-reset-by-admin.md); [US-011](../../../../requirements/user-stories/US-011-password-minimal.md) (switch, realigned) |
+| Requirements | [REQ-028](../../../../requirements/req/REQ-028-password-policies.md); [REQ-027](../../../../requirements/req/REQ-027-password-generator.md); [REQ-031](../../../../requirements/req/REQ-031-password-reset-by-admin.md); [REQ-173](../../../../requirements/req/REQ-173-account-recovery-temporary-passwords.md) AC3; REQ-169 (argon2id, 12 to 128 characters) |
+| ADRs | [ADR-032](../../../../adrs/ADR-032-authorization-model.md) (SoD-1, admin-class permissions), [ADR-013](../../../../adrs/ADR-013-api-style.md) (API-first), [ADR-031](../../../../adrs/ADR-031-ui-prototyping-storybook.md) (screen story SCR-004) |
+| Sprint / Milestone | S5 change 2 ([Sprint plan](../../../../docs/sprint-plan.md)) |
 
 **Realigned sections** (non-binding details made concrete by this change):
 

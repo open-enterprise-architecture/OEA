@@ -13,12 +13,12 @@ This is S8 change 3 of UC-04.
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-04: Configure Metamodel](../../../requirements/use-cases/UC-04-configure-metamodel.md) (A5) |
-| User Story | [US-034: Trace Metamodel Changes in the Audit Log](../../../requirements/user-stories/US-034-audit-log-metamodel.md) |
-| Requirement | [REQ-034: Audit Log for Metamodel Changes](../../../requirements/req/REQ-034-audit-log-metamodel.md) |
-| ADRs | [ADR-033: Audit Trail Hardening](../../../adrs/ADR-033-audit-trail-hardening.md) (unchanged: audit in the same transaction), [ADR-032: Authorization Model](../../../adrs/ADR-032-authorization-model.md) (amended: `metamodel:write` reads the metamodel events), [ADR-045: User Manual](../../../adrs/ADR-045-user-manual.md) |
+| Use Case | [UC-04: Configure Metamodel](../../../../requirements/use-cases/UC-04-configure-metamodel.md) (A5) |
+| User Story | [US-034: Trace Metamodel Changes in the Audit Log](../../../../requirements/user-stories/US-034-audit-log-metamodel.md) |
+| Requirement | [REQ-034: Audit Log for Metamodel Changes](../../../../requirements/req/REQ-034-audit-log-metamodel.md) |
+| ADRs | [ADR-033: Audit Trail Hardening](../../../../adrs/ADR-033-audit-trail-hardening.md) (unchanged: audit in the same transaction), [ADR-032: Authorization Model](../../../../adrs/ADR-032-authorization-model.md) (amended: `metamodel:write` reads the metamodel events), [ADR-045: User Manual](../../../../adrs/ADR-045-user-manual.md) |
 | Screen | SCR-030 Metamodel configuration |
-| Sprint / Milestone | S8 / Milestone 1 ([Sprint-Plan](../../../docs/sprint-plan.md)) |
+| Sprint / Milestone | S8 / Milestone 1 ([Sprint-Plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

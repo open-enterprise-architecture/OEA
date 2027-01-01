@@ -13,6 +13,7 @@ permissions:
 jobs:
   # ── 1. Link validation ───────────────────────────────────────────────────
   validate-links:
+    # covers every Markdown document; the name is a required check of the branch rules, so it stays
     name: Link validation (concept/)
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -25,6 +26,8 @@ jobs:
           python-version: '3.12'
       - name: Check relative links
         run: python3 scripts/validate_links.py
+      - name: Tests of the link check
+        run: python3 scripts/test_validate_links.py
 
   # ── 1b. Agent configuration sync (OpenCode ↔ Claude Code) ───────────────
   agent-config-sync:

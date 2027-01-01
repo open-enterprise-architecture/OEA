@@ -8,11 +8,11 @@ Change 3 of S22 (owner decisions 2026-12-17): after the spike (US-160) and the c
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-24: Collaborate on the architecture in real time](../../../requirements/use-cases/UC-24-collaborate-in-real-time.md) |
-| User Stories | [US-162: Edit a diagram together](../../../requirements/user-stories/US-162-diagram-co-editing.md), [US-160: Collaboration spike](../../../requirements/user-stories/US-160-collaboration-spike.md) (manual coverage, `done`) |
-| Requirements | [REQ-199: Concurrent editing with automatic merge](../../../requirements/req/REQ-199-co-editing-automatic-merge.md), [REQ-203: Authorization and audit of collaboration sessions](../../../requirements/req/REQ-203-collaboration-security.md), [REQ-202: Latency and scale](../../../requirements/req/REQ-202-collaboration-latency-scale.md), [REQ-130: Accessibility WCAG 2.1 Level AA](../../../requirements/req/REQ-130-wcag-accessibility.md) |
-| ADRs | [ADR-047: Architecture of real-time collaboration](../../../adrs/ADR-047-real-time-collaboration.md), [ADR-032: Authorization model](../../../adrs/ADR-032-authorization-model.md), [ADR-033: Audit trail hardening](../../../adrs/ADR-033-audit-trail-hardening.md) |
-| Sprint / Milestone | S22 / Milestone 5 ([Sprint-Plan](../../../docs/sprint-plan.md)) |
+| Use Case | [UC-24: Collaborate on the architecture in real time](../../../../requirements/use-cases/UC-24-collaborate-in-real-time.md) |
+| User Stories | [US-162: Edit a diagram together](../../../../requirements/user-stories/US-162-diagram-co-editing.md), [US-160: Collaboration spike](../../../../requirements/user-stories/US-160-collaboration-spike.md) (manual coverage, `done`) |
+| Requirements | [REQ-199: Concurrent editing with automatic merge](../../../../requirements/req/REQ-199-co-editing-automatic-merge.md), [REQ-203: Authorization and audit of collaboration sessions](../../../../requirements/req/REQ-203-collaboration-security.md), [REQ-202: Latency and scale](../../../../requirements/req/REQ-202-collaboration-latency-scale.md), [REQ-130: Accessibility WCAG 2.1 Level AA](../../../../requirements/req/REQ-130-wcag-accessibility.md) |
+| ADRs | [ADR-047: Architecture of real-time collaboration](../../../../adrs/ADR-047-real-time-collaboration.md), [ADR-032: Authorization model](../../../../adrs/ADR-032-authorization-model.md), [ADR-033: Audit trail hardening](../../../../adrs/ADR-033-audit-trail-hardening.md) |
+| Sprint / Milestone | S22 / Milestone 5 ([Sprint-Plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

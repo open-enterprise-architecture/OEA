@@ -6,15 +6,15 @@ ADR-051 decided on 2026-11-16 that SQL runs only in the stores of `core`, and `a
 
 The owner decided on 2026-11-18 to remove the debt in S17. The first of three changes covers the package with the most violations, `io.oea.app.metamodel`: 20 classes with 350 entries.
 
-This is S17 change 2 ([sprint plan](../../../docs/sprint-plan.md)). Changes 3 (`s17-sql-into-core-identity`) and 4 (`s17-sql-into-core-repository`, including #259) follow. When all three are done, the store is empty and the rule becomes a plain ArchUnit rule.
+This is S17 change 2 ([sprint plan](../../../../docs/sprint-plan.md)). Changes 3 (`s17-sql-into-core-identity`) and 4 (`s17-sql-into-core-repository`, including #259) follow. When all three are done, the store is empty and the rule becomes a plain ArchUnit rule.
 
 ## Traceability
 
 | Artifact | Reference |
 |---|---|
-| ADR | [ADR-051](../../../adrs/ADR-051-backend-module-cut.md) (SQL only in `core`, frozen rule) |
-| Review | [Architecture review 2026-11](../../../docs/reviews/architecture-2026-11.md), finding ARCH-4 |
-| Sprint / Milestone | S17 / Milestone 3 ([sprint plan](../../../docs/sprint-plan.md)) |
+| ADR | [ADR-051](../../../../adrs/ADR-051-backend-module-cut.md) (SQL only in `core`, frozen rule) |
+| Review | [Architecture review 2026-11](../../../../docs/reviews/architecture-2026-11.md), finding ARCH-4 |
+| Sprint / Milestone | S17 / Milestone 3 ([sprint plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

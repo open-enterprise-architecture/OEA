@@ -2,17 +2,17 @@
 
 ## Why
 
-The timeline of change 1 (`us-098-entity-history`) names the fields a version changed, but not their values. Architects cannot see what a change did, and auditors cannot prove how an entity looked at a given time ([UC-14](../../../requirements/use-cases/UC-14-view-change-history.md)). [US-099](../../../requirements/user-stories/US-099-version-history-diff.md) adds the field-by-field diff and the comparison of two versions, and [US-100](../../../requirements/user-stories/US-100-version-history-snapshot.md) adds the complete state of a version. This is S12 change 2.
+The timeline of change 1 (`us-098-entity-history`) names the fields a version changed, but not their values. Architects cannot see what a change did, and auditors cannot prove how an entity looked at a given time ([UC-14](../../../../requirements/use-cases/UC-14-view-change-history.md)). [US-099](../../../../requirements/user-stories/US-099-version-history-diff.md) adds the field-by-field diff and the comparison of two versions, and [US-100](../../../../requirements/user-stories/US-100-version-history-snapshot.md) adds the complete state of a version. This is S12 change 2.
 
 ## Traceability
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-14: View Change History](../../../requirements/use-cases/UC-14-view-change-history.md) |
-| User Stories | [US-099: Show Field-by-Field Diff Between Versions](../../../requirements/user-stories/US-099-version-history-diff.md) (AC1, AC3; AC2 realigned), [US-100: Retrieve the Complete Historical Entity State](../../../requirements/user-stories/US-100-version-history-snapshot.md) (AC1–AC3; AC2 and AC3 realigned) |
-| Requirements | [REQ-099: Version history field-by-field diff](../../../requirements/req/REQ-099-version-history-diff-view.md) (statement and implementation notes, realigned), [REQ-100: Historical entity state as an immutable snapshot](../../../requirements/req/REQ-100-version-history-snapshot-retrieval.md) (statement, AC2, AC3 and implementation notes, realigned), [REQ-098: Version history timeline](../../../requirements/req/REQ-098-version-history-timeline.md), [REQ-160: Visibility on all read channels](../../../requirements/req/REQ-160-visibility-on-all-read-channels.md), [REQ-128: Admin override](../../../requirements/req/REQ-128-property-visibility-admin-override.md) |
-| ADRs | [ADR-022: Structured property model and delta versioning](../../../adrs/ADR-022-structured-property-model.md), [ADR-028: Backend layered architecture](../../../adrs/ADR-028-backend-layered-architecture.md), [ADR-032: Authorization model](../../../adrs/ADR-032-authorization-model.md), [ADR-031: Screen prototypes](../../../adrs/ADR-031-ui-prototyping-storybook.md) |
-| Sprint / Milestone | S12 / Milestone 2 ([Sprint-Plan](../../../docs/sprint-plan.md)) |
+| Use Case | [UC-14: View Change History](../../../../requirements/use-cases/UC-14-view-change-history.md) |
+| User Stories | [US-099: Show Field-by-Field Diff Between Versions](../../../../requirements/user-stories/US-099-version-history-diff.md) (AC1, AC3; AC2 realigned), [US-100: Retrieve the Complete Historical Entity State](../../../../requirements/user-stories/US-100-version-history-snapshot.md) (AC1–AC3; AC2 and AC3 realigned) |
+| Requirements | [REQ-099: Version history field-by-field diff](../../../../requirements/req/REQ-099-version-history-diff-view.md) (statement and implementation notes, realigned), [REQ-100: Historical entity state as an immutable snapshot](../../../../requirements/req/REQ-100-version-history-snapshot-retrieval.md) (statement, AC2, AC3 and implementation notes, realigned), [REQ-098: Version history timeline](../../../../requirements/req/REQ-098-version-history-timeline.md), [REQ-160: Visibility on all read channels](../../../../requirements/req/REQ-160-visibility-on-all-read-channels.md), [REQ-128: Admin override](../../../../requirements/req/REQ-128-property-visibility-admin-override.md) |
+| ADRs | [ADR-022: Structured property model and delta versioning](../../../../adrs/ADR-022-structured-property-model.md), [ADR-028: Backend layered architecture](../../../../adrs/ADR-028-backend-layered-architecture.md), [ADR-032: Authorization model](../../../../adrs/ADR-032-authorization-model.md), [ADR-031: Screen prototypes](../../../../adrs/ADR-031-ui-prototyping-storybook.md) |
+| Sprint / Milestone | S12 / Milestone 2 ([Sprint-Plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

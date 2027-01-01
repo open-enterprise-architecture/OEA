@@ -2,7 +2,7 @@
 
 ## Why
 
-S21 change 4 ([sprint plan](../../../docs/sprint-plan.md)), US-150 and REQ-194, priority *should*, issue [#392](https://github.com/open-enterprise-architecture/OEA/issues/392).
+S21 change 4 ([sprint plan](../../../../docs/sprint-plan.md)), US-150 and REQ-194, priority *should*, issue [#392](https://github.com/open-enterprise-architecture/OEA/issues/392).
 
 ADR-032 prevents self-administration (SoD-1), but it does not prevent two administrators from colluding. Regulated operators (SH-06, FINMA and DORA audits) must show that privileged access is granted under dual control. The data model has prepared this since V2, V3 and V9: the setting `privileged_assignment_approval`, `pending` assignments and the approval columns of role permissions and IdP group mappings. The contract plans `listApprovalRequests`, `approveApprovalRequest` and `rejectApprovalRequest`. Change `fe-feature-folders` removed the `202` answers of `createAuthorizationRole`, `createRoleAssignment`, `createIdpGroupMapping` and `updateIdpGroupMapping` until this change implements them (owner decision 2026-12-07).
 
@@ -24,14 +24,14 @@ Answering the check of the change on 2026-12-17, the owner decided:
 
 | Artifact | Reference |
 |---|---|
-| User story | [US-150](../../../requirements/user-stories/US-150-four-eyes-approval-privileged-assignment.md) AC1–AC6 |
-| Requirement | [REQ-194](../../../requirements/req/REQ-194-privileged-assignment-four-eyes-approval.md) AC1–AC11, [REQ-175](../../../requirements/req/REQ-175-security-event-logging.md) |
-| Use case | [UC-23](../../../requirements/use-cases/UC-23-manage-roles-and-role-assignments.md) A7 |
-| Business objects | [role](../../../business-objects/role.md), [role-assignment](../../../business-objects/role-assignment.md), [person](../../../business-objects/person.md) |
+| User story | [US-150](../../../../requirements/user-stories/US-150-four-eyes-approval-privileged-assignment.md) AC1–AC6 |
+| Requirement | [REQ-194](../../../../requirements/req/REQ-194-privileged-assignment-four-eyes-approval.md) AC1–AC11, [REQ-175](../../../../requirements/req/REQ-175-security-event-logging.md) |
+| Use case | [UC-23](../../../../requirements/use-cases/UC-23-manage-roles-and-role-assignments.md) A7 |
+| Business objects | [role](../../../../business-objects/role.md), [role-assignment](../../../../business-objects/role-assignment.md), [person](../../../../business-objects/person.md) |
 | Sprint | S21, change 4 (after 3 `us-120-technology-diversity`) |
 | Owner decisions | Q15, Q18 (2026-10-13); 2026-12-07 (`202` with US-150); 2026-12-17 (in-app notifications, timeout 1–30 days with default 7, cancellation when switched off, new role with pending administrative permissions) |
 | Screens | SCR-071 (new: approval requests), SCR-038 (section "Four-eyes approval"), SCR-039 (pending permissions), the header (notification bell) |
-| ADRs | [ADR-032](../../../adrs/ADR-032-authorization-model.md) §3, §6, §7 (SoD-1, SoD-4, SoD-8), ADR-013 (spec-first), ADR-028, ADR-031, ADR-033 (audit), ADR-052 (optimistic locking) |
+| ADRs | [ADR-032](../../../../adrs/ADR-032-authorization-model.md) §3, §6, §7 (SoD-1, SoD-4, SoD-8), ADR-013 (spec-first), ADR-028, ADR-031, ADR-033 (audit), ADR-052 (optimistic locking) |
 | Issue | [#392](https://github.com/open-enterprise-architecture/OEA/issues/392) |
 
 ### Realigned REQ and US details

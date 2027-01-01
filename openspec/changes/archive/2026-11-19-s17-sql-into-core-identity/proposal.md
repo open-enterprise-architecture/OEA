@@ -6,15 +6,15 @@ ADR-051 keeps SQL in the stores of `core`, with the existing violations frozen i
 
 Change 2 (`s17-sql-into-core-metamodel`, #331) moved `app.metamodel`, which shrank the store from 860 to 510 lines. This change moves the identity packages: `io.oea.app.access`, `login`, `security` and `recovery`. These are 29 classes with 374 lines.
 
-This is S17 change 3 ([sprint plan](../../../docs/sprint-plan.md)). Change 4 (`s17-sql-into-core-repository`) follows and empties the store.
+This is S17 change 3 ([sprint plan](../../../../docs/sprint-plan.md)). Change 4 (`s17-sql-into-core-repository`) follows and empties the store.
 
 ## Traceability
 
 | Artifact | Reference |
 |---|---|
-| ADR | [ADR-051](../../../adrs/ADR-051-backend-module-cut.md); identity: [ADR-032](../../../adrs/ADR-032-authorization-model.md), [ADR-036](../../../adrs/ADR-036-dev-test-identity-provider.md) |
-| Review | [Architecture review 2026-11](../../../docs/reviews/architecture-2026-11.md), finding ARCH-4 |
-| Sprint / Milestone | S17 / Milestone 3 ([sprint plan](../../../docs/sprint-plan.md)) |
+| ADR | [ADR-051](../../../../adrs/ADR-051-backend-module-cut.md); identity: [ADR-032](../../../../adrs/ADR-032-authorization-model.md), [ADR-036](../../../../adrs/ADR-036-dev-test-identity-provider.md) |
+| Review | [Architecture review 2026-11](../../../../docs/reviews/architecture-2026-11.md), finding ARCH-4 |
+| Sprint / Milestone | S17 / Milestone 3 ([sprint plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

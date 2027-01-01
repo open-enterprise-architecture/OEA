@@ -10,11 +10,11 @@ The change is cut into two pull requests: **8a** (this change) brings the shared
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-24: Collaborate on the architecture in real time](../../../requirements/use-cases/UC-24-collaborate-in-real-time.md) (A2), [UC-09](../../../requirements/use-cases/UC-09-document-solution-architecture-arc42.md) |
-| User Story | [US-178: Write a document together](../../../requirements/user-stories/US-178-write-document-together.md) |
-| Requirements | [REQ-199](../../../requirements/req/REQ-199-co-editing-automatic-merge.md), [REQ-197](../../../requirements/req/REQ-197-presence-and-pointers.md), [REQ-202](../../../requirements/req/REQ-202-collaboration-latency-scale.md), [REQ-203](../../../requirements/req/REQ-203-collaboration-security.md), [REQ-130](../../../requirements/req/REQ-130-wcag-accessibility.md) |
-| ADRs | [ADR-047](../../../adrs/ADR-047-real-time-collaboration.md) (follow-up decision: the text CRDT is Yjs), [ADR-052](../../../adrs/ADR-052-optimistic-locking-shared-resources.md), [ADR-032](../../../adrs/ADR-032-authorization-model.md), [ADR-051](../../../adrs/ADR-051-backend-module-cut-and-data-access.md) |
-| Sprint / Milestone | S22 / v1.x ([Sprint-Plan](../../../docs/sprint-plan.md)) |
+| Use Case | [UC-24: Collaborate on the architecture in real time](../../../../requirements/use-cases/UC-24-collaborate-in-real-time.md) (A2), [UC-09](../../../../requirements/use-cases/UC-09-document-solution-architecture-arc42.md) |
+| User Story | [US-178: Write a document together](../../../../requirements/user-stories/US-178-write-document-together.md) |
+| Requirements | [REQ-199](../../../../requirements/req/REQ-199-co-editing-automatic-merge.md), [REQ-197](../../../../requirements/req/REQ-197-presence-and-pointers.md), [REQ-202](../../../../requirements/req/REQ-202-collaboration-latency-scale.md), [REQ-203](../../../../requirements/req/REQ-203-collaboration-security.md), [REQ-130](../../../../requirements/req/REQ-130-wcag-accessibility.md) |
+| ADRs | [ADR-047](../../../../adrs/ADR-047-real-time-collaboration.md) (follow-up decision: the text CRDT is Yjs), [ADR-052](../../../../adrs/ADR-052-optimistic-locking-shared-resources.md), [ADR-032](../../../../adrs/ADR-032-authorization-model.md), [ADR-051](../../../../adrs/ADR-051-backend-module-cut.md) |
+| Sprint / Milestone | S22 / v1.x ([Sprint-Plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

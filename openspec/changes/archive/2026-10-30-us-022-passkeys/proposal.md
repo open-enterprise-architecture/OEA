@@ -2,7 +2,7 @@
 
 ## Why
 
-Since change 3 of S5, persons with a local password have TOTP as second factor. Passkeys (WebAuthn) are the stronger and simpler option: phishing-resistant, no code to type, and usable without a password ([UC-03](../../../requirements/use-cases/UC-03-set-up-authentication-method.md), [UC-01](../../../requirements/use-cases/UC-01-login.md) A3). [ADR-048](../../../adrs/ADR-048-webauthn-library.md) chose WebAuthn4J in the backend and `@simplewebauthn/browser` in the web portal.
+Since change 3 of S5, persons with a local password have TOTP as second factor. Passkeys (WebAuthn) are the stronger and simpler option: phishing-resistant, no code to type, and usable without a password ([UC-03](../../../../requirements/use-cases/UC-03-set-up-authentication-method.md), [UC-01](../../../../requirements/use-cases/UC-01-login.md) A3). [ADR-048](../../../../adrs/ADR-048-webauthn-library.md) chose WebAuthn4J in the backend and `@simplewebauthn/browser` in the web portal.
 
 The owner decided on 2026-10-30:
 
@@ -14,11 +14,11 @@ The owner decided on 2026-10-30:
 
 | Artifact | Reference |
 |---|---|
-| Use Cases | [UC-03: Set up authentication method](../../../requirements/use-cases/UC-03-set-up-authentication-method.md); [UC-01: Login](../../../requirements/use-cases/UC-01-login.md) (A3) |
-| User Stories | [US-022: Passkey enrollment](../../../requirements/user-stories/US-022-passkey-enrollment.md); [US-009: Passkey login](../../../requirements/user-stories/US-009-passkey-login.md); [US-025: Additional method for a logged-in person](../../../requirements/user-stories/US-025-additional-method-logged-in-person.md) (AC2); [US-024: Audit log of enrollments](../../../requirements/user-stories/US-024-audit-log-enrollment.md) (passkeys) |
-| Requirements | [REQ-023](../../../requirements/req/REQ-023-passkey-enrollment.md); [REQ-009](../../../requirements/req/REQ-009-passkey-login.md); [REQ-026](../../../requirements/req/REQ-026-additional-method-authenticated-person.md) AC2; [REQ-025](../../../requirements/req/REQ-025-audit-log-enrollment.md); [REQ-168](../../../requirements/req/REQ-168-local-auth-throttling.md); [REQ-172](../../../requirements/req/REQ-172-reauthentication-sensitive-actions.md); [REQ-173](../../../requirements/req/REQ-173-account-recovery-temporary-passwords.md) AC5 |
-| ADRs | [ADR-048](../../../adrs/ADR-048-webauthn-library.md) (WebAuthn4J, `@simplewebauthn/browser`), [ADR-032](../../../adrs/ADR-032-authorization-model.md) (SoD-8), [ADR-042](../../../adrs/ADR-042-setup-phase-without-second-factor.md), [ADR-043](../../../adrs/ADR-043-third-party-license-policy.md) (licenses of new dependencies), [ADR-013](../../../adrs/ADR-013-api-style.md), [ADR-031](../../../adrs/ADR-031-ui-prototyping-storybook.md) |
-| Sprint / Milestone | S5 change 4 ([Sprint plan](../../../docs/sprint-plan.md)) |
+| Use Cases | [UC-03: Set up authentication method](../../../../requirements/use-cases/UC-03-set-up-authentication-method.md); [UC-01: Login](../../../../requirements/use-cases/UC-01-login.md) (A3) |
+| User Stories | [US-022: Passkey enrollment](../../../../requirements/user-stories/US-022-passkey-enrollment.md); [US-009: Passkey login](../../../../requirements/user-stories/US-009-passkey-login.md); [US-025: Additional method for a logged-in person](../../../../requirements/user-stories/US-025-additional-method-logged-in-person.md) (AC2); [US-024: Audit log of enrollments](../../../../requirements/user-stories/US-024-audit-log-enrollment.md) (passkeys) |
+| Requirements | [REQ-023](../../../../requirements/req/REQ-023-passkey-enrollment.md); [REQ-009](../../../../requirements/req/REQ-009-passkey-login.md); [REQ-026](../../../../requirements/req/REQ-026-additional-method-authenticated-person.md) AC2; [REQ-025](../../../../requirements/req/REQ-025-audit-log-enrollment.md); [REQ-168](../../../../requirements/req/REQ-168-local-auth-throttling.md); [REQ-172](../../../../requirements/req/REQ-172-reauthentication-sensitive-actions.md); [REQ-173](../../../../requirements/req/REQ-173-account-recovery-temporary-passwords.md) AC5 |
+| ADRs | [ADR-048](../../../../adrs/ADR-048-webauthn-library.md) (WebAuthn4J, `@simplewebauthn/browser`), [ADR-032](../../../../adrs/ADR-032-authorization-model.md) (SoD-8), [ADR-042](../../../../adrs/ADR-042-setup-phase-without-second-factor.md), [ADR-043](../../../../adrs/ADR-043-third-party-license-policy.md) (licenses of new dependencies), [ADR-013](../../../../adrs/ADR-013-api-style.md), [ADR-031](../../../../adrs/ADR-031-ui-prototyping-storybook.md) |
+| Sprint / Milestone | S5 change 4 ([Sprint plan](../../../../docs/sprint-plan.md)) |
 
 **Realigned sections** (non-binding details made concrete by this change):
 

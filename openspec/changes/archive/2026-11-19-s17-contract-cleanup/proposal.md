@@ -11,16 +11,16 @@ The architecture review of 2026-11 found smaller inconsistencies in `api/openapi
   - page envelopes name their list `items`, `rows`, `entries` or `versions`;
   - no lint rule keeps new operations from repeating this.
 
-The owner added #262 to S17 on 2026-11-18. This is S17 change 8 ([sprint plan](../../../docs/sprint-plan.md)), the last change before UC-10.
+The owner added #262 to S17 on 2026-11-18. This is S17 change 8 ([sprint plan](../../../../docs/sprint-plan.md)), the last change before UC-10.
 
 ## Traceability
 
 | Artifact | Reference |
 |---|---|
 | Issue | [#262](https://github.com/open-enterprise-architecture/OEA/issues/262) (API-3, API-5 to API-8) |
-| Review | [Architecture review 2026-11](../../../docs/reviews/architecture-2026-11.md), findings API-7 and API-8 |
-| ADRs | [ADR-013](../../../adrs/ADR-013-api-style.md) (spec-first contract), [ADR-026](../../../adrs/ADR-026-external-system-integration.md) (package paths) |
-| Sprint / Milestone | S17 / Milestone 3 ([sprint plan](../../../docs/sprint-plan.md)) |
+| Review | [Architecture review 2026-11](../../../../docs/reviews/architecture-2026-11.md), findings API-7 and API-8 |
+| ADRs | [ADR-013](../../../../adrs/ADR-013-api-style.md) (spec-first contract), [ADR-026](../../../../adrs/ADR-026-external-system-integration.md) (package paths) |
+| Sprint / Milestone | S17 / Milestone 3 ([sprint plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

@@ -10,11 +10,11 @@ This is S8 change 1 of UC-04.
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-04: Configure Metamodel](../../../requirements/use-cases/UC-04-configure-metamodel.md) |
-| User Stories | [US-036: Create a Connection Entity Type](../../../requirements/user-stories/US-036-create-connection-entitytype.md), [US-032](../../../requirements/user-stories/US-032-create-entitytype.md) (AC1 relation), [US-141](../../../requirements/user-stories/US-141-entity-batch-import.md) (AC2 connections in the batch) |
-| Requirements | [REQ-036: Connection EntityType](../../../requirements/req/REQ-036-connection-entitytype.md), [REQ-032](../../../requirements/req/REQ-032-entitytype-gui-configuration.md) |
-| ADRs | [ADR-010: n-Connection for Data Lineage](../../../adrs/ADR-010-n-connection-data-lineage.md), [ADR-002](../../../adrs/ADR-002-continuum-repository.md), [ADR-026](../../../adrs/ADR-026-external-system-integration.md), [ADR-045: User Manual](../../../adrs/ADR-045-user-manual.md) |
-| Sprint / Milestone | S8 / Milestone 1 ([Sprint-Plan](../../../docs/sprint-plan.md)) |
+| Use Case | [UC-04: Configure Metamodel](../../../../requirements/use-cases/UC-04-configure-metamodel.md) |
+| User Stories | [US-036: Create a Connection Entity Type](../../../../requirements/user-stories/US-036-create-connection-entitytype.md), [US-032](../../../../requirements/user-stories/US-032-create-entitytype.md) (AC1 relation), [US-141](../../../../requirements/user-stories/US-141-entity-batch-import.md) (AC2 connections in the batch) |
+| Requirements | [REQ-036: Connection EntityType](../../../../requirements/req/REQ-036-connection-entitytype.md), [REQ-032](../../../../requirements/req/REQ-032-entitytype-gui-configuration.md) |
+| ADRs | [ADR-010: n-Connection for Data Lineage](../../../../adrs/ADR-010-n-connection-data-lineage.md), [ADR-002](../../../../adrs/ADR-002-continuum-repository.md), [ADR-026](../../../../adrs/ADR-026-external-system-integration.md), [ADR-045: User Manual](../../../../adrs/ADR-045-user-manual.md) |
+| Sprint / Milestone | S8 / Milestone 1 ([Sprint-Plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

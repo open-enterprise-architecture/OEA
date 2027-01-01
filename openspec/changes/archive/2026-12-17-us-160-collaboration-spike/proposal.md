@@ -8,11 +8,11 @@ ADR-047 chose server-ordered operations with client rebase for real-time collabo
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-24: Collaborate on the architecture in real time](../../../requirements/use-cases/UC-24-collaborate-in-real-time.md) |
-| User Stories | [US-160: Validate the collaboration architecture](../../../requirements/user-stories/US-160-collaboration-spike.md) |
-| Requirements | [REQ-199: Concurrent editing with automatic merge](../../../requirements/req/REQ-199-co-editing-automatic-merge.md), [REQ-202: Latency and scale](../../../requirements/req/REQ-202-collaboration-latency-scale.md) |
-| ADRs | [ADR-047: Architecture of real-time collaboration](../../../adrs/ADR-047-real-time-collaboration.md), [ADR-007: Canvas library](../../../adrs/ADR-007-canvas-library.md) |
-| Sprint / Milestone | S22 / Milestone 5 ([Sprint-Plan](../../../docs/sprint-plan.md)) |
+| Use Case | [UC-24: Collaborate on the architecture in real time](../../../../requirements/use-cases/UC-24-collaborate-in-real-time.md) |
+| User Stories | [US-160: Validate the collaboration architecture](../../../../requirements/user-stories/US-160-collaboration-spike.md) |
+| Requirements | [REQ-199: Concurrent editing with automatic merge](../../../../requirements/req/REQ-199-co-editing-automatic-merge.md), [REQ-202: Latency and scale](../../../../requirements/req/REQ-202-collaboration-latency-scale.md) |
+| ADRs | [ADR-047: Architecture of real-time collaboration](../../../../adrs/ADR-047-real-time-collaboration.md), [ADR-007: Canvas library](../../../../adrs/ADR-007-canvas-library.md) |
+| Sprint / Milestone | S22 / Milestone 5 ([Sprint-Plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

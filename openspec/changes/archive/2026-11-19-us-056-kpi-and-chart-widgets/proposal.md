@@ -6,17 +6,17 @@ The dashboard scaffold of S16 has text and table widgets. The CIO view of UC-07 
 
 Both widgets compute from a property aggregation data source over the catalog (REQ-053). Change 1 of S17 (`s17-architecture-layers`) added the layers that charts group by.
 
-This is S17 change 5 ([sprint plan](../../../docs/sprint-plan.md)). Change 6 (`us-056-kpi-previous-value`) adds the comparison with the value 30 days ago. Change 7 (`us-061-portal-dashboards`) shows dashboards in the portal.
+This is S17 change 5 ([sprint plan](../../../../docs/sprint-plan.md)). Change 6 (`us-056-kpi-previous-value`) adds the comparison with the value 30 days ago. Change 7 (`us-061-portal-dashboards`) shows dashboards in the portal.
 
 ## Traceability
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-07](../../../requirements/use-cases/UC-07-create-and-use-dashboard.md) |
-| User Story | [US-056](../../../requirements/user-stories/US-056-configure-kpi-widget.md) (AC1–AC5; the mode `vs-previous-value` follows in change 6), [US-057](../../../requirements/user-stories/US-057-configure-chart-widget.md) (AC1–AC6; domains follow when they exist) |
-| Requirements | [REQ-052](../../../requirements/req/REQ-052-configure-widget.md), [REQ-053](../../../requirements/req/REQ-053-property-aggregation-datasource.md), [REQ-055](../../../requirements/req/REQ-055-retrieve-dashboard-data.md) |
-| ADRs | [ADR-032](../../../adrs/ADR-032-authorization-model.md) (authorization, property visibility), [ADR-043](../../../adrs/ADR-043-third-party-license-policy.md) (chart library), [ADR-051](../../../adrs/ADR-051-backend-module-cut.md) |
-| Sprint / Milestone | S17 / Milestone 3 ([sprint plan](../../../docs/sprint-plan.md)) |
+| Use Case | [UC-07](../../../../requirements/use-cases/UC-07-create-and-use-dashboard.md) |
+| User Story | [US-056](../../../../requirements/user-stories/US-056-configure-kpi-widget.md) (AC1–AC5; the mode `vs-previous-value` follows in change 6), [US-057](../../../../requirements/user-stories/US-057-configure-chart-widget.md) (AC1–AC6; domains follow when they exist) |
+| Requirements | [REQ-052](../../../../requirements/req/REQ-052-configure-widget.md), [REQ-053](../../../../requirements/req/REQ-053-property-aggregation-datasource.md), [REQ-055](../../../../requirements/req/REQ-055-retrieve-dashboard-data.md) |
+| ADRs | [ADR-032](../../../../adrs/ADR-032-authorization-model.md) (authorization, property visibility), [ADR-043](../../../../adrs/ADR-043-third-party-license-policy.md) (chart library), [ADR-051](../../../../adrs/ADR-051-backend-module-cut.md) |
+| Sprint / Milestone | S17 / Milestone 3 ([sprint plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

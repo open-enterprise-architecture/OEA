@@ -9,17 +9,17 @@ UC-10 brings the first diagrams. The owner decided on 2026-11-19 how large shape
 
 Today a viewpoint can store a size only inside a notation mapping (S15, `us-091-viewpoint-notations`). Without a mapping the size of the element catalog applies, for example 120 × 55 for ArchiMate, 36 × 36 for BPMN events and 600 × 200 for a pool. The unit is unspecified (canvas units). The diagram editor of the next changes needs the size per metatype before it can place a shape.
 
-This is S17 change 9 ([sprint plan](../../../docs/sprint-plan.md)), the first of UC-10.
+This is S17 change 9 ([sprint plan](../../../../docs/sprint-plan.md)), the first of UC-10.
 
 ## Traceability
 
 | Artifact | Reference |
 |---|---|
-| Use Cases | [UC-10](../../../requirements/use-cases/UC-10-model-business-processes.md), [UC-12](../../../requirements/use-cases/UC-12-manage-viewpoints.md) |
-| User Stories | [US-091](../../../requirements/user-stories/US-091-viewpoint-notation-mapping.md) (notation mapping with default size), [US-074](../../../requirements/user-stories/US-074-create-process-diagram-and-place-bpmn-elements.md) |
-| Requirements | [REQ-091](../../../requirements/req/REQ-091-viewpoint-notation-mapping.md) |
-| Business Object | [Viewpoint](../../../business-objects/viewpoint.md) |
-| Sprint / Milestone | S17 / Milestone 3 ([sprint plan](../../../docs/sprint-plan.md)) |
+| Use Cases | [UC-10](../../../../requirements/use-cases/UC-10-model-business-processes.md), [UC-12](../../../../requirements/use-cases/UC-12-manage-viewpoints.md) |
+| User Stories | [US-091](../../../../requirements/user-stories/US-091-viewpoint-notation-mapping.md) (notation mapping with default size), [US-074](../../../../requirements/user-stories/US-074-create-process-diagram-and-place-bpmn-elements.md) |
+| Requirements | [REQ-091](../../../../requirements/req/REQ-091-viewpoint-notation-mapping.md) |
+| Business Object | [Viewpoint](../../../../business-objects/viewpoint.md) |
+| Sprint / Milestone | S17 / Milestone 3 ([sprint plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

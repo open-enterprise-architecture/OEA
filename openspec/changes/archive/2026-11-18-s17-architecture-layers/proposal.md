@@ -6,18 +6,18 @@ Dashboards in S17 group charts by architecture layer (US-057 AC4, REQ-053 BR-04,
 
 The owner decided on 2026-11-18 to introduce layers now, as a configurable list in the metamodel, rather than a fixed set.
 
-This is S17 change 1 ([sprint plan](../../../docs/sprint-plan.md)). It prepares change 2 (`us-056-kpi-and-chart-widgets`), which groups charts by layer, and takes migration V44.
+This is S17 change 1 ([sprint plan](../../../../docs/sprint-plan.md)). It prepares change 2 (`us-056-kpi-and-chart-widgets`), which groups charts by layer, and takes migration V44.
 
 ## Traceability
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-04](../../../requirements/use-cases/UC-04-configure-metamodel.md) (metamodel), [UC-07](../../../requirements/use-cases/UC-07-create-and-use-dashboard.md) (grouping by layer) |
-| User Story | [US-057](../../../requirements/user-stories/US-057-configure-chart-widget.md) AC4 (prerequisite; the grouping itself is change 2) |
-| Requirements | [REQ-053](../../../requirements/req/REQ-053-property-aggregation-datasource.md) BR-04 |
-| ADRs | [ADR-017](../../../adrs/ADR-017-architecture-layer-strategy.md) (operator-defined layers), [ADR-002](../../../adrs/ADR-002-continuum-repository.md) (packages), [ADR-032](../../../adrs/ADR-032-authorization-model.md) (`metamodel:write`), [ADR-049](../../../adrs/ADR-049-organization-extensions-of-packages.md) |
-| Business object | [metamodel-configuration](../../../business-objects/metamodel-configuration.md) |
-| Sprint / Milestone | S17 / Milestone 3 ([sprint plan](../../../docs/sprint-plan.md)) |
+| Use Case | [UC-04](../../../../requirements/use-cases/UC-04-configure-metamodel.md) (metamodel), [UC-07](../../../../requirements/use-cases/UC-07-create-and-use-dashboard.md) (grouping by layer) |
+| User Story | [US-057](../../../../requirements/user-stories/US-057-configure-chart-widget.md) AC4 (prerequisite; the grouping itself is change 2) |
+| Requirements | [REQ-053](../../../../requirements/req/REQ-053-property-aggregation-datasource.md) BR-04 |
+| ADRs | [ADR-017](../../../../adrs/ADR-017-architecture-layer-strategy.md) (operator-defined layers), [ADR-002](../../../../adrs/ADR-002-continuum-repository.md) (packages), [ADR-032](../../../../adrs/ADR-032-authorization-model.md) (`metamodel:write`), [ADR-049](../../../../adrs/ADR-049-organization-extensions-of-packages.md) |
+| Business object | [metamodel-configuration](../../../../business-objects/metamodel-configuration.md) |
+| Sprint / Milestone | S17 / Milestone 3 ([sprint plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

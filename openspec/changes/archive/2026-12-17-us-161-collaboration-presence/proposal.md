@@ -8,11 +8,11 @@ Change 2 of S22 (owner decision 2026-12-17): after the spike confirmed ADR-047 (
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-24: Collaborate on the architecture in real time](../../../requirements/use-cases/UC-24-collaborate-in-real-time.md) |
-| User Stories | [US-161: See who else works on a diagram](../../../requirements/user-stories/US-161-diagram-presence.md) |
-| Requirements | [REQ-197: Presence and pointers](../../../requirements/req/REQ-197-presence-and-pointers.md), [REQ-203: Authorization and audit of collaboration sessions](../../../requirements/req/REQ-203-collaboration-security.md), [REQ-202: Latency and scale](../../../requirements/req/REQ-202-collaboration-latency-scale.md), [REQ-187: HTTP security baseline](../../../requirements/req/REQ-187-http-security-baseline.md), [REQ-164: Session termination and server-side revocation](../../../requirements/req/REQ-164-session-termination-revocation.md), [REQ-165: Session timeouts and client token storage](../../../requirements/req/REQ-165-session-timeouts-token-storage.md), [REQ-130: Accessibility WCAG 2.1 Level AA](../../../requirements/req/REQ-130-wcag-accessibility.md) |
-| ADRs | [ADR-047: Architecture of real-time collaboration](../../../adrs/ADR-047-real-time-collaboration.md), [ADR-027: Monorepo](../../../adrs/ADR-027-project-setup-monorepo.md) |
-| Sprint / Milestone | S22 / Milestone 5 ([Sprint-Plan](../../../docs/sprint-plan.md)) |
+| Use Case | [UC-24: Collaborate on the architecture in real time](../../../../requirements/use-cases/UC-24-collaborate-in-real-time.md) |
+| User Stories | [US-161: See who else works on a diagram](../../../../requirements/user-stories/US-161-diagram-presence.md) |
+| Requirements | [REQ-197: Presence and pointers](../../../../requirements/req/REQ-197-presence-and-pointers.md), [REQ-203: Authorization and audit of collaboration sessions](../../../../requirements/req/REQ-203-collaboration-security.md), [REQ-202: Latency and scale](../../../../requirements/req/REQ-202-collaboration-latency-scale.md), [REQ-187: HTTP security baseline](../../../../requirements/req/REQ-187-http-security-baseline.md), [REQ-164: Session termination and server-side revocation](../../../../requirements/req/REQ-164-session-termination-revocation.md), [REQ-165: Session timeouts and client token storage](../../../../requirements/req/REQ-165-session-timeouts-token-storage.md), [REQ-130: Accessibility WCAG 2.1 Level AA](../../../../requirements/req/REQ-130-wcag-accessibility.md) |
+| ADRs | [ADR-047: Architecture of real-time collaboration](../../../../adrs/ADR-047-real-time-collaboration.md), [ADR-027: Monorepo](../../../../adrs/ADR-027-project-setup-monorepo.md) |
+| Sprint / Milestone | S22 / Milestone 5 ([Sprint-Plan](../../../../docs/sprint-plan.md)) |
 
 ## What Changes
 

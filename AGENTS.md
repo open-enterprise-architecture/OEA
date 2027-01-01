@@ -51,7 +51,7 @@ Every OpenSpec change runs through the following steps, decided by the repositor
 2. **Check of the cut:** the `solution-architect` checks the cut and the change against the sprint plan, the existing specs, the ADRs and the code, and corrects inconsistencies.
 3. **Implementation:** the `fullstack-engineer` implements all tasks – contract, backend, frontend and documentation – and ticks them off in `tasks.md`.
 4. **Local checks:** all tests and quality gates pass locally (see [Before Pushing](#before-pushing)).
-5. **Archive and pull request:** only then does the orchestrating session archive the change and open **one** pull request with spec, code and archive.
+5. **Archive and pull request:** only then does the orchestrating session archive the change, correct the links that the move broke (`python3 scripts/validate_links.py --fix`) and open **one** pull request with spec, code and archive.
 
 The `security-engineer` is not part of the regular workflow; the owner can ask for a review.
 
@@ -131,7 +131,7 @@ Every PR needs:
 
 Before every merge to `main`:
 
-1. **Link validation**: `python3 scripts/validate_links.py` – must pass
+1. **Link validation**: `python3 scripts/validate_links.py` – the relative links of every Markdown document must lead to a file
 2. **Screen inventory**: `python3 scripts/check_screens.py` – inventory, stories and images consistent (ADR-031)
 3. **Traceability matrix**: `requirements/traceability.md` is generated – run `python3 scripts/generate_traceability.py` after changing UCs, REQs or USs (CI checks it with `--check`)
 4. **Markdown lint**: every Markdown file outside `.claude/` with `.markdownlint.json` (markdownlint-cli2 action v25)
