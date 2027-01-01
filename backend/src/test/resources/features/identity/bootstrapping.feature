@@ -1,5 +1,5 @@
 # Spec: openspec identity/bootstrapping
-# Source material: requirements/tests/REQ-013-*.feature, REQ-015, REQ-016, REQ-017
+# Requirements: REQ-013, REQ-015, REQ-016, REQ-017
 
 @US-013 @US-015 @US-016 @US-017 @UC-02
 Feature: Local bootstrapping of a fresh instance

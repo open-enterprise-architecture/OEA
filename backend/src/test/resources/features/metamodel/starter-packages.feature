@@ -1,5 +1,5 @@
 # Spec: openspec metamodel/starter-packages, metamodel/metatype-catalog
-# Source material: requirements/tests/REQ-112-*.feature; ADR-005
+# Requirements: REQ-112; ADR-005
 
 @US-033 @UC-04 @metamodel
 Feature: Starter packages and the metatype catalog
