@@ -51,8 +51,8 @@ _Concept: v0.20.1 · Last update: 2027-01-01._
 | Java | 1,339 | 82,308 | 151,238 | 233,546 |
 | TypeScript | 715 | 24,172 | 85,881 | 110,053 |
 | Vue | 242 | 41,362 | 0 | 41,362 |
-| Gherkin (Cucumber) | 282 | 0 | 15,688 | 15,688 |
-| Python | 18 | 2,445 | 441 | 2,886 |
+| Gherkin (Cucumber) | 128 | 0 | 11,009 | 11,009 |
+| Python | 17 | 2,209 | 441 | 2,650 |
 | SQL | 3 | 2,125 | 0 | 2,125 |
 | JavaScript | 13 | 1,528 | 287 | 1,815 |
 | Shell | 6 | 1,492 | 0 | 1,492 |
@@ -60,9 +60,9 @@ _Concept: v0.20.1 · Last update: 2027-01-01._
 | CSS | 4 | 156 | 0 | 156 |
 | Dockerfile | 1 | 33 | 0 | 33 |
 | HTML | 2 | 30 | 0 | 30 |
-| **Total** | **2,626** | **156,798** | **253,535** | **410,333** |
+| **Total** | **2,471** | **156,562** | **248,856** | **405,418** |
 
-_Lines without blank lines and comments, counted with [cloc](https://github.com/AlDanial/cloc). In addition 137,603 lines of documentation (Markdown, PlantUML) and 57,047 lines of data and configuration (YAML, JSON, XML, SVG)._
+_Lines without blank lines and comments, counted with [cloc](https://github.com/AlDanial/cloc). In addition 137,447 lines of documentation (Markdown, PlantUML) and 57,047 lines of data and configuration (YAML, JSON, XML, SVG)._
 <!-- /AUTO-GENERATED: code -->
 
 **Next step**: the go-live of solutions in project mode and the plateaus with their go-live (S14), which completes Milestone 2.

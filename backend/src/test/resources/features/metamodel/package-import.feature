@@ -1,5 +1,5 @@
 # Spec: openspec metamodel/package-import
-# Source material: requirements/tests/REQ-033-*.feature, REQ-114, REQ-184
+# Requirements: REQ-033, REQ-114, REQ-184
 
 @US-033 @UC-04 @metamodel
 Feature: Import of metamodel packages

@@ -11,7 +11,7 @@ context: |
   - Use cases:        requirements/use-cases/UC-NN-*.md
   - Requirements:     requirements/req/REQ-NNN-*.md
   - User stories:     requirements/user-stories/US-NNN-*.md (incl. acceptance criteria)
-  - Tests/features:   requirements/tests/
+  - Executed features: backend/src/test/resources/features/ (written with the change, ADR-029)
   - Business objects: business-objects/*.md + docs/data-model.puml
   - ADRs:             adrs/ADR-NNN-*.md
   - Sprint plan:      docs/sprint-plan.md, walking skeleton: docs/walking-skeleton.md

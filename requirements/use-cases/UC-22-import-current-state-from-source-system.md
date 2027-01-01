@@ -186,7 +186,7 @@ The current state of an IT landscape already exists in source systems: code repo
 - Requirements: REQ-153, REQ-154, REQ-155, REQ-147
 - User Stories: [US-141: Create or Update Entities in Batch](../user-stories/US-141-entity-batch-import.md), [US-142: Create Service Account](../user-stories/US-142-create-service-account.md)
 - ADRs: ADR-026, ADR-024
-- Test Cases: requirements/tests/REQ-153-*.feature, requirements/tests/REQ-154-*.feature
+- Test Cases: pending
 - Implementation: –
 
 ## Open Questions

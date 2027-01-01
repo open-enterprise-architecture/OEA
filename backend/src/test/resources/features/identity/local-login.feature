@@ -1,5 +1,5 @@
 # Spec: openspec identity/local-login, identity/sessions
-# Source material: requirements/tests/REQ-006-*.feature, REQ-020, REQ-022
+# Requirements: REQ-006, REQ-020, REQ-022
 
 @US-013 @UC-01
 Feature: Login of the local system admin account

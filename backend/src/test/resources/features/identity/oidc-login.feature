@@ -1,5 +1,5 @@
 # Spec: openspec identity/oidc-login
-# Source material: requirements/tests/REQ-001-oidc-login-session.feature, REQ-004, REQ-006, REQ-007
+# Requirements: REQ-001, REQ-004, REQ-006, REQ-007
 
 @US-001 @UC-01 @oidc
 Feature: Login of persons through the configured OIDC provider

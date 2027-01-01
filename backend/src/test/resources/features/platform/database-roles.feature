@@ -1,5 +1,5 @@
 # Spec: openspec platform/database-roles – Runtime role cannot alter audit data
-# Source material: requirements/tests/REQ-151-audit-schema-separation.feature (AC1)
+# Requirements: REQ-151 (AC1)
 
 @REQ-151 @REQ-174 @ADR-037
 Feature: Runtime role cannot alter audit data
