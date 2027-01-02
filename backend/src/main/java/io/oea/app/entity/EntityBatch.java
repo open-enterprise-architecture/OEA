@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Supplier;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.IllegalTransactionStateException;
@@ -33,7 +34,8 @@ import org.springframework.transaction.support.TransactionTemplate;
  * within the batch, and atomicity. Connections are written after the entities, so that their
  * endpoints may name entities of the same batch. With {@code atomic=false} every item runs in its
  * own transaction; with {@code atomic=true} all items are checked first and written in one
- * transaction, or none.
+ * transaction, or none. A dry run writes the items in one transaction that is always rolled back
+ * (us-141-batch-dry-run).
  */
 @Service
 public class EntityBatch {
@@ -90,7 +92,7 @@ public class EntityBatch {
 
 	}
 
-	/** A batch request; {@code dryRun} is part of the contract but not supported yet (US-141 AC3). */
+	/** A batch request; with {@code dryRun} nothing is kept (US-141 AC3). */
 	public record Request(List<EntityInput> entities, List<ConnectionInput> connections, boolean dryRun,
 			Strategy strategy, boolean atomic, AuditEvent.Agent agent) {
 
@@ -139,6 +141,12 @@ public class EntityBatch {
 					true, this.restored);
 		}
 
+		/** The result without the ID of an entity that a dry run created and rolled back. */
+		ItemResult withoutIdOfCreated() {
+			return (this.status != ItemStatus.CREATED) ? this : new ItemResult(this.index, this.status, null,
+					this.externalId, this.errors, this.warnings, this.connection, this.restored);
+		}
+
 		ItemResult withRestored() {
 			return new ItemResult(this.index, this.status, this.entityId, this.externalId, this.errors,
 					this.warnings, this.connection, true);
@@ -151,6 +159,14 @@ public class EntityBatch {
 		public long count(ItemStatus status) {
 			return this.items.stream().filter((item) -> item.status() == status).count();
 		}
+
+	}
+
+	/** Runs the write of one item in its transaction. */
+	@FunctionalInterface
+	private interface ItemTransaction {
+
+		ItemResult run(Supplier<ItemResult> item);
 
 	}
 
@@ -190,9 +206,6 @@ public class EntityBatch {
 			throw new BatchRejectedException("batch-too-large", "A batch may contain at most "
 					+ this.properties.maxItems() + " entities and " + this.properties.maxItems() + " connections.");
 		}
-		if (request.dryRun()) {
-			throw new BatchRejectedException("not-supported", "dryRun is not supported yet.");
-		}
 		List<EntityInput> named = new ArrayList<>(request.entities());
 		request.connections().forEach((connection) -> named.add(connection.entity()));
 		PropertyAccess.Snapshot access = this.writeAccess.require(principal, named);
@@ -200,6 +213,11 @@ public class EntityBatch {
 		Map<Integer, ItemResult> connectionDuplicates = duplicates(
 				request.connections().stream().map(ConnectionInput::entity).toList());
 		MetatypeRules rules = MetatypeRules.load(this.ruleStore, LocalDate.now(this.clock)).forWriter(PropertyWriteAccess.writer(access));
+		if (request.dryRun()) {
+			EntityWriter.WriteContext dryRun = EntityWriter.WriteContext.ofDryRun(request.agent());
+			return new Result(dryRun.batchId(),
+					tryOut(principal, request, rules, duplicates, connectionDuplicates, dryRun));
+		}
 		EntityWriter.WriteContext context = new EntityWriter.WriteContext(UUID.randomUUID(), request.agent());
 		List<ItemResult> results = request.atomic()
 				? writeAtomically(principal, request, rules, duplicates, connectionDuplicates, context)
@@ -748,9 +766,34 @@ public class EntityBatch {
 		}
 	}
 
+	/**
+	 * Writes every item as {@link #writeEach} in one transaction and rolls it back, so that the answer
+	 * follows from the same checks and the same state as the real write, connections to new entities and
+	 * refinement cycles within the batch included (us-141-batch-dry-run D1). A savepoint per item keeps the
+	 * transaction usable when another request takes an external ID at the same time. The IDs of entities
+	 * that would be created are left out: they do not exist after the rollback.
+	 */
+	private List<ItemResult> tryOut(OeaPrincipal principal, Request request, MetatypeRules rules,
+			Map<Integer, ItemResult> duplicates, Map<Integer, ItemResult> connectionDuplicates,
+			EntityWriter.WriteContext context) {
+		return this.transaction.execute((status) -> {
+			status.setRollbackOnly();
+			return writeEach(principal, request, rules, duplicates, connectionDuplicates, context,
+					this.store::inSavepoint).stream().map(ItemResult::withoutIdOfCreated).toList();
+		});
+	}
+
 	private List<ItemResult> writeEach(OeaPrincipal principal, Request request, MetatypeRules rules,
 			Map<Integer, ItemResult> duplicates, Map<Integer, ItemResult> connectionDuplicates,
 			EntityWriter.WriteContext context) {
+		return writeEach(principal, request, rules, duplicates, connectionDuplicates, context,
+				(item) -> this.transaction.execute((status) -> item.get()));
+	}
+
+	/** Writes the items in turn, each through {@code unit}, which decides about its transaction. */
+	private List<ItemResult> writeEach(OeaPrincipal principal, Request request, MetatypeRules rules,
+			Map<Integer, ItemResult> duplicates, Map<Integer, ItemResult> connectionDuplicates,
+			EntityWriter.WriteContext context, ItemTransaction unit) {
 		Restoring restoring = restoring(principal, context);
 		List<ItemResult> results = new ArrayList<>();
 		for (int i = 0; i < request.entities().size(); i++) {
@@ -761,7 +804,7 @@ public class EntityBatch {
 			int index = i;
 			EntityInput input = request.entities().get(i);
 			try {
-				results.add(this.transaction.execute((status) -> {
+				results.add(unit.run(() -> {
 					Prepared prepared = prepare(index, input, request.strategy(), rules, restoring);
 					return (prepared.result() != null) ? prepared.result() : write(principal, input, prepared, context);
 				}));
@@ -778,7 +821,7 @@ public class EntityBatch {
 			int index = i;
 			ConnectionInput input = request.connections().get(i);
 			try {
-				results.add(this.transaction.execute((status) -> {
+				results.add(unit.run(() -> {
 					PreparedConnection prepared = prepareConnection(index, input, request.strategy(), rules, Map.of(),
 							EntityValidator.Necessity.ENFORCE, restoring);
 					return (prepared.result() != null) ? prepared.result()

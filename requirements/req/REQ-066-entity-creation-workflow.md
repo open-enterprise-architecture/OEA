@@ -1,27 +1,23 @@
 ---
 id: REQ-066
-title: Configurable entity creation workflows (wizard)
+title: Capture an entity in the catalog and in the diagram
 type: functional
 priority: must
-status: proposed
-version: 0.2.0
+status: accepted
+version: 1.0.0
 created: 2026-06-26
-last_updated: 2027-01-01
+last_updated: 2027-01-02
 author: requirements-engineer
 references:
   use_cases:
-    - UC-04
     - UC-05
     - UC-06
     - UC-08
   business_objects:
     - metamodel-configuration
     - entity
-  business_rules:
-    - metamodel-configuration:BR-19
-    - metamodel-configuration:BR-20
-    - metamodel-configuration:BR-21
-    - metamodel-configuration:BR-22
+    - catalog
+  business_rules: []
   stakeholders:
     - SH-03
     - SH-07
@@ -33,162 +29,72 @@ supersedes: []
 superseded_by: []
 ---
 
-# REQ-066: Configurable entity creation workflows (wizard)
+# REQ-066: Capture an entity in the catalog and in the diagram
 
 ## Statement
 
-For every `EntityTypeDefinition` with at least one configured `creationStep`, the system MUST automatically open a multi-page wizard when creating a new entity — regardless of whether in the catalog context or the diagram context. Each `CreationStep` corresponds to exactly one popover page. Navigation: "Next" for all steps except the last, "Done" on the last step. After "Done", the entity is persisted atomically in the repository and is immediately available in the triggering context.
+The system MUST let persons with `entity:write` capture a new entity in a row of the catalog and on the canvas of a diagram, MUST mark the mandatory information of its type, and MUST offer what the row or the shape does not show in the properties panel.
 
 ## Rationale
 
-OEA should allow the greatest possible degree of freedom in the metamodel: each instance defines its own EntityTypes, properties and rules. Pure save-time validations (ConstraintRule, MandatoryConnectionConstraint) block after the fact — but they offer no proactive guidance through mandatory fields and mandatory links. The wizard solves this problem by guiding users step by step through all configured requirements before the entity is even created. The result is a complete, rule-compliant object — without rework.
+Capturing belongs where the entities are seen. Marked mandatory information leads to a complete entity without a separate dialog, and several entities can be captured one after the other with the keyboard.
 
 ## Context
 
-The `creationSteps` configuration sits on `EntityTypeDefinition` in the MetamodelConfiguration (BO: metamodel-configuration.md, version 0.8.0). Three step types:
+Until version 0.2.0 this requirement described a configurable wizard with pages (`creationSteps`). The owner replaced it on 2027-01-02 by capturing in the row and in the properties panel. Architecture domains, which the wizard assigned in a step of their own, are entities of a metatype connected by a mandatory connection ([REQ-243](REQ-243-mandatory-connections.md)).
 
-- `properties`: shows all properties of a `propertyCategory`
-- `domainAssignment`: shows architecture domain selection (multi-select)
-- `connectionAssignment`: shows target entity search + selection; creates the connection after completion
-
-The wizard applies to **all** creation entry points:
-
-- "+ Entity" in the catalog (catalog context: after Done, the entity appears as a new row)
-- "Place element" in the diagram (diagram context: after Done, the shape appears on the canvas)
-- API (`POST /api/v1/entities` with wizard payload)
+The diagram already creates an entity with its name, marks the shape as incomplete and keeps the inputs of the panel until the mandatory values are there (owner decisions 2026-11-20 and 2026-12-17). This stays.
 
 ## Type-Specific Fields
 
-### Configuration (Metamodel Level, UC-04)
+### For type=functional
 
-A metamodel configurator defines the steps in the MetamodelConfiguration:
+**Trigger**: plus icon of the catalog; an element of the palette is dropped in the diagram
 
-```yaml
-entityTypeDefinitions:
-  - id: application-component
-    name: ApplicationComponent
-    creationSteps:
-      - stepId: basic-info
-        title: "Basic data"
-        description: "Name and basic information"
-        stepType: properties
-        propertyCategory: "General"
+**Input**: name, values, mandatory connections
 
-      - stepId: domain-assignment
-        title: "Domain assignment"
-        description: "Which architecture domain does this application belong to?"
-        stepType: domainAssignment
+**Output / Behavior**:
 
-      - stepId: capability-link
-        title: "Capability link"
-        description: "Which capability does this application realize?"
-        stepType: connectionAssignment
-        connectionType: "realizes-capability"
-        targetEntityType: "capability"
-        minConnections: 1
-```
+- Catalog: a new row that is not saved until all mandatory information is there; then entity and connections are written together
+- Diagram: the entity exists with its name and is marked as incomplete until the mandatory information is there
 
-With this configuration, a 3-page wizard opens when creating an ApplicationComponent: step 1 shows properties of the category "General"; step 2 shows domain selection; step 3 shows capability search. Navigation: "Next" → "Next" → "Done".
-
-### Wizard API (POST /api/v1/entities, extended payload)
-
-```json
-{
-  "entityTypeId": "application-component",
-  "name": "CRM-System",
-  "properties": [
-    { "propertyName": "owner", "value": "IT-Operations" }
-  ],
-  "architectureDomainIds": ["finance", "sales"],
-  "connections": [
-    {
-      "connectionTypeId": "realizes-capability",
-      "targetEntityId": 17
-    }
-  ]
-}
-```
-
-The backend creates the entity and all specified connections in one transaction. If the transaction fails, neither the entity nor the connections are persisted.
-
-### Validation
-
-- Mandatory fields of the `properties` step: immediate inline validation when leaving the field; the "Next" button remains activatable (so the user can navigate forward and return), but "Done" is blocked if mandatory properties are empty
-- `connectionAssignment` with `minConnections=1`: "Done" is blocked if no connection is selected
-- `domainAssignment`: always optional (minCount=0); no blocking
+**Error cases**: missing mandatory information, invalid value, missing permission: nothing is saved, and the reason is shown
 
 ## Acceptance Criteria
 
-**AC1** (Wizard opens automatically – catalog context):
+**AC1** (Catalog):
 
-- Given: ApplicationComponent has 3 `creationSteps`
-- When: Lukas clicks "+ New entity" in the ApplicationComponent catalog
-- Then: Wizard opens on page 1 "Basic data"; no classic creation modal
+- When: a person fills the new row and its mandatory information
+- Then: exactly one entity with its connections exists and stands in the catalog
 
-**AC2** (Wizard opens automatically – diagram context):
+**AC2** (Incomplete):
 
-- When: Lukas places an ApplicationComponent element in the diagram (drag & drop from palette)
-- Then: Wizard opens immediately; entity is only visible on the canvas after "Done"
+- When: one mandatory value or connection is missing in the new row
+- Then: nothing is saved, and the missing information is named
 
-**AC3** (Navigation Next / Done):
+**AC3** (Together):
 
-- Given: 3 steps
-- When: Lukas navigates: Next → Next → Done
-- Then: Step 1 → step 2 → step 3 → Done; entity and all connections persisted atomically
+- When: writing a connection of the new entity fails
+- Then: neither the entity nor a connection exists
 
-**AC4** (Back navigation):
+**AC4** (Discard):
 
-- When: Lukas is on step 2 and clicks "Back"
-- Then: Step 1 is displayed again; data entered in step 1 is retained
+- When: the row is discarded
+- Then: no entity exists
 
-**AC5** (Mandatory property blocks Done):
+**AC5** (Diagram):
 
-- Given: Step 1 has property `owner` (validationMode=mandatory); Lukas leaves it empty
-- When: Lukas clicks "Done" (or tries to reach step 3)
-- Then: Error message on the corresponding step; no persistence
+- When: an entity is created in the diagram without its mandatory connection
+- Then: its shape is marked as incomplete, and the panel offers the connection
 
-**AC6** (connectionAssignment minConnections=1):
+## Verification Method
 
-- Given: Step 3 "Capability link" with minConnections=1
-- When: Lukas clicks "Done" without having selected a capability
-- Then: Step 3 shows error "At least 1 capability must be linked"; no persistence
+Automated tests of the API and of the pages, including operation with the keyboard alone
 
-**AC7** (Cancel = no entity):
+## Traceability
 
-- When: Lukas closes the wizard (ESC or X) on step 2
-- Then: No entity in the repository; no partially created connection
-
-**AC8** (No wizard without creationSteps):
-
-- Given: EntityType `stereotype` without `creationSteps` (empty list)
-- When: User creates a new instance
-- Then: Classic creation modal (no wizard); no regression error
-
-**AC9** (Atomic persistence):
-
-- Given: Wizard with entity + 2 connections
-- When: The creation of the second connection fails server-side (e.g., target entity deleted)
-- Then: Neither the entity nor the first connection is persistent; HTTP 422 with error description
-
-## Dependencies
-
-- **Prerequisites**: metamodel-configuration.md v0.8.0 (CreationStep); REQ-036 (EntityType configuration); REQ-033 (import — workflow configuration must be importable)
-- **Downstream effects**: Solves the core problem of proactive data completeness; replaces reactive ConstraintRule blocks for mandatory properties and mandatory connections
-- **Optional conflict**: ConstraintRule severity=error and MandatoryConnectionConstraint remain active as a save-time fallback; wizard and constraints are complementary
-
-## Implementation Notes
-
-- Frontend: multi-step panel component (modal/drawer); step indicator (breadcrumb or stepper at the top)
-- State: wizard state local in the frontend (no draft persistence); payload is only sent on Done
-- Context handling: after Done, the triggering context element (catalog table or diagram canvas) must display the new entity without a full reload
-- Client: fully editable; web portal: wizard only for types with `isReadOnly=false`
-
-## Implementation
-
-- ADR(s): –
-- Implemented by: –
-- Tests: –
-- Verification status: not-verified
+- User Stories: [US-069](../user-stories/US-069-capture-entity-in-catalog.md) (all), [US-171](../user-stories/US-171-stencil-list.md) (diagram)
+- Related: [REQ-243](REQ-243-mandatory-connections.md), [REQ-244](REQ-244-edit-in-catalog-table.md), [REQ-149](REQ-149-property-validation-necessity.md)
 
 ## Change History
 
@@ -196,3 +102,4 @@ The backend creates the entity and all specified connections in one transaction.
 |---|---|---|---|
 | 0.1.0 | 2026-06-26 | requirements-engineer | Initial draft |
 | 0.2.0 | 2027-01-01 | Lukas Mathis | ADR-054: no Electron client; texts name the client |
+| 1.0.0 | 2027-01-02 | Change us-141-batch-dry-run | Capturing in the row and in the properties panel instead of a configurable wizard (owner decisions 2027-01-02) |

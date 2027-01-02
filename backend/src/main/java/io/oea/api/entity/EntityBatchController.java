@@ -247,7 +247,8 @@ public class EntityBatchController implements EntitiesWriteApi {
 			.unchanged((int) result.count(EntityBatch.ItemStatus.UNCHANGED))
 			.skipped((int) result.count(EntityBatch.ItemStatus.SKIPPED))
 			.errors((int) result.count(EntityBatch.ItemStatus.ERROR));
-		return ResponseEntity.ok(new BatchWriteResponse(request.getStrategy().getValue(), atomic, summary,
+		return ResponseEntity.ok(new BatchWriteResponse(request.getStrategy().getValue(), atomic, Boolean.TRUE.equals(dryRun),
+				result.count(EntityBatch.ItemStatus.ERROR) == 0, summary,
 				result.items().stream().map(EntityBatchController::item).toList()));
 	}
 

@@ -12,7 +12,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Supplier;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
@@ -172,6 +174,24 @@ public class EntityStore {
 
 	private static Endpoint endpoint(java.sql.ResultSet rs, int row) throws java.sql.SQLException {
 		return new Endpoint(rs.getInt(1), rs.getObject(2, UUID.class), rs.getString(3), rs.getBoolean(4));
+	}
+
+	/**
+	 * Runs {@code work} behind a savepoint of the current transaction: a violated constraint undoes only the
+	 * work and leaves the transaction usable (us-141-batch-dry-run D1; JPA offers no savepoints).
+	 */
+	public <T> T inSavepoint(Supplier<T> work) {
+		this.jdbc.execute("SAVEPOINT entity_store_work");
+		T result;
+		try {
+			result = work.get();
+		}
+		catch (DuplicateKeyException ex) {
+			this.jdbc.execute("ROLLBACK TO SAVEPOINT entity_store_work");
+			throw ex;
+		}
+		this.jdbc.execute("RELEASE SAVEPOINT entity_store_work");
+		return result;
 	}
 
 	/**

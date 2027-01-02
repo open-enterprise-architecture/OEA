@@ -66,7 +66,7 @@ work-initiative (built-in)
 | `owner` | optional | required (Product Owner) | optional (Sponsor) |
 | `budget` | optional | optional | optional |
 
-**CreationSteps** (REQ-066 wizard):
+**CreationSteps** (REQ-066 wizard; replaced by the owner decision of 2027-01-02: mandatory fields are marked in the row of the catalog and in the properties panel, and a domain is assigned by a mandatory connection, REQ-243):
 
 - `project`: Step 1 = basic info (name, startDate, endDate), Step 2 = domain assignment
 - `product`: Step 1 = basic info (name, owner), Step 2 = domain assignment

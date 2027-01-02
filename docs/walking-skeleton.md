@@ -158,7 +158,7 @@ This scenario proves all technical layers end to end. The architecture works.
 | Solution, deltas, canvas / diagrams | UC-05 | Temporal model and Vue Flow — highest complexity |
 | Column configuration, joins, filters, pagination, SavedViews | UC-06 (US-047 ff.) | Expansion; default columns suffice for the skeleton |
 | Connections, dryRun, service accounts in batch import | US-141 AC2–AC4 | Expansion |
-| Creation wizard | US-069 / REQ-066 | Expansion |
+| Capture of an entity in the catalog | US-069 / REQ-066 | Expansion |
 | Dashboard | UC-07 | requires working entities |
 | Data lineage | UC-08 | Feature track; requires entity model |
 | Arc42 | UC-09 | Feature track |

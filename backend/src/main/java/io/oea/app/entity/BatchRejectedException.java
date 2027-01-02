@@ -10,7 +10,7 @@ public class BatchRejectedException extends RuntimeException {
 		this.type = type;
 	}
 
-	/** Problem type, e.g. {@code batch-too-large} or {@code not-supported}. */
+	/** Problem type, e.g. {@code batch-too-large}. */
 	public String getType() {
 		return this.type;
 	}

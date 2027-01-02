@@ -2,7 +2,7 @@
 identifier: metamodel-configuration
 name_de: Metamodell-Konfiguration
 name_en: Metamodel Configuration
-version: 1.19.0
+version: 1.20.0
 status: draft
 maturity: initial
 owner_role: Business Engineer
@@ -109,7 +109,6 @@ Changes to the configuration are versioned and recorded in the audit log.
 | allowedTargetTypes | string[] | optional | null | null = any EntityType or connection type permitted | Restriction: which types are allowed as target entity |
 | allowsConnectionAsSource | boolean | optional | false | only meaningful if `isConnection=true` | Allows instances of this type to act as the `sourceEntityId` of a further connection (n-connection, ADR-010); default false |
 | architectureLayerId | UUID | optional | null | must reference an ArchitectureLayerDefinition.id of the instance metamodel; also for types of a solution extension (BR-15) | Assignment to the architecture layer; null = no layer assigned. A layer that a type has cannot be deleted |
-| creationSteps | CreationStep[] | optional | [] | | Defines the wizard on creation; empty = simple creation form without wizard |
 | version | integer | required | 1 | ≥ 1; set by the system | Grows with every change of the type, its mappings or its re-import setting, also by a re-import; writes name it in `If-Match` (BR-31) |
 
 ### PropertyDefinition
@@ -216,29 +215,6 @@ Declarative rule that prescribes that every instance of a specific EntityType mu
 | validationMode | enum | required | `warning` | `[error, warning]` | `error` = saving blocked; `warning` = notice, saving allowed |
 | message | string | required | | max. 500 characters | Error message or notice for the user |
 
-### CreationStep
-
-Describes a single page (step) in the creation wizard that is run through when creating an entity of this type. If `EntityTypeDefinition.creationSteps` is not empty, the system automatically opens a multi-page wizard instead of the simple creation form.
-
-| Attribute | Type | Optional | Default | Constraints | Description |
-|---|---|---|---|---|---|
-| stepId | string | required | | kebab-case; unique within `creationSteps` | Technical identifier of the step |
-| title | string | required | | max. 100 characters | Page title in the wizard (e.g. "Basic Data", "Domain Assignment") |
-| description | string | optional | null | max. 500 characters | Help text below the title |
-| stepType | enum | required | | `[properties, domainAssignment, connectionAssignment]` | Kind of wizard step |
-| propertyCategory | string | conditional | null | Required if `stepType=properties` | Shows all `PropertyDefinition` fields of this category on the page |
-| connectionType | string | conditional | null | Required if `stepType=connectionAssignment`; must have `isConnection=true` | Connection type that the user is to link here |
-| targetEntityType | string | optional | null | only relevant if `stepType=connectionAssignment` | Restricts target selection to this type; null = any type allowed |
-| minConnections | integer | optional | 1 | only relevant if `stepType=connectionAssignment`; ≥ 1 | Minimum number of connections; 0 = optional |
-
-**stepType semantics**:
-
-- `properties`: shows all `PropertyDefinitions` of the specified `propertyCategory` as a fillable form
-- `domainAssignment`: shows a multi-select of all `ArchitectureDomainDefinition` entries; the user selects membership
-- `connectionAssignment`: shows a search field + selection for target entities; creates connection(s) upon completion
-
-**Wizard flow**: N steps → N-1 times "Next" + once "Finish". The entity is persisted atomically only after clicking "Finish" (entity + all specified connections in one transaction). Until then it does not exist in the repository.
-
 ## Relationships
 
 | Relationship | Target Object | Cardinality | Optional | Description |
@@ -274,10 +250,6 @@ Describes a single page (step) in the creation wizard that is run through when c
 | BR-16 | `MandatoryConnectionConstraint.connectionType` must reference an `EntityTypeDefinition` with `isConnection=true` | onCreate, onUpdate | – |
 | BR-17 | `MandatoryConnectionConstraint.sourceEntityType` and `targetEntityType` (if set) must be valid EntityType IDs | onCreate, onUpdate | – |
 | BR-18 | `ArchitectureLayerDefinition.id` and `ArchitectureDomainDefinition.id` must be unique within the MetamodelConfiguration (shared namespace does not allow conflicts); the `name` of a layer is unique regardless of case and has 1–100 characters (409 `name-taken`); an instance has at most 20 layers; imported layers are read-only; in `import-only` layer writes are rejected (403 `metamodel-locked`) | onCreate, onUpdate, onDelete | US-057 AC4 |
-| BR-19 | `CreationStep.stepId` must be unique within the `creationSteps` list of an EntityType | onCreate, onUpdate | – |
-| BR-20 | `CreationStep.propertyCategory`, if set, must correspond to an existing `PropertyDefinition.category` value of the associated EntityType | onCreate, onUpdate | – |
-| BR-21 | `CreationStep.connectionType`, if set, must be a valid EntityType ID with `isConnection=true` in the same MetamodelConfiguration | onCreate, onUpdate | – |
-| BR-22 | When the creation wizard is started (`creationSteps` not empty): the entity is persisted only after clicking "Finish"; a cancellation (ESC or X) creates no entity and leaves no state in the repository | onEntityCreate | – |
 | BR-23 | `readRoles` and `writeRoles` reference authorization role IDs, never business roles; an authorization role referenced there cannot be deleted; every entry of `writeRoles` must be contained in `readRoles` | onCreate, onUpdate; onDelete of the role | REQ-124, ADR-032 DM-9 |
 | BR-24 | `PropertyDefinition.sqlColumnName` is derived from `name` on creation (lowercase snake_case; on collision a numeric suffix is appended), is unique across all property definitions and never changes afterwards, also not when the property is renamed | onCreate, onUpdate | ADR-034 DM-6 |
 | BR-26 | A property is mapped at most once in the base type chain of an EntityType, its base types and its subtypes; the scope of a mapping is the scope of its PropertyDefinition, and organization PropertyDefinitions may be mapped to built-in and imported EntityTypes, whose own content stays read-only | onCreate, onUpdate, onImport | ADR-002, ADR-049 |
@@ -490,3 +462,4 @@ Version 1.19.0 (change `us-033-metamodel-file-import`, owner decisions 2026-12-2
 | 1.17.0 | 2026-12-06 | Change api-2-if-match-shared-resources | Versions of the property visibility, the override roles, the person metatype, the history visibility and the labels per language; `If-Match` is required on all writes of the metamodel (ADR-052) |
 | 1.18.0 | 2026-12-07 | Change us-073-entity-mentions | `mentionableBeforeGoLive` per element EntityType: the search for entity mentions offers the proposed entities of the type before the go-live, off by default, not inherited, kept by a re-import (owner decision 2026-12-07) |
 | 1.19.0 | 2026-12-29 | Change us-033-metamodel-file-import | Own content can come from a file of the export; packages of the file are installed or brought to its version; overwriting keeps what only the instance has; `metamodel_package_imports` unique per `(batch_id, package_id)` |
+| 1.20.0 | 2027-01-02 | Change us-141-batch-dry-run | `creationSteps`, the sub-object `CreationStep` and BR-19 to BR-22 removed, never implemented: entities are captured in the row of the catalog and in the properties panel (owner decision 2027-01-02, REQ-066) |

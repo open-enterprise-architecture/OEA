@@ -5,7 +5,7 @@
 Traceability from use cases through requirements to user stories, derived from the
 frontmatter and reference sections of the artifacts.
 
-**Total UCs**: 26 | **Total REQs**: 242 | **Total USs**: 188
+**Total UCs**: 26 | **Total REQs**: 244 | **Total USs**: 190
 
 ---
 
@@ -132,7 +132,6 @@ frontmatter and reference sections of the artifacts.
 | [REQ-037](req/REQ-037-architecture-metamodel-extension.md) | Solution-specific metamodel extension | functional | should | [US-037](user-stories/US-037-try-out-architecture-metamodel.md), [US-154](user-stories/US-154-metamodel-change-in-solutions.md), [US-156](user-stories/US-156-metamodel-change-per-plateau.md) |
 | [REQ-058](req/REQ-058-export-metamodel.md) | Export metamodel configuration | functional | should | [US-078](user-stories/US-078-export-metamodel-configuration.md) |
 | [REQ-059](req/REQ-059-viewpoint-import-export.md) | Import and export viewpoints | functional | should | [US-079](user-stories/US-079-export-and-import-viewpoint.md) |
-| [REQ-066](req/REQ-066-entity-creation-workflow.md) | Configurable entity creation workflows (wizard) | functional | must | [US-069](user-stories/US-069-creation-wizard.md) |
 | [REQ-067](req/REQ-067-arc42-chapter-collection.md) | Configure Arc42ChapterCollection in the metamodel | functional | should | [US-070](user-stories/US-070-configure-arc42-chapter-collection.md) |
 | [REQ-076](req/REQ-076-bpmn-process-types-metamodel.md) | BPMN process elements and OrganizationalUnit in the metamodel | functional | must | [US-074](user-stories/US-074-create-process-diagram-and-place-bpmn-elements.md) |
 | [REQ-079](req/REQ-079-multilingual-user-interface.md) | Multilingual user interface (i18n) | functional | should | [US-081](user-stories/US-081-switch-language.md) |
@@ -147,6 +146,7 @@ frontmatter and reference sections of the artifacts.
 | [REQ-196](req/REQ-196-user-manual.md) | Multilingual user manual per release | non-functional | must | – |
 | [REQ-232](req/REQ-232-architecture-layers.md) | Maintain architecture layers | functional | should | – |
 | [REQ-233](req/REQ-233-starter-packages.md) | Import and update the shipped starter packages | functional | must | – |
+| [REQ-243](req/REQ-243-mandatory-connections.md) | Mandatory connections | functional | must | [US-189](user-stories/US-189-mandatory-connections.md) |
 
 ### [UC-05](use-cases/UC-05-describe-architecture-vision.md): Describe the Architecture Vision of a Change Initiative
 
@@ -159,7 +159,7 @@ frontmatter and reference sections of the artifacts.
 | [REQ-040](req/REQ-040-capture-entity-deltas.md) | Capture the EntityDeltas of a solution | functional | must | [US-040](user-stories/US-040-delta-new-entity.md), [US-041](user-stories/US-041-delta-modified.md), [US-042](user-stories/US-042-delta-retiring.md), [US-045](user-stories/US-045-delta-new-entity-diagram.md), [US-152](user-stories/US-152-solution-go-live.md), [US-153](user-stories/US-153-resolve-open-issues.md), [US-157](user-stories/US-157-plateau-solutions-go-live.md), [US-168](user-stories/US-168-presence-and-concurrent-editing.md), [US-169](user-stories/US-169-save-solution-changes-offline.md), [US-177](user-stories/US-177-change-proposed-entity.md) |
 | [REQ-041](req/REQ-041-diff-view.md) | Diff view of current state vs. target state of a solution | functional | should | [US-043](user-stories/US-043-diff-view.md) |
 | [REQ-042](req/REQ-042-conflict-warning-parallel-solutions.md) | Conflict warning for parallel EntityDeltas | functional | should | [US-044](user-stories/US-044-conflict-warning.md) |
-| [REQ-066](req/REQ-066-entity-creation-workflow.md) | Configurable entity creation workflows (wizard) | functional | must | [US-069](user-stories/US-069-creation-wizard.md) |
+| [REQ-066](req/REQ-066-entity-creation-workflow.md) | Capture an entity in the catalog and in the diagram | functional | must | [US-069](user-stories/US-069-capture-entity-in-catalog.md) |
 | [REQ-072](req/REQ-072-canvas-rendering-latency.md) | Canvas rendering latency (load and render diagram) | non-functional | must | – |
 | [REQ-073](req/REQ-073-system-availability.md) | System availability (uptime SLA) | non-functional | must | – |
 | [REQ-074](req/REQ-074-concurrent-user-scalability.md) | Concurrent users and scalability | non-functional | should | – |
@@ -190,7 +190,7 @@ frontmatter and reference sections of the artifacts.
 | [REQ-049](req/REQ-049-join-mode-runtime.md) | Switch the join mode of a catalog at runtime | functional | must | [US-050](user-stories/US-050-switch-join-mode.md) |
 | [REQ-050](req/REQ-050-catalog-navigation-tree.md) | Place a catalog in the navigation tree | functional | should | [US-054](user-stories/US-054-catalog-navigation-tree.md) |
 | [REQ-065](req/REQ-065-n-connection-catalog-join.md) | Catalog join for connection-type primaries and n-connection traversal | functional | should | [US-080](user-stories/US-080-catalog-join-connection-type-primary.md) |
-| [REQ-066](req/REQ-066-entity-creation-workflow.md) | Configurable entity creation workflows (wizard) | functional | must | [US-069](user-stories/US-069-creation-wizard.md) |
+| [REQ-066](req/REQ-066-entity-creation-workflow.md) | Capture an entity in the catalog and in the diagram | functional | must | [US-069](user-stories/US-069-capture-entity-in-catalog.md) |
 | [REQ-071](req/REQ-071-catalog-query-latency.md) | Catalog query latency | non-functional | must | – |
 | [REQ-073](req/REQ-073-system-availability.md) | System availability (uptime SLA) | non-functional | must | – |
 | [REQ-074](req/REQ-074-concurrent-user-scalability.md) | Concurrent users and scalability | non-functional | should | – |
@@ -208,6 +208,8 @@ frontmatter and reference sections of the artifacts.
 | [REQ-231](req/REQ-231-delete-and-restore-entities.md) | Delete and restore entities | functional | must | – |
 | [REQ-239](req/REQ-239-delete-catalog.md) | Delete a catalog | functional | should | [US-184](user-stories/US-184-delete-catalog.md) |
 | [REQ-242](req/REQ-242-release-for-web-portal.md) | Release of content for the web portal | functional | must | [US-186](user-stories/US-186-release-repository-for-portal.md), [US-187](user-stories/US-187-view-diagram-in-portal.md), [US-188](user-stories/US-188-release-solution-plateau-for-portal.md) |
+| [REQ-243](req/REQ-243-mandatory-connections.md) | Mandatory connections | functional | must | [US-189](user-stories/US-189-mandatory-connections.md) |
+| [REQ-244](req/REQ-244-edit-in-catalog-table.md) | Edit values in the table of the catalog | functional | must | [US-190](user-stories/US-190-edit-rows-in-catalog.md) |
 
 ### [UC-07](use-cases/UC-07-create-and-use-dashboard.md): Create, Configure and Use a Dashboard in the Web Portal
 
@@ -244,7 +246,7 @@ frontmatter and reference sections of the artifacts.
 | [REQ-063](req/REQ-063-n-connection-canvas-rendering.md) | n-Connection canvas rendering (3-dot indicator + connection panel) | functional | should | [US-066](user-stories/US-066-n-connection-indikator.md), [US-067](user-stories/US-067-connection-panel.md), [US-187](user-stories/US-187-view-diagram-in-portal.md) |
 | [REQ-064](req/REQ-064-gdpr-catalog-filter.md) | GDPR catalog filter on data flows (personalDataCategories) | functional | should | [US-068](user-stories/US-068-gdpr-catalog-filter.md), [US-181](user-stories/US-181-export-catalog-csv.md) |
 | [REQ-065](req/REQ-065-n-connection-catalog-join.md) | Catalog join for connection-type primaries and n-connection traversal | functional | should | [US-080](user-stories/US-080-catalog-join-connection-type-primary.md) |
-| [REQ-066](req/REQ-066-entity-creation-workflow.md) | Configurable entity creation workflows (wizard) | functional | must | [US-069](user-stories/US-069-creation-wizard.md) |
+| [REQ-066](req/REQ-066-entity-creation-workflow.md) | Capture an entity in the catalog and in the diagram | functional | must | [US-069](user-stories/US-069-capture-entity-in-catalog.md) |
 | [REQ-227](req/REQ-227-catalog-csv-export.md) | Export of a catalog as CSV | functional | should | [US-181](user-stories/US-181-export-catalog-csv.md) |
 
 ### [UC-09](use-cases/UC-09-document-solution-architecture-arc42.md): Document an Entity in a Structured Way
@@ -460,6 +462,7 @@ frontmatter and reference sections of the artifacts.
 | [REQ-177](req/REQ-177-external-id-ownership.md) | Ownership of external ID namespaces | business-rule | should | – |
 | [REQ-186](req/REQ-186-rate-limits-resource-quotas.md) | Rate limiting and resource quotas | non-functional | must | – |
 | [REQ-193](req/REQ-193-generic-error-responses.md) | Generic error responses without internal details | interface | must | – |
+| [REQ-243](req/REQ-243-mandatory-connections.md) | Mandatory connections | functional | must | [US-189](user-stories/US-189-mandatory-connections.md) |
 
 ### [UC-23](use-cases/UC-23-manage-roles-and-role-assignments.md): Manage Roles and Role Assignments
 
@@ -563,7 +566,7 @@ frontmatter and reference sections of the artifacts.
 
 | Type | Count |
 |---|---|
-| functional | 177 |
+| functional | 179 |
 | non-functional | 22 |
 | constraint | 16 |
 | business-rule | 12 |
@@ -578,9 +581,9 @@ frontmatter and reference sections of the artifacts.
 | UC-01 | 12 | 43 |
 | UC-02 | 8 | 26 |
 | UC-03 | 9 | 32 |
-| UC-04 | 14 | 60 |
-| UC-05 | 18 | 105 |
-| UC-06 | 16 | 73 |
+| UC-04 | 15 | 68 |
+| UC-05 | 17 | 97 |
+| UC-06 | 17 | 78 |
 | UC-07 | 10 | 44 |
 | UC-08 | 7 | 29 |
 | UC-09 | 14 | 104 |
@@ -601,7 +604,7 @@ frontmatter and reference sections of the artifacts.
 | UC-24 | 12 | 170 |
 | UC-25 | 6 | 57 |
 | UC-26 | 1 | 8 |
-| **Total** | | **1102** |
+| **Total** | | **1107** |
 
 ## 5. Coverage Gaps
 
