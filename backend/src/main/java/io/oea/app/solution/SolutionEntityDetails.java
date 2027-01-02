@@ -229,7 +229,11 @@ public class SolutionEntityDetails {
 				this.imported.isImported(entityId));
 		return new Details(entityId, name, description,
 				new EntityViews.Type(head.metatypeId(), head.metatypeName(), nonNull(head.metatypeAbbreviation())),
-				false, head.version(), shown, this.valueRead.missingMandatory(head.metatypeId(), have), null, null,
+				false, head.version(), shown,
+				java.util.stream.Stream.concat(this.valueRead.missingMandatory(head.metatypeId(), have).stream(),
+						this.valueRead.missingConnections(List.of(entityId)).getOrDefault(entityId, List.of()).stream())
+					.toList(),
+				null, null,
 				this.views.counts(entityId), this.views.diagramCount(entityId, false), solution.id(),
 				solution.name(), lifecycle,
 				(changedBy != null) ? new ChangedBy(changedBy.solutionId(), changedBy.name()) : null, null,

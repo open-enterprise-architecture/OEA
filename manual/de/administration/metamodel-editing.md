@@ -2,7 +2,7 @@
 title: Metamodell bearbeiten
 covers:
   screens: [SCR-030, SCR-031]
-  stories: [US-075, US-076, US-032, US-057, US-034, US-035, US-036, US-037, US-135, US-090, US-091, US-092, US-093, US-137, US-140, US-154, US-156, US-070, US-073, US-079]
+  stories: [US-075, US-076, US-032, US-057, US-034, US-035, US-036, US-037, US-135, US-090, US-091, US-092, US-093, US-137, US-140, US-154, US-156, US-070, US-073, US-079, US-189]
 ---
 
 # Metamodell bearbeiten
@@ -70,6 +70,22 @@ Ein Verbindungstyp der Instanz kann als *Komposition* gekennzeichnet sein. Ordne
 2. Wähle *Speichern*. Die Kennzeichnung zu ändern ist eine Änderung des Typs und erhöht seine Version.
 
 Höchstens ein Verbindungstyp der Instanz ist die Komposition; einen zweiten, einen Entitätstyp oder einen Typ einer Lösungserweiterung zu kennzeichnen wird abgelehnt. Das Starterpaket bringt den Verbindungstyp *Komposition* mit, bereits gekennzeichnet und ohne Einschränkung seiner Endpunkte. Der eingebaute Entitätstyp *Ordnungshilfe* ist schreibgeschützt und hat keine Eigenschaften; er kann weder Basistyp noch erlaubte Quelle oder erlaubtes Ziel sein.
+
+### Pflichtverbindungen {#mandatory-connections}
+
+Manche Angaben sind eine Beziehung und kein Wert: Jede Anwendung soll zum Beispiel zu einer Domäne gehören. Domänen sind Entitäten eines eigenen Entitätstyps. Für eine solche Regel machst du die Verbindung zur Pflicht.
+
+1. Öffne den Entitätstyp, der die Verbindung braucht, auch einen importierten, und wähle im Abschnitt *Pflichtverbindungen* die Schaltfläche *Pflichtverbindung hinzufügen*.
+2. Wähle den *Verbindungstyp*. Die Liste bietet die Typen an, die diesen Entitätstyp erlauben, mit der Richtung: *ausgehend*, wenn die Entität die Quelle ist, *eingehend*, wenn sie das Ziel ist.
+3. Wähle bei Bedarf den *Typ am anderen Ende*, zum Beispiel *Domäne*. *Beliebiger Typ* lässt jede Verbindung dieses Typs gelten.
+4. Wähle *Speichern*.
+
+- Die Regel gilt auch für die Untertypen und zeigt dort *Geerbt von*. Ein Untertyp des Verbindungstyps oder des Typs am anderen Ende erfüllt sie.
+- Bestehende Entitäten bleiben. Eine ohne die Verbindung ist **unvollständig**: Ihre Details, ihre Form im Diagramm und das [Meldungsprotokoll](../usage/interface#message-log) nennen die fehlende Verbindung.
+- Wer eine unvollständige Entität ändert, braucht die Verbindung, außer sie kommt im selben Schritt dazu. Ein Batch meldet `MANDATORY_CONNECTION_MISSING`, siehe [Entitäten im Batch schreiben](../usage/entities-batch#mandatory-connections).
+- Die letzte Verbindung, die eine Regel erfüllt, lässt sich nicht löschen, und auch nicht die Entität an ihrem anderen Ende. Lege zuerst eine andere an.
+- Der Verbindungstyp muss den Entitätstyp weiterhin erlauben. Ihn anders zu ändern oder einen Typ zu löschen, den eine Regel nennt, wird abgelehnt, bis du die Regel entfernst.
+- Ein Entitätstyp hat höchstens 20 eigene Pflichtverbindungen.
 
 ### Basistypen
 

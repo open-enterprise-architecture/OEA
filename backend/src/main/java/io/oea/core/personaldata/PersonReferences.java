@@ -102,6 +102,8 @@ public final class PersonReferences {
 				"created_at");
 		add(list, "metatype_property_mappings", "property-mapping", "t.id", "m.name",
 				" JOIN metatypes m ON m.id = t.metatype_id", "created_by", "created", "created_at");
+		add(list, "metatype_mandatory_connections", "mandatory-connection", "t.id", "m.name",
+				" JOIN metatypes m ON m.id = t.metatype_id", "created_by", "created", "created_at");
 		add(list, "metamodel_package_imports", "package-import", "t.id", "t.package_id", "", "imported_by_person_id",
 				"imported", "imported_at");
 		add(list, "continuum_package_imports", "package-import", "t.id", "t.package_id", "", "imported_by", "imported",

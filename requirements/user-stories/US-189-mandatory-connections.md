@@ -2,7 +2,7 @@
 
 **ID**: US-189
 **Story Points**: 8
-**Status**: accepted
+**Status**: done
 **Sprint**: S30
 
 ## Story

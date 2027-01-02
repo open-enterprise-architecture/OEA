@@ -1260,6 +1260,46 @@ components:
                 properties:
                   direction:       { type: string, enum: [source, target] }
                   allowedMetatype: { $ref: '#/components/schemas/MetatypeSummary' }
+            mandatoryConnections:
+              type: array
+              readOnly: true
+              description: |
+                The connections an entity of this element metatype must have, own ones and those
+                inherited from the base types (US-189, REQ-243), by connection metatype name.
+                Ignored in packages
+              items: { $ref: '#/components/schemas/MandatoryConnection' }
+
+    MandatoryConnection:
+      type: object
+      required: [id, connectionMetatype, direction, otherMetatype, inheritedFrom]
+      description: |
+        A rule of an element metatype: every entity needs at least one active connection of the
+        connection metatype or a subtype (US-189, REQ-243).
+      properties:
+        id:                 { type: string, format: uuid }
+        connectionMetatype: { $ref: '#/components/schemas/MetatypeSummary' }
+        direction:
+          type: string
+          enum: [outgoing, incoming]
+          description: "`outgoing`: the entity is the source of the connection; `incoming`: its target"
+        otherMetatype:
+          oneOf:
+            - $ref: '#/components/schemas/MetatypeSummary'
+            - type: 'null'
+          description: The metatype at the other end, which its subtypes fulfil too; `null` for any
+        inheritedFrom:
+          oneOf:
+            - $ref: '#/components/schemas/MetatypeSummary'
+            - type: 'null'
+          description: The base type that holds the rule; `null` for an own rule
+
+    MandatoryConnectionWrite:
+      type: object
+      required: [connectionMetatypeId, direction]
+      properties:
+        connectionMetatypeId: { type: string, format: uuid }
+        direction:            { type: string, enum: [outgoing, incoming] }
+        otherMetatypeId:      { type: [string, 'null'], format: uuid, description: "`null` or absent for any metatype" }
 
     # ── Metamodel configurations (US-035, US-037) ───────────────────────────────
     MetamodelEditMode:
@@ -4032,7 +4072,7 @@ components:
         orientation: { $ref: '#/components/schemas/DiagramShapeOrientation' }
         missingMandatory:
           type: array
-          description: Names of the mandatory properties without a value, ordered by name
+          description: Names of the mandatory properties without a value, ordered by name, then the missing mandatory connections as "Belongs To → Domain" (outgoing) or "Belongs To ← Domain" (incoming)
           items: { type: string }
         conflict: { type: boolean, description: "True when the viewpoint of the diagram does not allow the metatype of the entity" }
         assignments:
@@ -4995,7 +5035,7 @@ components:
           items: { $ref: '#/components/schemas/PropertyValue' }
         missingMandatory:
           type: array
-          description: Names of the mandatory properties without a value, ordered by name
+          description: Names of the mandatory properties without a value, ordered by name, then the missing mandatory connections as in `DiagramShape`
           items: { type: string }
         nameWritable:
           type: boolean
@@ -6696,12 +6736,13 @@ components:
       required: [severity, kind, entityId, deltaId, entityName, metatypeId, metatypeName, field, label, solution, issueId]
       description: |
         One data problem (US-172, REQ-222). `entityId` is `null` for an entity that a solution only proposes,
-        which has a `deltaId` instead. `field` is `name`, `description` or the ID of a property definition;
-        `label` is the label of the field in the caller's language. The client words the message from `kind`
+        which has a `deltaId` instead. `field` is `name`, `description`, the ID of a property definition or, for
+        `mandatory-connection-missing`, the ID of the rule; `label` is the label of the field in the caller's
+        language, or the missing connection as in `missingMandatory`. The client words the message from `kind`
         and `label`. A row names no diagram, because an entity can be drawn on many.
       properties:
         severity:     { type: string, enum: [error, warning] }
-        kind:         { type: string, enum: [mandatory-missing, recommended-missing, invalid-value, not-in-metamodel] }
+        kind:         { type: string, enum: [mandatory-missing, mandatory-connection-missing, recommended-missing, invalid-value, not-in-metamodel] }
         entityId:     { type: [integer, 'null'] }
         deltaId:      { type: [string, 'null'], format: uuid }
         entityName:   { type: string }
@@ -7444,7 +7485,7 @@ components:
     # ── Export of the metamodel configuration (change us-078-metamodel-export) ─────────────
     MetamodelExport:
       type: object
-      required: [format, formatVersion, exportedAt, oeaVersion, sourceInstance, content, packages, architectureLayers, propertyCategories, propertyDefinitions, metatypes, viewpoints, packageAdditions, organizationModel, lineageModel, continuumModel, documentCollections, organizationI18nBundles]
+      required: [format, formatVersion, exportedAt, oeaVersion, sourceInstance, content, packages, architectureLayers, propertyCategories, propertyDefinitions, metatypes, viewpoints, packageAdditions, mandatoryConnections, organizationModel, lineageModel, continuumModel, documentCollections, organizationI18nBundles]
       description: |
         The file of `exportMetamodelPackage`, an own format next to the package format
         (`MetamodelPackage`), without `packageId`: it holds the content of one instance with the
@@ -7500,6 +7541,11 @@ components:
             mappings and overrides of the necessity, ADR-049), in both contents; the mappings
             of a package are in the metatype
           items: { $ref: '#/components/schemas/MetamodelExportAddition' }
+        mandatoryConnections:
+          type: array
+          maxItems: 10000
+          description: The mandatory connections of all element metatypes, in both contents, ordered by metatype ID, then ID (US-189)
+          items: { $ref: '#/components/schemas/MetamodelExportMandatoryConnection' }
         organizationModel:  { $ref: '#/components/schemas/MetamodelExportOrganizationModel' }
         lineageModel:       { $ref: '#/components/schemas/MetamodelExportLineageModel' }
         continuumModel:     { $ref: '#/components/schemas/MetamodelExportContinuumModel' }
@@ -7638,6 +7684,16 @@ components:
           type: array
           maxItems: 10000
           items: { $ref: '#/components/schemas/MetamodelExportMapping' }
+
+    MetamodelExportMandatoryConnection:
+      type: object
+      required: [id, metatypeId, connectionMetatypeId, direction]
+      properties:
+        id:                   { type: string, format: uuid }
+        metatypeId:           { type: string, format: uuid, description: "The metatype whose entities need the connection" }
+        connectionMetatypeId: { type: string, format: uuid }
+        direction:            { type: string, enum: [outgoing, incoming] }
+        otherMetatypeId:      { type: string, format: uuid, description: "Omitted when any metatype is allowed at the other end" }
 
     MetamodelExportViewpoint:
       type: object
@@ -7831,7 +7887,7 @@ components:
           description: "The kind and the ID in the file (`metatype:<uuid>`, `package:<packageId>`), or the kind alone for the single entries"
         kind:
           type: string
-          enum: [package, architectureLayer, propertyCategory, propertyDefinition, metatype, viewpoint, documentCollection, packageAddition, packageLabels, organizationModel, lineageModel, continuumModel]
+          enum: [package, architectureLayer, propertyCategory, propertyDefinition, metatype, viewpoint, documentCollection, packageAddition, mandatoryConnection, packageLabels, organizationModel, lineageModel, continuumModel]
         id:   { type: [string, 'null'], format: uuid, description: "The ID in the file; null for a package and the single entries" }
         name: { type: string, description: "The name of the element, the ID of the package, or the name of the kind" }
         status: { type: string, enum: [new, changed, unchanged, blocked] }
@@ -8012,7 +8068,7 @@ components:
       type: object
       required: [kind, created, updated]
       properties:
-        kind:    { type: string, enum: [package, architectureLayer, propertyCategory, propertyDefinition, metatype, viewpoint, documentCollection, packageAddition, packageLabels, organizationModel, lineageModel, continuumModel] }
+        kind:    { type: string, enum: [package, architectureLayer, propertyCategory, propertyDefinition, metatype, viewpoint, documentCollection, packageAddition, mandatoryConnection, packageLabels, organizationModel, lineageModel, continuumModel] }
         created: { type: integer, minimum: 0 }
         updated: { type: integer, minimum: 0 }
 
@@ -15346,7 +15402,10 @@ paths:
         expected version, optionally name, description and values) and the description and values
         of the new entities, in the same transaction, with the checks and the audit of a batch
         update (`entity.updated`): metamodel and property visibility (403 for the whole save),
-        mandatory values required for a changed entity (422 `MANDATORY_MISSING`), history. A
+        mandatory values required for a changed entity (422 `MANDATORY_MISSING`), history. A changed
+        entity also needs its mandatory connections, a new connection of the request counts, and a
+        removed connection must not be the last one that fulfils a rule
+        (422 `MANDATORY_CONNECTION_MISSING`, US-189). A
         change names an entity that a shape of the same request shows, once (422 otherwise). A
         changed entity with an open issue of a solution answers 409 `entity-blocked`; an entity
         whose current version differs from `expectedVersion` answers 409
@@ -16439,7 +16498,8 @@ paths:
       description: |
         The problems of the data that the caller may read (US-172 AC1, REQ-222, REQ-149): a missing
         mandatory value of an active entity or connection (`mandatory-missing`, severity `error`), a missing
-        recommended value (`recommended-missing`, `warning`), and the open issues of solutions that still
+        recommended value (`recommended-missing`, `warning`), a missing mandatory connection of an active
+        entity (`mandatory-connection-missing`, `error`, US-189; not for proposed ones), and the open issues of solutions that still
         hold (`invalid-value`, `not-in-metamodel`, `mandatory-missing`; `error`). An entity that an open
         solution only proposes (a delta `new` of a solution in `draft`, `proposed`, `approved` or
         `in-progress`) is listed with its missing values against the current rules; its row names the
@@ -17071,7 +17131,8 @@ paths:
         imported metatypes give 409 `read-only-metatype`. A changed base type removes the
         values of properties no longer inherited and marks entities that miss a newly
         inherited mandatory property. When properties are no longer inherited, affected active
-        solutions need `solutionDecisions` (US-154).
+        solutions need `solutionDecisions` (US-154). A change that no longer allows a mandatory
+        connection at the ends of its connection type gives 409 `conflict` naming it (US-189).
       tags: [Metamodel]
       x-oea-authorization: {"access": "permission", "anyOfPermissions": ["metamodel:write", "solution-metamodel:write"], "conditions": [{"when": "the metatype belongs to the instance configuration (MetatypeWrite.configId on creation)", "permissions": ["metamodel:write"]}, {"when": "the metatype belongs to a solution extension (MetatypeWrite.configId on creation)", "permissions": ["solution-metamodel:write"]}]}
       parameters:
@@ -17112,7 +17173,8 @@ paths:
         deleted ones), no catalog uses it as primary metatype, no metatype has it as base
         type, no property definition uses it as `scopingConnectionType` and it is not the person
         metatype of connection-scoped visibility (409 `in-use` with
-        `count`, the number of entities or properties).
+        `count`, the number of entities or properties), and no mandatory connection of another
+        metatype names it (409 `in-use`, US-189). Its own mandatory connections are deleted with it.
       tags: [Metamodel]
       x-oea-authorization: {"access": "permission", "anyOfPermissions": ["metamodel:write", "solution-metamodel:write"], "conditions": [{"when": "the metatype belongs to the instance configuration (MetatypeWrite.configId on creation)", "permissions": ["metamodel:write"]}, {"when": "the metatype belongs to a solution extension (MetatypeWrite.configId on creation)", "permissions": ["solution-metamodel:write"]}]}
       parameters:
@@ -17247,6 +17309,77 @@ paths:
         '409': { $ref: '#/components/responses/MetamodelConflict' }
         '412': { $ref: '#/components/responses/PreconditionFailed' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /metamodel/metatypes/{id}/mandatory-connections:
+    post:
+      operationId: createMandatoryConnection
+      summary: Make a connection mandatory for the entities of a metatype
+      description: |
+        Every entity of the element metatype and its subtypes then needs an active connection of the
+        connection metatype in the direction, with `otherMetatypeId` at the other end if given
+        (US-189, REQ-243). Possible for every scope of the instance metamodel; 403 `metamodel-locked`
+        in the lock mode. No entity changes: those without the connection are incomplete
+        (`missingMandatory`, `listDataProblems`), and their next change needs it.
+
+        422 names the field: an unknown type, a connection metatype as `id` (`metatypeId`), an element
+        metatype as `connectionMetatypeId`, a type of a solution extension, a connection metatype that
+        does not allow the types at its ends, and the 21st rule of a metatype. 409 `conflict` when the
+        metatype or one of its base types has the same rule. The version of the metatype grows.
+        Audited as `metamodel.mandatory-connection-created`.
+      tags: [Metamodel]
+      x-oea-authorization: {"access": "permission", "permissions": ["metamodel:write"]}
+      parameters:
+        - $ref: '#/components/parameters/UuidIdParam'
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MandatoryConnectionWrite' }
+      responses:
+        '201':
+          description: Rule created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MandatoryConnection' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/MetamodelForbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/MetamodelConflict' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /metamodel/metatypes/{id}/mandatory-connections/{ruleId}:
+    delete:
+      operationId: deleteMandatoryConnection
+      summary: Remove a mandatory connection of a metatype
+      description: |
+        Removes an own rule of the metatype; an inherited one is removed at its base type (404 here).
+        No entity changes. The version of the metatype grows. Audited as
+        `metamodel.mandatory-connection-deleted`.
+      tags: [Metamodel]
+      x-oea-authorization: {"access": "permission", "permissions": ["metamodel:write"]}
+      parameters:
+        - $ref: '#/components/parameters/UuidIdParam'
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
+        - name: ruleId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '204':
+          description: Removed
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/MetamodelForbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
         '428': { $ref: '#/components/responses/PreconditionRequired' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
@@ -20546,6 +20679,9 @@ paths:
         more than 100 entries gives 400. A second preferred standard or the same SBB twice from
         the category gives 422 `TRM_PREFERRED_NOT_UNIQUE` or `TRM_SBB_NOT_EXCLUSIVE`.
 
+        A category or an SBB that would lack a mandatory connection afterwards gives 422
+        `MANDATORY_CONNECTION_MISSING` naming `connections` (US-189).
+
         For an imported category a changed `name` or `description` or a removed imported
         assignment gives 422 `IMPORTED_READ_ONLY` (after 428 and 412, before 409); own
         assignments, the evaluation criteria and the review date stay writable. An open issue of a
@@ -20678,7 +20814,7 @@ paths:
         and us-109-patterns-reference-architectures), with the
         checks, rules and audit of the batch: name 1 to 255 characters and not blank,
         description at most 2000, values against their definitions, mandatory properties
-        (`MANDATORY_MISSING`), the endpoints (`TARGET_NOT_ALLOWED`, `TARGET_NOT_FOUND` for a
+        (`MANDATORY_MISSING`), mandatory connections (`MANDATORY_CONNECTION_MISSING`, US-189), the endpoints (`TARGET_NOT_ALLOWED`, `TARGET_NOT_FOUND` for a
         deleted or unknown target) and the rules of the continuum (`INDUSTRY_REQUIRED` for an ABB
         or a reference architecture on the industry level, `PROBLEM_REQUIRED` for a pattern
         without its problem); the entity and its connections are audited as `entity.created` with
@@ -23731,7 +23867,8 @@ paths:
         merged by property definition, not replaced. A field that is not sent stays; a `value`
         that is empty removes the value. A mandatory property without a value, also one that was
         missing before the write, must be completed (422 naming `properties[i]` for a value of the
-        request, else `properties`). A structuring aid and a connection end are not changed here.
+        request, else `properties`), and a missing mandatory connection (422
+        `MANDATORY_CONNECTION_MISSING` naming `connections`, US-189) must be created first. A structuring aid and a connection end are not changed here.
 
         `If-Match` with the version read is required: 428 without it, 412 `stale-version` for another
         version (the answer names `currentVersion`). A write that changes nothing answers 200 with the
@@ -23829,7 +23966,9 @@ paths:
         the entity changed meanwhile. An imported entity or connection, or a cascade (children,
         connections) that holds one, is rejected with 422 `IMPORTED_READ_ONLY` naming `entityId`, the
         message naming the first imported entity (change us-108-sbb-governance-protection, ADR-002);
-        an own entity whose cascade deletes only own connections to imported entities is deleted. An
+        an own entity whose cascade deletes only own connections to imported entities is deleted. When
+        an entity that stays would lose its last mandatory connection, 422 `MANDATORY_CONNECTION_MISSING`
+        names the entity and the connection (US-189). An
         open issue of a solution on the entity, a child or a
         connection gives 409 `entity-blocked`, after that 422. Deleting a set that holds a connection of a type
         used as `scopingConnectionType` also needs `visibility-scope:assign` (REQ-161). Deltas
@@ -23885,7 +24024,8 @@ paths:
         the number of such deltas. Changes nothing and locks nothing. An unknown or deleted entity
         gives 404, a structuring aid or an automatic composition connection 422 naming
         `entityId`; an imported entity or a cascade that holds one answers the same 422
-        `IMPORTED_READ_ONLY` as `deleteEntity` (change us-108-sbb-governance-protection), so that the
+        `IMPORTED_READ_ONLY` as `deleteEntity` (change us-108-sbb-governance-protection), and the loss of a
+        last mandatory connection the same `MANDATORY_CONNECTION_MISSING`, so that the
         dialog says it before the deletion.
       tags: [Entities – Write]
       x-oea-authorization: {"access": "permission", "permissions": ["entity:delete"]}
@@ -24144,6 +24284,12 @@ paths:
         a `connection-scoped` property an existing entity in the writer's scope; otherwise the
         whole batch is rejected with 403 (REQ-126, REQ-127). A property not named keeps its value.
 
+        An entity that lacks a mandatory connection of its metatype after the batch is an error
+        `MANDATORY_CONNECTION_MISSING` naming `connections`, and is not written (US-189, REQ-243). A
+        connection of the same batch counts when it is written: such an entity and the connections
+        that could fulfil the rule are written together, so that both or neither stay. A skipped item
+        is not checked.
+
         An item whose external ID belongs to a deleted entity is rejected with
         `EXTERNAL_ID_DELETED`, and an atomic batch changes nothing. Only an `upsert` item of a
         writer who also holds `entity:restore` restores the entity with its cascade and then
@@ -24322,7 +24468,9 @@ paths:
         transaction and marked `autoCreated`; otherwise only the parent is stored and
         `composition.reason` says why. Clearing or changing the parent soft-deletes the
         connection auto-created for the previous parent (`removedConnectionId`), if it is not
-        deleted yet; a connection written by other means stays.
+        deleted yet; a connection written by other means stays. When it is the last one that fulfils
+        a mandatory connection of the child or the previous parent, the change gives 422
+        `MANDATORY_CONNECTION_MISSING` naming `parentEntityId` (US-189).
 
         `If-Match` with the current version of the child is required: 428 without it, 412
         `stale-version` when the entity changed meanwhile. An entity with an open issue of a

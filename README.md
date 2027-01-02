@@ -48,21 +48,21 @@ _Concept: v0.20.2 · Last update: 2027-01-02._
 <!-- AUTO-GENERATED: code -->
 | Language | Files | Code | Tests and stories | Total |
 |---|---:|---:|---:|---:|
-| Java | 1,345 | 82,574 | 151,805 | 234,379 |
-| TypeScript | 720 | 24,245 | 86,484 | 110,729 |
-| Vue | 244 | 41,723 | 0 | 41,723 |
+| Java | 1,352 | 83,419 | 152,738 | 236,157 |
+| TypeScript | 722 | 24,273 | 86,661 | 110,934 |
+| Vue | 245 | 41,931 | 0 | 41,931 |
 | Gherkin (Cucumber) | 128 | 0 | 11,009 | 11,009 |
 | Python | 17 | 2,206 | 441 | 2,647 |
-| SQL | 3 | 2,129 | 0 | 2,129 |
+| SQL | 3 | 2,141 | 0 | 2,141 |
 | JavaScript | 13 | 1,528 | 287 | 1,815 |
 | Shell | 6 | 1,492 | 0 | 1,492 |
 | Batch | 1 | 1,147 | 0 | 1,147 |
 | CSS | 4 | 156 | 0 | 156 |
 | Dockerfile | 1 | 33 | 0 | 33 |
 | HTML | 2 | 30 | 0 | 30 |
-| **Total** | **2,484** | **157,263** | **250,026** | **407,289** |
+| **Total** | **2,494** | **158,356** | **251,136** | **409,492** |
 
-_Lines without blank lines and comments, counted with [cloc](https://github.com/AlDanial/cloc). In addition 138,896 lines of documentation (Markdown, PlantUML) and 57,108 lines of data and configuration (YAML, JSON, XML, SVG)._
+_Lines without blank lines and comments, counted with [cloc](https://github.com/AlDanial/cloc). In addition 139,275 lines of documentation (Markdown, PlantUML) and 57,304 lines of data and configuration (YAML, JSON, XML, SVG)._
 <!-- /AUTO-GENERATED: code -->
 
 **Next step**: the go-live of solutions in project mode and the plateaus with their go-live (S14), which completes Milestone 2.

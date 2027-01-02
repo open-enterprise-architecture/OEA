@@ -7,6 +7,8 @@ import io.oea.app.entity.EntityInput;
 import io.oea.app.entity.EntityValidator;
 import io.oea.app.entity.EntityWriter;
 import io.oea.app.entity.Issue;
+import io.oea.app.entity.MandatoryConnectionException;
+import io.oea.app.entity.MandatoryConnections;
 import io.oea.app.entity.MetatypeRules;
 import io.oea.app.entity.PackageWrite;
 import io.oea.app.entity.TrmRules;
@@ -90,9 +92,12 @@ public class EntityHierarchy {
 
 	private final TrmRules trm;
 
+	private final MandatoryConnections mandatory;
+
 	EntityHierarchy(EntityStore entities, EntityHierarchyStore hierarchy, EntityBlocks blocks, EntityWriter writer,
 			EntityDeletion deletion, MetatypeRuleStore ruleStore, PropertyValueStore values, AuditWriter audit,
-			Clock clock, ImportedEntities imported, TrmRules trm) {
+			Clock clock, ImportedEntities imported, TrmRules trm, MandatoryConnections mandatory) {
+		this.mandatory = mandatory;
 		this.imported = imported;
 		this.trm = trm;
 		this.entities = entities;
@@ -197,10 +202,17 @@ public class EntityHierarchy {
 					new Composition(false, null, UNCHANGED), null);
 		}
 		Instant now = this.clock.instant();
+		MandatoryConnections.Watch watch = (packageWrite != null || entity.parentEntityId() == null) ? null
+				: this.mandatory.watch(this.hierarchy.autoCreatedConnections(entity.parentEntityId(), entity.id()));
 		Integer removed = removeComposition(principal, entity, now);
 		int version = this.entities.updateParent(entity, parentId, principal.personId(), now);
 		Composition composition = (parent == null) ? new Composition(false, null, CLEARED)
 				: composition(principal, rules, parent, entity, agent);
+		MandatoryConnections.Gap opened = (watch != null) ? this.mandatory.opened(watch) : null;
+		if (opened != null) {
+			MandatoryConnectionException ex = new MandatoryConnectionException("parentEntityId", opened);
+			throw new InvalidHierarchyException("parentEntityId", MandatoryConnectionException.CODE, ex.getMessage());
+		}
 		audit(principal, entity, version, entity.parentEntityId(), parentId, composition.connectionId(),
 				removed, agent);
 		return new ParentResult(entity.id(), version, parentId, composition, removed);

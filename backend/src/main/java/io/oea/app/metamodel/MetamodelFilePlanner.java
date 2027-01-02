@@ -165,6 +165,9 @@ public class MetamodelFilePlanner {
 	record AdditionOp(UUID metatypeId, List<MappingWrite> mappings) {
 	}
 
+	record MandatoryConnectionOp(UUID id, UUID metatypeId, UUID connectionMetatypeId, String direction, UUID otherMetatypeId) {
+	}
+
 	record ViewpointOp(UUID fileId, UUID targetId, ViewpointStore.Fields fields) {
 	}
 
@@ -469,6 +472,7 @@ public class MetamodelFilePlanner {
 					Mapping::id);
 			unique("viewpoints", this.f.viewpoints(), Viewpoint::id);
 			unique("documentCollections", this.f.documentCollections(), DocumentCollection::id);
+			unique("mandatoryConnections", this.f.mandatoryConnections(), MetamodelExporter.MandatoryConnection::id);
 			unique("packageAdditions", this.f.additions(), Addition::metatypeId);
 			unique("packages", this.f.packages(), PackageRef::packageId);
 		}
@@ -717,6 +721,7 @@ public class MetamodelFilePlanner {
 			properties(properties);
 			metatypes(metatypes);
 			additions();
+			mandatoryConnections();
 			viewpoints(viewpoints);
 			collections(collections);
 			models();
@@ -1401,6 +1406,53 @@ public class MetamodelFilePlanner {
 		}
 
 		// ── additions ─────────────────────────────────────────────────────────
+
+		/**
+		 * The rules are compared by what they say, not by their ID, and only added (design D7 of
+		 * us-189-mandatory-connections). Whether the connection metatypes allow them is checked over the result of the
+		 * import, because a choice can hold a part of the file.
+		 */
+		void mandatoryConnections() {
+			Set<String> existing = new HashSet<>();
+			Set<UUID> ids = new HashSet<>();
+			this.t.mandatoryConnections().forEach((rule) -> {
+				existing.add(ruleKey(rule.metatypeId(), rule.connectionMetatypeId(), rule.direction(), rule.otherMetatypeId()));
+				ids.add(rule.id());
+			});
+			Set<String> seen = new HashSet<>();
+			for (MetamodelExporter.MandatoryConnection rule : this.f.mandatoryConnections()) {
+				E entry = entry("mandatoryConnection", "mandatoryConnection:" + rule.id(), rule.id(),
+						nameOfType(rule.metatypeId()) + ": " + nameOfType(rule.connectionMetatypeId())
+								+ ("outgoing".equals(rule.direction()) ? " →" : " ←")
+								+ ((rule.otherMetatypeId() != null) ? " " + nameOfType(rule.otherMetatypeId()) : ""));
+				add(entry);
+				UUID metatype = use(entry, rule.metatypeId());
+				UUID connection = use(entry, rule.connectionMetatypeId());
+				UUID other = (rule.otherMetatypeId() != null) ? use(entry, rule.otherMetatypeId()) : null;
+				if (entry.blocked()) {
+					continue;
+				}
+				UUID aid = io.oea.core.metamodel.BuiltInMetatypes.STRUCTURING_AID;
+				if (!Boolean.FALSE.equals(connectionOf(rule.metatypeId(), metatype))
+						|| !Boolean.TRUE.equals(connectionOf(rule.connectionMetatypeId(), connection))
+						|| aid.equals(metatype) || aid.equals(other)) {
+					entry.block("invalid", "A mandatory connection names an element metatype and a connection metatype.");
+					continue;
+				}
+				String key = ruleKey(metatype, connection, rule.direction(), other);
+				if (!seen.add(key)) {
+					entry.block("invalid", "The mandatory connection occurs twice in the file.");
+					continue;
+				}
+				entry.operation = new MandatoryConnectionOp(ids.contains(rule.id()) ? UUID.randomUUID() : rule.id(),
+						metatype, connection, rule.direction(), other);
+				classify(entry, existing.contains(key));
+			}
+		}
+
+		private static String ruleKey(UUID metatype, UUID connection, String direction, UUID other) {
+			return metatype + "|" + connection + "|" + direction + "|" + other;
+		}
 
 		void additions() {
 			Map<UUID, List<Mapping>> existing = new HashMap<>();

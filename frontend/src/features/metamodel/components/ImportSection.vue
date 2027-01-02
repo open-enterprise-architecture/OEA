@@ -32,6 +32,7 @@ const KINDS: MetamodelFileEntryKind[] = [
   'viewpoint',
   'documentCollection',
   'packageAddition',
+  'mandatoryConnection',
   'packageLabels',
   'organizationModel',
   'lineageModel',

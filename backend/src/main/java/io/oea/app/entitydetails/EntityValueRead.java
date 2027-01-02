@@ -1,5 +1,6 @@
 package io.oea.app.entitydetails;
 
+import io.oea.app.entity.MandatoryConnections;
 import io.oea.app.entity.MetatypeRules;
 import io.oea.app.metamodel.OverrideAccessAudit;
 import io.oea.app.metamodel.PropertyAccess;
@@ -42,8 +43,11 @@ public class EntityValueRead {
 
 	private final Clock clock;
 
+	private final MandatoryConnections mandatory;
+
 	EntityValueRead(PropertyValueStore valueStore, MetatypeRuleStore ruleStore, DiagramShapeStore shapes,
-			OverrideAccessAudit overrideAudit, Clock clock) {
+			OverrideAccessAudit overrideAudit, Clock clock, MandatoryConnections mandatory) {
+		this.mandatory = mandatory;
 		this.valueStore = valueStore;
 		this.ruleStore = ruleStore;
 		this.shapes = shapes;
@@ -104,7 +108,7 @@ public class EntityValueRead {
 
 	/**
 	 * The names of the mandatory properties of the current metatype of each entity that have no
-	 * value, ordered by name ignoring case. Incompleteness is computed, not stored.
+	 * value, ordered by name ignoring case, then its missing mandatory connections. Incompleteness is computed, not stored.
 	 */
 	public Map<Integer, List<String>> missingMandatory(Map<Integer, UUID> metatypes) {
 		Map<Integer, List<String>> missing = new HashMap<>();
@@ -119,7 +123,15 @@ public class EntityValueRead {
 				missing.put(entityId, names);
 			}
 		});
+		// the missing connections follow the properties (design D6 of us-189-mandatory-connections)
+		missingConnections(metatypes.keySet()).forEach((entityId, labels) -> missing.merge(entityId, labels,
+				(names, more) -> java.util.stream.Stream.concat(names.stream(), more.stream()).toList()));
 		return missing;
+	}
+
+	/** The missing mandatory connections of the active ones among the entities, in words. */
+	public Map<Integer, List<String>> missingConnections(java.util.Collection<Integer> entityIds) {
+		return this.mandatory.labels(entityIds);
 	}
 
 	/** The mandatory properties of the metatype whose definition is not in {@code have}, by name ignoring case. */

@@ -5,6 +5,7 @@ import io.oea.core.metamodel.ArchitectureLayerStore;
 import io.oea.core.metamodel.BuiltInMetatypes;
 import io.oea.core.metamodel.CompositionStore;
 import io.oea.core.metamodel.ConnectionConstraintStore;
+import io.oea.core.metamodel.MandatoryConnectionRuleStore;
 import io.oea.core.metamodel.MetatypeStore;
 import io.oea.core.metamodel.PropertyMappingStore;
 import java.util.ArrayList;
@@ -51,10 +52,16 @@ public class MetatypeEditing {
 
 	private final SolutionImpact impact;
 
+	private final MandatoryConnectionRules mandatory;
+
+	private final MandatoryConnectionRuleStore mandatoryStore;
+
 	public MetatypeEditing(MetatypeStore store, ConnectionConstraintStore constraints, PropertyMappingStore mappings,
 			CompositionStore composition, ArchitectureLayerStore layers, MetamodelEffects effects,
 			MetamodelAudit audit, MetamodelVersions versions, MetamodelConfigurations configurations,
-			SolutionImpact impact) {
+			SolutionImpact impact, MandatoryConnectionRules mandatory, MandatoryConnectionRuleStore mandatoryStore) {
+		this.mandatory = mandatory;
+		this.mandatoryStore = mandatoryStore;
 		this.impact = impact;
 		this.store = store;
 		this.constraints = constraints;
@@ -173,6 +180,10 @@ public class MetatypeEditing {
 		this.store.update(id, name, abbreviation(input), input.architectureLayerId(), input.sortOrder(),
 				input.baseMetatypeId(), input.composition());
 		this.constraints.replace(id, input.allowedSources(), input.allowedTargets());
+		// no mandatory connection may become impossible (design D2 of us-189-mandatory-connections)
+		this.mandatory.firstRefusal().ifPresent((message) -> {
+			throw MetamodelChangeException.conflict(message);
+		});
 		this.versions.increment(MetamodelVersions.Element.METATYPE, id);
 		List<String> changed = new ArrayList<>();
 		compare(changed, "allowedSourceMetatypeIds", Set.copyOf(constraintsBefore.get(ConnectionConstraintStore.SOURCE)),
@@ -231,6 +242,12 @@ public class MetatypeEditing {
 			throw MetamodelChangeException.inUse(
 					"The metatype is the scoping type of " + scoping + " property definitions.", scoping);
 		}
+		if (usage.mandatoryConnections() > 0) {
+			throw MetamodelChangeException.inUse(
+					"The metatype is named by " + usage.mandatoryConnections() + " mandatory connections of other metatypes.",
+					null);
+		}
+		this.mandatoryStore.deleteOf(id);
 		this.constraints.deleteOf(id);
 		this.mappings.deleteOf(id);
 		this.store.delete(id);

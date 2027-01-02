@@ -28,7 +28,7 @@ A click on a name selects it, and a double click opens it. The properties panel 
 | click, or Tab and Space | selects it: the panel shows its **current state**, or its state in the solution if you chose it in a solution; the work area stays | opens it and selects it |
 | double click, or Tab and Enter | opens its [change history](./change-history) in a new [tab](#tabs) beside the page, with *Back* to the page you came from | |
 
-The panel shows the name, type, version, description and values of the entity, *Restricted* for a value you may not read, and the missing mandatory values. *History* opens the change history, *Show details* the window [Entity details](./entity-details). For a diagram, catalog or dashboard it shows the name, description, viewpoint or scope, creator or owner and last change, and *Open*. Where you may change it, the panel offers inputs, see [Change in the properties panel](#edit-in-panel). Before your first click it says *Nothing selected*. Clicking a shape or connection in a [diagram](./diagrams#the-canvas) shows its details panel here, in the place of the properties.
+The panel shows the name, type, version, description and values of the entity, *Restricted* for a value you may not read, and the missing mandatory values and connections. *History* opens the change history, *Show details* the window [Entity details](./entity-details). For a diagram, catalog or dashboard it shows the name, description, viewpoint or scope, creator or owner and last change, and *Open*. Where you may change it, the panel offers inputs, see [Change in the properties panel](#edit-in-panel). Before your first click it says *Nothing selected*. Clicking a shape or connection in a [diagram](./diagrams#the-canvas) shows its details panel here, in the place of the properties.
 
 A right click on an entity name does not select it; it opens the context menu, see [Context menus](#context-menus). A click on a button inside a name does not select either.
 
@@ -76,7 +76,7 @@ The log lies under the work area, between the explorer and the properties panel.
 
 ### Tab Validation {#log-validation}
 
-The tab lists what is open in the repository, with the number of rows: a **missing mandatory value** (error), a **missing recommended value** (warning) and an **open issue of a solution** (error) that blocks the go-live. Each row shows the severity, the entity with its type, the field, the message and the solution. You see only what you may read: a value you may not read is neither listed nor counted.
+The tab lists what is open in the repository, with the number of rows: a **missing mandatory value** (error), a **missing mandatory connection** (error), a **missing recommended value** (warning) and an **open issue of a solution** (error) that blocks the go-live. Each row shows the severity, the entity with its type, the field, the message and the solution. You see only what you may read: a value you may not read is neither listed nor counted.
 
 - **Filter:** by severity, by type, and with *Only this view* by what the page in the work area shows, for example the entities of a catalog, the shapes of a diagram or the changes of a solution. *Only this view* is disabled on a page without such a scope.
 - **Load more:** the log loads 50 rows and then 50 more, up to 1,000. Above that it asks you to narrow the filter.

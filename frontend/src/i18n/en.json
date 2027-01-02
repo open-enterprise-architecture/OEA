@@ -272,6 +272,8 @@
         "layer-deleted": "Metamodel: layer deleted",
         "layer-updated": "Metamodel: layer updated",
         "lineage-model-updated": "Lineage model changed",
+        "mandatory-connection-created": "Metamodel: mandatory connection created",
+        "mandatory-connection-deleted": "Metamodel: mandatory connection deleted",
         "mapping-created": "Metamodel: mapping created",
         "mapping-deleted": "Metamodel: mapping deleted",
         "mapping-effective": "Mapping became effective",
@@ -859,7 +861,8 @@
       "chooseHint": "Select an entity type in the list to see its properties.",
       "layer": "Layer",
       "layerHelp": "The architecture layer of the entity type; optional.",
-      "noLayer": "No layer"
+      "noLayer": "No layer",
+      "conflict": "Not possible: a mandatory connection needs this type as it is, or a property is already mapped in the base type chain."
     },
     "mapping": {
       "new": "Add property",
@@ -885,6 +888,27 @@
       "removeWarning": "If the entity type then no longer has the property, its values are deleted from all entities of this type and its subtypes.",
       "saved": "The property is saved.",
       "marked": "The property is saved. | The property is saved; 1 entity is marked as missing a value. | The property is saved; {count} entities are marked as missing a value."
+    },
+    "mandatoryConnection": {
+      "title": "Mandatory connections",
+      "hint": "Every entity of this type and its subtypes needs these connections. Existing entities without one are marked as incomplete and need it with the next change.",
+      "new": "Add mandatory connection",
+      "dialogHint": "Existing entities stay as they are and are marked as incomplete when the connection is missing.",
+      "connection": "Connection type",
+      "selectConnection": "Choose a connection type",
+      "connectionRequired": "Choose a connection type.",
+      "noTypes": "No connection type allows this entity type.",
+      "outgoing": "{name} → (outgoing)",
+      "incoming": "{name} ← (incoming)",
+      "other": "Type at the other end",
+      "otherHelp": "Subtypes count as well.",
+      "anyType": "Any type",
+      "none": "No mandatory connections.",
+      "saved": "The mandatory connection is saved.",
+      "exists": "This connection is already mandatory for the type or one of its base types.",
+      "tooMany": "The type has the maximum of 20 mandatory connections.",
+      "remove": "Remove mandatory connection",
+      "removeHint": "“{connection}” is no longer mandatory for “{type}” and its subtypes. Existing connections stay."
     },
     "necessity": {
       "mandatory": "Mandatory",
@@ -1048,6 +1072,8 @@
         "mapping-created": "Property assigned",
         "mapping-deleted": "Assignment removed",
         "mapping-effective": "Assignment took effect",
+        "mandatory-connection-created": "Mandatory connection added",
+        "mandatory-connection-deleted": "Mandatory connection removed",
         "reimport-policy-changed": "Re-import setting changed",
         "labels-changed": "Translations changed",
         "configuration-created": "Extension created",
@@ -1317,6 +1343,7 @@
         "viewpoint": "Viewpoints",
         "documentCollection": "Document collections",
         "packageAddition": "Additions to packages",
+        "mandatoryConnection": "Mandatory connections",
         "packageLabels": "Translations of packages",
         "organizationModel": "Organization model",
         "lineageModel": "Lineage model",
@@ -4792,6 +4819,7 @@
       },
       "kind": {
         "mandatory-missing": "Mandatory value missing",
+        "mandatory-connection-missing": "Mandatory connection missing",
         "recommended-missing": "Recommended value missing",
         "invalid-value": "Invalid value",
         "not-in-metamodel": "Property no longer in the metamodel"

@@ -70,6 +70,7 @@ public class EntityPatches {
 		try {
 			result = this.batch.updateInTransaction(principal, List.of(new EntityBatch.EntityUpdate(entityId,
 					(int) expectedVersion, patch.name(), patch.description(), patch.properties())), agent);
+			this.batch.requireMandatoryConnections(java.util.Map.of(entityId, "connections"));
 		}
 		catch (EntityVersionConflictException ex) {
 			throw new StaleVersionException("entity", ex.getConflicts().get(0).currentVersion());

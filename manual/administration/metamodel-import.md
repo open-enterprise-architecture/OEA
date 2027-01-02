@@ -13,7 +13,7 @@ The import reads a file into the metamodel of the instance: the file of the [exp
 
 Choose *Metamodel* in the menu *Metamodel* and the section *Import*. Choose a YAML or JSON file, or drop it on the area. The page reads it at once and shows the preview. A file that cannot be read shows its errors with the line of each one, and nothing is imported.
 
-The preview lists the entries by kind: packages, layers, categories, properties, entity types, viewpoints, document collections, additions to packages, translations of packages and the three model assignments. Every entry has one of four states, written out and marked with an icon:
+The preview lists the entries by kind: packages, layers, categories, properties, entity types, viewpoints, document collections, additions to packages, mandatory connections, translations of packages and the three model assignments. Every entry has one of four states, written out and marked with an icon:
 
 - *New*: the instance has no such element.
 - *Changed*: the instance has the element, and the file differs. The entry names the fields that change.

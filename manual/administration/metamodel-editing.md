@@ -2,7 +2,7 @@
 title: Editing the metamodel
 covers:
   screens: [SCR-030, SCR-031]
-  stories: [US-075, US-076, US-032, US-057, US-034, US-035, US-036, US-037, US-135, US-090, US-091, US-092, US-093, US-137, US-140, US-154, US-156, US-070, US-073, US-079]
+  stories: [US-075, US-076, US-032, US-057, US-034, US-035, US-036, US-037, US-135, US-090, US-091, US-092, US-093, US-137, US-140, US-154, US-156, US-070, US-073, US-079, US-189]
 ---
 
 # Editing the metamodel
@@ -70,6 +70,22 @@ One connection type of the instance can be marked as *Composition*. When someone
 2. Choose *Save*. Changing the mark is a change of the type and raises its version.
 
 At most one connection type of the instance is the composition; marking a second one, an entity type or a type of a solution extension is refused. The starter package brings the connection type *Composition*, already marked and without restriction of its endpoints. The built-in entity type *Structuring aid* is read-only and has no properties; it cannot be a base type or an allowed source or target.
+
+### Mandatory connections {#mandatory-connections}
+
+Some information is a relation and not a value: every application should belong to a domain, for example. Domains are entities of an entity type of your own. For such a rule, make the connection mandatory.
+
+1. Open the entity type that needs the connection, also an imported one, and choose *Add mandatory connection* in the section *Mandatory connections*.
+2. Choose the *Connection type*. The list offers the types that allow this entity type, with the direction: *outgoing* when the entity is the source, *incoming* when it is the target.
+3. If needed, choose the *Type at the other end*, for example *Domain*. *Any type* accepts every connection of this type.
+4. Choose *Save*.
+
+- The rule also applies to the subtypes, where it shows *Inherited from*. A subtype of the connection type or of the type at the other end fulfils it.
+- Existing entities stay. One without the connection is **incomplete**: its details, its shape in a diagram and the [message log](../usage/interface#message-log) name the missing connection.
+- Changing an incomplete entity requires the connection, unless it is added in the same step. A batch reports `MANDATORY_CONNECTION_MISSING`, see [Writing entities in batch](../usage/entities-batch#mandatory-connections).
+- The last connection that fulfils a rule cannot be deleted, nor can the entity at its other end. Create another one first.
+- The connection type must keep allowing the entity type. Changing it otherwise, or deleting a type that a rule names, is refused until you remove the rule.
+- An entity type has at most 20 mandatory connections of its own.
 
 ### Base types
 

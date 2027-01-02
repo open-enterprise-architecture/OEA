@@ -31,6 +31,8 @@ import io.oea.api.generated.model.MetamodelLabel;
 import io.oea.api.generated.model.MetamodelLabelsUpdate;
 import io.oea.api.generated.model.MetatypeDetail;
 import io.oea.api.generated.model.MetatypeDetailAllOfConnectionConstraints;
+import io.oea.api.generated.model.MandatoryConnection;
+import io.oea.api.generated.model.MandatoryConnectionWrite;
 import io.oea.api.generated.model.MetatypePropertyMapping;
 import io.oea.api.generated.model.MetatypePropertyMappingWrite;
 import io.oea.api.generated.model.MetatypePropertyMappingWriteDefaultValue;
@@ -59,6 +61,7 @@ import io.oea.app.metamodel.ContinuumModels;
 import io.oea.app.metamodel.LineageModels;
 import io.oea.app.metamodel.OrganizationModels;
 import io.oea.app.metamodel.PropertyDefinitions;
+import io.oea.app.metamodel.MandatoryConnectionRules;
 import io.oea.app.metamodel.PropertyMappings;
 import io.oea.app.metamodel.MentionSettings;
 import io.oea.app.metamodel.ParallelChangeSettings;
@@ -120,11 +123,15 @@ public class MetamodelController implements MetamodelApi {
 
 	private final DocumentCollections documentCollections;
 
+	private final MandatoryConnectionRules mandatoryConnections;
+
 	public MetamodelController(MetatypeCatalog catalog, MetatypeEditing metatypes, PropertyDefinitions properties,
 			PropertyMappings mappings, ReimportPolicies policies, MetamodelLabels labels,
 			AllowedConnections allowedConnections, MetamodelConfigurations configurations, MetamodelChanges changes,
 			ParallelChangeSettings parallelChanges, MentionSettings mentionSettings, ArchitectureLayers layers, OrganizationModels organizationModels,
-			LineageModels lineageModels, ContinuumModels continuumModels, DocumentCollections documentCollections) {
+			LineageModels lineageModels, ContinuumModels continuumModels, DocumentCollections documentCollections,
+			MandatoryConnectionRules mandatoryConnections) {
+		this.mandatoryConnections = mandatoryConnections;
 		this.documentCollections = documentCollections;
 		this.organizationModels = organizationModels;
 		this.lineageModels = lineageModels;
@@ -736,7 +743,42 @@ public class MetamodelController implements MetamodelApi {
 				.toList())
 			.configId(metatype.configId())
 			.showParallelChanges(metatype.showParallelChanges())
-			.mentionableBeforeGoLive(metatype.mentionableBeforeGoLive());
+			.mentionableBeforeGoLive(metatype.mentionableBeforeGoLive())
+			.mandatoryConnections(metatype.mandatoryConnections().stream().map(MetamodelController::mandatory).toList());
+	}
+
+	private static MandatoryConnection mandatory(MetatypeCatalog.MandatoryConnection rule) {
+		return new MandatoryConnection(rule.id(), summary(rule.connection()),
+				MandatoryConnection.DirectionEnum.fromValue(rule.direction()), summary(rule.other()),
+				summary(rule.inheritedFrom()));
+	}
+
+	private static MetatypeSummary summary(MetatypeCatalog.MetatypeRef type) {
+		return (type == null) ? null
+				: new MetatypeSummary(type.id(), type.name(), (type.abbreviation() != null) ? type.abbreviation() : "");
+	}
+
+	@Override
+	public ResponseEntity<MandatoryConnection> createMandatoryConnection(UUID id, String ifMatch,
+			MandatoryConnectionWrite write) {
+		UUID rule = this.mandatoryConnections.create(principal(), id,
+				new MandatoryConnectionRules.Input(write.getConnectionMetatypeId(), write.getDirection().getValue(),
+						write.getOtherMetatypeId()),
+				IfMatch.expectedVersion(ifMatch));
+		return ResponseEntity.status(HttpStatus.CREATED)
+			.body(this.catalog.get(id)
+				.mandatoryConnections()
+				.stream()
+				.filter((candidate) -> candidate.id().equals(rule))
+				.findFirst()
+				.map(MetamodelController::mandatory)
+				.orElseThrow());
+	}
+
+	@Override
+	public ResponseEntity<Void> deleteMandatoryConnection(UUID id, String ifMatch, UUID ruleId) {
+		this.mandatoryConnections.delete(principal(), id, ruleId, IfMatch.expectedVersion(ifMatch));
+		return ResponseEntity.noContent().build();
 	}
 
 	/** The locale of a query parameter, {@code null} without one; another value than {@link DocumentLocale} gives 400. */

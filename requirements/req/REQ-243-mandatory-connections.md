@@ -3,8 +3,8 @@ id: REQ-243
 title: Mandatory connections
 type: functional
 priority: must
-status: accepted
-version: 0.1.0
+status: realized
+version: 0.2.0
 created: 2027-01-02
 last_updated: 2027-01-02
 author: requirements-engineer
@@ -54,6 +54,11 @@ The business object [metamodel-configuration](../../business-objects/metamodel-c
 - A rule applies to the subtypes of its entity type; a subtype of the connection type and of the type at the other end fulfils it
 - Entities without the connection when the rule is created stay and are marked as incomplete
 - Entity and connections can be written together, in one batch or in one step of the interface
+- A connection that is removed and replaced in the same step leaves no gap
+- An entity created on the canvas, by a content package, a restore or a go-live may be incomplete, as with mandatory properties; it is marked
+- An entity type has at most 20 rules of its own; the same rule occurs once in a chain of base types
+- A change of the metamodel that would make a rule impossible to fulfil is rejected, as is the deletion of a type that a rule names
+- The metamodel file carries the rules; an import adds rules and deletes none
 
 **Error cases**: entity written without the connection → `MANDATORY_CONNECTION_MISSING`; last fulfilling connection deleted → rejected; rule that the connection type does not allow → rejected
 
@@ -93,3 +98,4 @@ Automated tests of the API and of the metamodel page
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2027-01-02 | Change us-141-batch-dry-run | Initial version (owner decisions 2027-01-02) |
+| 0.2.0 | 2027-01-02 | Change us-189-mandatory-connections | Implemented; replacement in one step, incomplete creation, limit of 20 rules, protection of the rules and the metamodel file added |

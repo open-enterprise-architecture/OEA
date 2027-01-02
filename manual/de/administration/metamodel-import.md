@@ -13,7 +13,7 @@ Der Import liest eine Datei in das Metamodell der Instanz ein: die Datei des [Ex
 
 Wähle im Menü *Metamodell* den Eintrag *Metamodell* und den Abschnitt *Import*. Wähle eine YAML- oder JSON-Datei oder ziehe sie auf die Fläche. Die Seite liest sie sofort und zeigt die Vorschau. Eine Datei, die sich nicht lesen lässt, zeigt ihre Fehler mit der Zeile jedes Fehlers, und es wird nichts importiert.
 
-Die Vorschau listet die Einträge nach Art: Pakete, Schichten, Kategorien, Eigenschaften, Entitätstypen, Viewpoints, Dokumentensammlungen, Ergänzungen zu Paketen, Übersetzungen von Paketen und die drei Modellzuordnungen. Jeder Eintrag hat einen von vier Zuständen, ausgeschrieben und mit einem Symbol markiert:
+Die Vorschau listet die Einträge nach Art: Pakete, Schichten, Kategorien, Eigenschaften, Entitätstypen, Viewpoints, Dokumentensammlungen, Ergänzungen zu Paketen, Pflichtverbindungen, Übersetzungen von Paketen und die drei Modellzuordnungen. Jeder Eintrag hat einen von vier Zuständen, ausgeschrieben und mit einem Symbol markiert:
 
 - *Neu*: Die Instanz hat kein solches Element.
 - *Geändert*: Die Instanz hat das Element, und die Datei weicht ab. Der Eintrag nennt die Felder, die sich ändern.

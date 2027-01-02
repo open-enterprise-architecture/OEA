@@ -33,6 +33,28 @@ type Story = StoryObj<typeof meta>
 
 export const EntityTypeDetail: Story = page('metatypes', IDS.zone)
 
+/** A connection that every entity of the type needs is added in the dialog (US-189 AC1, UC-04 A9). */
+export const MandatoryConnectionDialog: Story = {
+  ...page('metatypes', IDS.component),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const body = within(canvasElement.ownerDocument.body)
+    await expect(await canvas.findByTestId('mandatory-connection-empty')).toBeInTheDocument()
+    await userEvent.click(canvas.getByTestId('mandatory-connection-new'))
+    await userEvent.click(await body.findByTestId('mandatory-connection-type'))
+    await userEvent.click(await body.findByRole('option', { name: 'Data Flow → (outgoing)' }))
+    // the closing list blocks the pointer until it is gone
+    const closed = () => waitFor(() => expect(body.queryByRole('listbox')).not.toBeInTheDocument())
+    await closed()
+    await userEvent.click(body.getByTestId('mandatory-connection-other'))
+    await userEvent.click(await body.findByRole('option', { name: 'Application Component' }))
+    await closed()
+    await userEvent.click(body.getByTestId('mandatory-connection-submit'))
+    await expect(await canvas.findByText('The mandatory connection is saved.')).toBeInTheDocument()
+    await expect(await canvas.findByTestId('mandatory-connection-row')).toHaveTextContent('Data Flow → (outgoing)')
+  },
+}
+
 /** A reader with entity:read: everything visible, nothing changeable. */
 export const Reader: Story = page('metatypes', IDS.component, ME_READER)
 

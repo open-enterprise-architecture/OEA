@@ -5,7 +5,7 @@ status: draft
 priority: must
 target_release: v1.0
 complexity: large
-version: 0.5.0
+version: 0.6.0
 created: 2026-06-25
 last_updated: 2027-01-02
 primary_actor: SH-03
@@ -165,7 +165,7 @@ Lukas (SH-02) also has the Metamodel Editor role:
 
 **A8 – Maintain architecture layers** (REQ-232): Kurt creates, renames, orders and deletes layers and assigns each EntityType at most one.
 
-**A9 – Define a mandatory connection** ([REQ-243](../req/REQ-243-mandatory-connections.md), [US-189](../user-stories/US-189-mandatory-connections.md)): Kurt marks a connection type as mandatory for an EntityType; entities without the connection stay and are marked as incomplete.
+**A9 – Define a mandatory connection** ([REQ-243](../req/REQ-243-mandatory-connections.md), [US-189](../user-stories/US-189-mandatory-connections.md)): Kurt marks a connection type as mandatory for an EntityType, with its direction and optionally the type at the other end; the rule applies to the subtypes too. Entities without the connection stay and are marked as incomplete. System rejects a rule that the connection type does not allow and a later change that would make a rule impossible to fulfil.
 
 **A6 – Change that removes values active solutions use** (US-154; owner decision 2026-11-17):
 When Kurt removes a property from an EntityType, deletes a value of a selection list or changes a base type so that properties are no longer inherited, and active solutions have deltas with these values or extension types based on the changed type:
@@ -281,3 +281,4 @@ UC-04 is deliberately set to `target_release: v1.0` (not walking skeleton), sinc
 | 0.3.0 | 2026-11-17 | Change us-153-open-issues | A6: the question per affected active solution (US-154) |
 | 0.4.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `metamodel` added; A7 (starter packages) and A8 (layers) added; state of A2 and A3 noted |
 | 0.5.0 | 2027-01-02 | Change us-141-batch-dry-run | A9 (mandatory connection) planned for S30 (owner decision 2027-01-02) |
+| 0.6.0 | 2027-01-02 | Change us-189-mandatory-connections | A9 implemented: direction, subtypes and rejected rules added (US-189) |

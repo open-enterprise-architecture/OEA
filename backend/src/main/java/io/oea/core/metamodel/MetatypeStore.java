@@ -50,7 +50,7 @@ public class MetatypeStore {
 
 	/** How often a metatype is used by other content, which keeps it from being deleted. */
 	public record Usage(long entities, long catalogs, long subtypes, long endpoints, long scopingTypes,
-			long personMetatype) {
+			long personMetatype, long mandatoryConnections) {
 	}
 
 	/** The metatypes of the instance configuration and of {@code config}, by sort order and name. */
@@ -253,7 +253,10 @@ public class MetatypeStore {
 						SELECT count(*) FROM metatype_connection_constraints WHERE allowed_metatype_id = ? AND metatype_id <> ?""",
 						id, id),
 				count("SELECT count(*) FROM property_definitions WHERE scoping_connection_type_id = ?", id),
-				count("SELECT count(*) FROM visibility_settings WHERE person_metatype_id = ?", id));
+				count("SELECT count(*) FROM visibility_settings WHERE person_metatype_id = ?", id),
+				count("""
+						SELECT count(*) FROM metatype_mandatory_connections
+						WHERE metatype_id <> ? AND ? IN (connection_metatype_id, other_metatype_id)""", id, id));
 	}
 
 	/** Existing metatypes with the identifier or the name of an imported one. */

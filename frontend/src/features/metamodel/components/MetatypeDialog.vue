@@ -139,6 +139,9 @@ async function submit(version = props.metatype?.version) {
       for (const field of rejection.invalidFields) {
         errors.value[field as Field] = t('metamodel.metatype.fieldInvalid')
       }
+    } else if (rejection.problemType === 'conflict') {
+      // also a mandatory connection that the changed type would no longer allow (US-189)
+      failure.value = t('metamodel.metatype.conflict')
     } else {
       failure.value = rejectionMessage(rejection)
     }

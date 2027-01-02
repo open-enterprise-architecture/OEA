@@ -87,13 +87,17 @@ public class PackageImporter {
 
 	private final ContinuumModels continuumModels;
 
+	private final MandatoryConnectionRules mandatory;
+
 	public PackageImporter(MetamodelConfigurationStore configurationStore, MetatypeStore metatypeStore,
 			PropertyDefinitionStore definitionStore, PropertyMappingStore mappingStore,
 			ConnectionConstraintStore constraintStore, PackageImportStore importStore, CompositionStore composition,
 			ArchitectureLayerStore layerStore, AuditWriter audit, Clock clock, MetamodelEffects effects,
 			PropertyMappings mappings, ReimportPolicies policies, MetamodelLabels labels, MetamodelVersions versions,
 			ViewpointStore viewpointStore, NotationCatalog catalog, Diagrams diagrams,
-			OrganizationModels organizationModels, LineageModels lineageModels, ContinuumModels continuumModels) {
+			OrganizationModels organizationModels, LineageModels lineageModels, ContinuumModels continuumModels,
+			MandatoryConnectionRules mandatory) {
+		this.mandatory = mandatory;
 		this.organizationModels = organizationModels;
 		this.lineageModels = lineageModels;
 		this.continuumModels = continuumModels;
@@ -247,6 +251,10 @@ public class PackageImporter {
 			actions.put(metatype.id(), action);
 		}
 		uniqueInChains(definition);
+		// a rule of the organization must stay fulfillable (design D2 of us-189-mandatory-connections)
+		this.mandatory.firstRefusal().ifPresent((message) -> {
+			throw new InvalidPackageException("invalid-package", "/metatypes", message);
+		});
 		int cleared = dropLayers(definition, layerImport);
 		ViewpointImport viewpoints = importViewpoints(principal, definition, now);
 		List<String> filled = this.organizationModels.fillUnset(principal, definition.organizationModel(), definition.packageId())
