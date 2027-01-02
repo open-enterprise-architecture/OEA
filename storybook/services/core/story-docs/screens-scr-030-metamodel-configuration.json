@@ -9,6 +9,12 @@
           "id": "screens-scr-030-metamodel-configuration--entity-type-detail",
           "name": "Entity Type Detail"
         },
+        "screens-scr-030-metamodel-configuration--mandatory-connection-dialog": {
+          "id": "screens-scr-030-metamodel-configuration--mandatory-connection-dialog",
+          "name": "Mandatory Connection Dialog",
+          "description": "A connection that every entity of the type needs is added in the dialog (US-189 AC1, UC-04 A9).",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
         "screens-scr-030-metamodel-configuration--reader": {
           "id": "screens-scr-030-metamodel-configuration--reader",
           "name": "Reader",
