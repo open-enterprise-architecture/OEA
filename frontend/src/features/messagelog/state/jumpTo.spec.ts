@@ -48,6 +48,14 @@ describe('a problem of an entity', () => {
     expect(jumpState.field).toMatchObject({ entityId: 105, field: FIELD })
   })
 
+  it('asks for no field when a mandatory connection is missing (US-189)', async () => {
+    const instance = await router()
+    await jumpToProblem(problem(5, { kind: 'mandatory-connection-missing', label: 'Belongs To → Domain' }), instance)
+    expect(layout.properties.collapsed).toBe(false)
+    expect(instance.currentRoute.value.path).toBe('/entities/105/history')
+    expect(jumpState.field).toBeUndefined()
+  })
+
   it('opens the properties panel over the work area in a narrow window', async () => {
     setWindow(900)
     await jumpToProblem(problem(5), await router())

@@ -2,12 +2,14 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
+  deleteMandatoryConnection,
   deleteMapping,
   deleteMetatype,
   fetchMappingHistory,
   updateMetatypeMentionBeforeGoLive,
   updateMetatypeParallelChanges,
   updateMetatypeReimportSetting,
+  type MandatoryConnection,
   type MetatypeDetail,
   type PropertyDefinitionDetail,
   type PropertyMapping,
@@ -16,6 +18,7 @@ import {
 import { label, labelKeys } from '../../../i18n/labels'
 import { metatypeById, reloadMetamodel } from '../state/store'
 import DeleteDialog from './DeleteDialog.vue'
+import MandatoryConnectionDialog from './MandatoryConnectionDialog.vue'
 import MappingDialog from './MappingDialog.vue'
 import MetatypeDialog from './MetatypeDialog.vue'
 import { rejectionMessage, scopeLabel } from '../state/messages'
@@ -26,7 +29,8 @@ import { rejectionMessage, scopeLabel } from '../state/messages'
 // canConfigure: the re-import setting and the setting "Show parallel changes in the baseline"
 // (US-044; design D4 of us-044-conflict-warning), which stay changeable in a locked metamodel
 // (US-035); the same holds for "Mentionable before go-live" of an element metatype (US-073; design D5 of
-// us-073-entity-mentions)
+// us-073-entity-mentions). An element type lists its mandatory connections, own and inherited ones; adding and removing own ones is a
+// change of the metamodel, also for an imported type (US-189, REQ-243; design D1 of us-189-mandatory-connections).
 const props = withDefaults(defineProps<{ metatype: MetatypeDetail; canWrite: boolean; canConfigure?: boolean; fetchFn?: typeof fetch }>(), {
   // absent means like canWrite, not false
   canConfigure: undefined,
@@ -40,6 +44,8 @@ const editing = ref(false)
 const deleting = ref(false)
 const mappingFor = ref<{ property?: PropertyDefinitionDetail }>()
 const removing = ref<PropertyMapping>()
+const addingConnection = ref(false)
+const removingConnection = ref<MandatoryConnection>()
 const notice = ref<string>()
 const failure = ref<string>()
 const reimportSetting = ref<ReimportSetting>(props.metatype.reimportPolicy ?? 'inherit')
@@ -86,6 +92,20 @@ async function mappingSaved(marked: number) {
   mappingFor.value = undefined
   notice.value = marked > 0 ? t('metamodel.mapping.marked', marked) : t('metamodel.mapping.saved')
   await changed()
+}
+
+async function mandatoryConnectionSaved() {
+  addingConnection.value = false
+  notice.value = t('metamodel.mandatoryConnection.saved')
+  await changed()
+}
+
+function typeName(type: { id: string; name: string }): string {
+  return label(labelKeys.metatype(type.id), type.name)
+}
+
+function otherEnd(rule: MandatoryConnection): string {
+  return rule.otherMetatype ? typeName(rule.otherMetatype) : t('metamodel.mandatoryConnection.anyType')
 }
 
 async function changeReimportSetting(setting: ReimportSetting) {
@@ -262,6 +282,60 @@ function stateColor(state: PropertyMapping['state']): 'success' | 'info' | 'neut
       </div>
     </section>
 
+    <section v-if="!metatype.isConnection" class="flex flex-col gap-3" data-testid="mandatory-connections">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h3 class="font-semibold text-highlighted">{{ t('metamodel.mandatoryConnection.title') }}</h3>
+        <UButton
+          v-if="canWrite"
+          data-testid="mandatory-connection-new"
+          icon="i-lucide-plus"
+          size="sm"
+          :label="t('metamodel.mandatoryConnection.new')"
+          @click="addingConnection = true"
+        />
+      </div>
+      <p class="text-sm text-muted">{{ t('metamodel.mandatoryConnection.hint') }}</p>
+      <div class="overflow-x-auto rounded-lg border border-default">
+        <table class="w-full text-left text-sm" data-testid="mandatory-connection-table">
+          <thead class="bg-elevated text-toned">
+            <tr>
+              <th class="px-3 py-2 font-medium">{{ t('metamodel.mandatoryConnection.connection') }}</th>
+              <th class="px-3 py-2 font-medium">{{ t('metamodel.mandatoryConnection.other') }}</th>
+              <th class="px-3 py-2 font-medium">{{ t('metamodel.mapping.origin') }}</th>
+              <th v-if="canWrite" class="px-3 py-2"><span class="sr-only">{{ t('metamodel.actions') }}</span></th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-default">
+            <tr v-for="rule in metatype.mandatoryConnections ?? []" :key="rule.id" data-testid="mandatory-connection-row">
+              <td class="px-3 py-2 font-medium">{{ t(`metamodel.mandatoryConnection.${rule.direction}`, { name: typeName(rule.connectionMetatype) }) }}</td>
+              <td class="px-3 py-2">{{ otherEnd(rule) }}</td>
+              <td class="px-3 py-2">
+                {{ rule.inheritedFrom ? t('metamodel.mapping.inheritedFrom', { name: typeName(rule.inheritedFrom) }) : scopeLabel('organization') }}
+              </td>
+              <td v-if="canWrite" class="px-3 py-2 text-right whitespace-nowrap">
+                <UButton
+                  v-if="!rule.inheritedFrom"
+                  data-testid="mandatory-connection-remove"
+                  size="xs"
+                  color="error"
+                  variant="ghost"
+                  icon="i-lucide-trash-2"
+                  :aria-label="t('metamodel.mandatoryConnection.remove')"
+                  :title="t('metamodel.mandatoryConnection.remove')"
+                  @click="removingConnection = rule"
+                />
+              </td>
+            </tr>
+            <tr v-if="(metatype.mandatoryConnections ?? []).length === 0">
+              <td :colspan="canWrite ? 4 : 3" class="px-3 py-4 text-center text-muted" data-testid="mandatory-connection-empty">
+                {{ t('metamodel.mandatoryConnection.none') }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
     <section class="flex flex-col gap-2">
       <h3 class="font-semibold text-highlighted">{{ t('metamodel.reimport.title') }}</h3>
       <p class="text-sm text-muted">{{ t('metamodel.reimport.metatypeHint') }}</p>
@@ -329,6 +403,27 @@ function stateColor(state: PropertyMapping['state']): 'success' | 'info' | 'neut
         />
       </template>
     </UModal>
+    <UModal v-model:open="addingConnection" :title="t('metamodel.mandatoryConnection.new')">
+      <template #body>
+        <MandatoryConnectionDialog :metatype="metatype" :fetch-fn="fetchFn" @saved="mandatoryConnectionSaved" @cancel="addingConnection = false" />
+      </template>
+    </UModal>
+    <DeleteDialog
+      :open="removingConnection !== undefined"
+      :title="t('metamodel.mandatoryConnection.remove')"
+      :description="
+        removingConnection
+          ? t('metamodel.mandatoryConnection.removeHint', { connection: typeName(removingConnection.connectionMetatype), type: metatype.name })
+          : ''
+      "
+      :version="metatype.version"
+      :run="(version) => deleteMandatoryConnection(metatype.id, removingConnection!.id, version, fetchFn)"
+      @update:open="(open: boolean) => !open && (removingConnection = undefined)"
+      @stale="changed"
+      @done="changed"
+    >
+      <template #current>{{ t('metamodel.collision.metatypeChanged', { name: metatype.name }) }}</template>
+    </DeleteDialog>
     <DeleteDialog
       v-model:open="deleting"
       :title="t('metamodel.metatype.delete')"

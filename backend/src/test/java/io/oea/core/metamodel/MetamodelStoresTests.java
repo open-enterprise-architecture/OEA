@@ -130,7 +130,7 @@ class MetamodelStoresTests {
 		assertThat(store.setBase(id, base)).isZero();
 		assertThat(store.bases()).containsEntry(id, base);
 		assertThat(store.usage(base).subtypes()).isEqualTo(1);
-		assertThat(store.usage(id)).isEqualTo(new MetatypeStore.Usage(0, 0, 0, 0, 0, 0));
+		assertThat(store.usage(id)).isEqualTo(new MetatypeStore.Usage(0, 0, 0, 0, 0, 0, 0));
 
 		assertThat(store.reimportPolicy(id)).contains("inherit");
 		store.setReimportPolicy(id, "remove");

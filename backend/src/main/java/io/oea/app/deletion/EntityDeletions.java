@@ -1,5 +1,6 @@
 package io.oea.app.deletion;
 
+import io.oea.app.entity.MandatoryConnections;
 import io.oea.app.entity.EntityBlocks;
 import io.oea.app.entity.EntityNotDeletedException;
 import io.oea.app.entity.EntityUndeletion;
@@ -67,9 +68,13 @@ public class EntityDeletions {
 
 	private final EntityLifecycleStore lifecycle;
 
+	private final MandatoryConnections mandatory;
+
 	EntityDeletions(EntityStore entities, EntityDeletionStore deletions, EntityHierarchyStore hierarchy,
 			EntityLifecycleStore lifecycle, EntityBlocks blocks, PropertyVisibility visibility,
-			EntityUndeletion undeletion, GoLiveStore solutions, AuditWriter audit, Clock clock, ImportedEntities imported) {
+			EntityUndeletion undeletion, GoLiveStore solutions, AuditWriter audit, Clock clock, ImportedEntities imported,
+			MandatoryConnections mandatory) {
+		this.mandatory = mandatory;
 		this.imported = imported;
 		this.lifecycle = lifecycle;
 		this.entities = entities;
@@ -117,6 +122,7 @@ public class EntityDeletions {
 		Cascade cascade = cascade(row);
 		// the dialog says before the deletion that an imported entity cannot be deleted (design D5 of us-108-sbb-governance-protection)
 		this.imported.rejectAll(cascade.all(), "entityId");
+		this.mandatory.requireKept(cascade.all(), "entityId");
 		List<SolutionRef> solutions = this.solutions.activeSolutionsWithDeltasOn(cascade.all())
 			.stream()
 			.map((solution) -> new SolutionRef(solution.id(), solution.name(), solution.deltaCount()))
@@ -149,6 +155,16 @@ public class EntityDeletions {
 	 */
 	@Transactional
 	public List<Integer> delete(OeaPrincipal principal, int entityId, Long expectedVersion, Map<String, Object> extraDetails) {
+		return delete(principal, entityId, expectedVersion, extraDetails, List.of());
+	}
+
+	/**
+	 * As {@link #delete(OeaPrincipal, int, Long, Map)} within a step that deletes {@code deletedWith} too: an entity among
+	 * them does not hold back its last mandatory connection (design D5 of us-189-mandatory-connections).
+	 */
+	@Transactional
+	public List<Integer> delete(OeaPrincipal principal, int entityId, Long expectedVersion, Map<String, Object> extraDetails,
+			List<Integer> deletedWith) {
 		this.hierarchy.lock();
 		StoredEntity entity = this.entities.lockForDeletion(entityId)
 			.filter((stored) -> !stored.deleted())
@@ -160,7 +176,7 @@ public class EntityDeletions {
 		if (expectedVersion != entity.version()) {
 			throw new StaleEntityVersionException(entity.version());
 		}
-		return cascadeDelete(principal, entityId, row, extraDetails);
+		return cascadeDelete(principal, entityId, row, extraDetails, deletedWith);
 	}
 
 	/** A connection to delete with the version the client read; {@code path} names it in a conflict. */
@@ -170,7 +186,8 @@ public class EntityDeletions {
 	/**
 	 * Deletes connections in the transaction of the caller, as {@link #delete} does for each, with
 	 * the version of each checked together first (design D4 of us-075-lane-assignments). The
-	 * caller took the hierarchy lock.
+	 * caller took the hierarchy lock, and checks the mandatory connections after the connections that
+	 * replace these are written ({@link MandatoryConnections#watch}).
 	 *
 	 * @throws io.oea.app.entity.EntityVersionConflictException naming every stale connection (409)
 	 * @throws io.oea.app.security.PermissionDeniedException for a connection of a scoping type
@@ -195,7 +212,7 @@ public class EntityDeletions {
 		}
 		for (Removal removal : removals) {
 			try {
-				cascadeDelete(principal, removal.connectionId(), deletable(removal.connectionId()), Map.of());
+				cascadeDelete(principal, removal.connectionId(), deletable(removal.connectionId()), Map.of(), null);
 			}
 			catch (ImportedReadOnlyException ex) {
 				throw ex.at(removal.path() + ".connectionId");
@@ -203,7 +220,9 @@ public class EntityDeletions {
 		}
 	}
 
-	private List<Integer> cascadeDelete(OeaPrincipal principal, int entityId, Row row, Map<String, Object> extraDetails) {
+	/** @param deletedWith what the step deletes besides, or {@code null} when the caller checks the mandatory connections */
+	private List<Integer> cascadeDelete(OeaPrincipal principal, int entityId, Row row, Map<String, Object> extraDetails,
+			List<Integer> deletedWith) {
 		Cascade cascade = cascade(row);
 		this.entities.lockAllForDeletion(cascade.all());
 		List<Row> rows = this.deletions.findAll(cascade.all());
@@ -211,6 +230,11 @@ public class EntityDeletions {
 				rows.stream().filter(Row::connection).map(Row::metatypeId).distinct().toList());
 		this.imported.rejectAll(cascade.all(), "entityId");
 		this.blocks.check(principal, cascade.all());
+		if (deletedWith != null) {
+			List<Integer> gone = new ArrayList<>(cascade.all());
+			gone.addAll(deletedWith);
+			this.mandatory.requireKept(gone, "entityId");
+		}
 		Instant now = this.clock.instant();
 		long person = principal.personId();
 		this.deletions.softDeleteAll(List.of(entityId), person, now, null, null);

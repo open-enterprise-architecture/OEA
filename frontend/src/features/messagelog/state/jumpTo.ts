@@ -63,13 +63,15 @@ export async function jumpToProblem(problem: DataProblem, router: Router): Promi
     return
   }
   if (problem.entityId !== null) {
+    // a missing connection has no field in the panel (US-189); the panel names it at the top
+    const field = problem.kind === 'mandatory-connection-missing' ? undefined : problem.field
     const canvas = canvasShowing(problem.entityId)
     if (canvas && canvas.show(problem.entityId)) {
       await nextTick()
-      requestField({ entityId: problem.entityId, field: problem.field })
+      if (field !== undefined) requestField({ entityId: problem.entityId, field })
       return
     }
-    requestField({ entityId: problem.entityId, field: problem.field })
+    if (field !== undefined) requestField({ entityId: problem.entityId, field })
     const history = historyTarget(target, router.currentRoute.value.fullPath)
     if (history) await router.push(history)
     return

@@ -3,6 +3,7 @@ package io.oea.app.dataproblem;
 import io.oea.app.access.LanguagePreferences;
 import io.oea.app.catalog.Catalogs;
 import io.oea.app.entity.EntityBlocks;
+import io.oea.app.entity.MandatoryConnections;
 import io.oea.app.entity.MetatypeRules;
 import io.oea.app.metamodel.MetamodelLabels;
 import io.oea.app.metamodel.PropertyAccess;
@@ -41,6 +42,8 @@ public class DataProblems {
 
 	public static final String RECOMMENDED_MISSING = "recommended-missing";
 
+	public static final String MANDATORY_CONNECTION_MISSING = "mandatory-connection-missing";
+
 	public static final String ERROR = "error";
 
 	public static final String WARNING = "warning";
@@ -67,13 +70,16 @@ public class DataProblems {
 
 	private final Clock clock;
 
+	private final MandatoryConnections mandatory;
+
 	private final Object computing = new Object();
 
 	private volatile Shared shared;
 
 	public DataProblems(DataProblemStore store, OpenIssueStore issues, EntityBlocks blocks, MetatypeRuleStore ruleStore,
 			PropertyAccess access, MetamodelLabels labels, LanguagePreferences languages, AuditHead head,
-			Catalogs catalogs, DiagramStore diagrams, Clock clock) {
+			Catalogs catalogs, DiagramStore diagrams, Clock clock, MandatoryConnections mandatory) {
+		this.mandatory = mandatory;
 		this.store = store;
 		this.issues = issues;
 		this.blocks = blocks;
@@ -89,7 +95,7 @@ public class DataProblems {
 
 	/** A problem of the shared list, without labels and visibility. */
 	record Problem(String severity, String kind, Integer entityId, UUID deltaId, String entityName, UUID metatypeId,
-			String metatypeName, UUID propertyDefId, String field, UUID solutionId, String solutionName, UUID issueId) {
+			String metatypeName, UUID propertyDefId, String field, String label, UUID solutionId, String solutionName, UUID issueId) {
 	}
 
 	/** The list with the state it was computed for. */
@@ -228,7 +234,8 @@ public class DataProblems {
 
 	private Row row(Problem problem, Map<UUID, String> propertyLabels) {
 		String label = (problem.propertyDefId() != null)
-				? propertyLabels.getOrDefault(problem.propertyDefId(), problem.field()) : systemLabel(problem.field());
+				? propertyLabels.getOrDefault(problem.propertyDefId(), problem.field())
+				: (problem.label() != null) ? problem.label() : systemLabel(problem.field());
 		SolutionRef solution = (problem.solutionId() != null) ? new SolutionRef(problem.solutionId(), problem.solutionName())
 				: null;
 		return new Row(problem.severity(), problem.kind(), problem.entityId(), problem.deltaId(), problem.entityName(),
@@ -309,7 +316,7 @@ public class DataProblems {
 				issued.add(row.entityId() + "/" + row.propertyDefId());
 			}
 			problems.add(new Problem(ERROR, row.kind(), row.entityId(), null, row.entityName(), metatype,
-					metatypeName(rules, metatype), row.propertyDefId(), row.field(), row.solutionId(), row.solutionName(),
+					metatypeName(rules, metatype), row.propertyDefId(), row.field(), null, row.solutionId(), row.solutionName(),
 					row.id()));
 		}
 		DataProblemStore.Rules ruled = rules(rules);
@@ -321,13 +328,19 @@ public class DataProblems {
 			problems.add(new Problem(mandatory ? ERROR : WARNING, mandatory ? MANDATORY_MISSING : RECOMMENDED_MISSING,
 					missing.entityId(), null, missing.entityName(), missing.metatypeId(),
 					metatypeName(rules, missing.metatypeId()), missing.propertyDefId(), missing.propertyDefId().toString(),
+					null, null, null, null));
+		}
+		// a proposed entity is left out: a solution holds no connections (design D6 of us-189-mandatory-connections)
+		for (MandatoryConnections.Gap gap : this.mandatory.all()) {
+			problems.add(new Problem(ERROR, MANDATORY_CONNECTION_MISSING, gap.entityId(), null, gap.entityName(),
+					gap.metatypeId(), metatypeName(rules, gap.metatypeId()), null, gap.ruleId().toString(), gap.label(),
 					null, null, null));
 		}
 		for (DataProblemStore.MissingProposed missing : this.store.missingProposed(ruled)) {
 			boolean mandatory = "mandatory".equals(missing.necessity());
 			problems.add(new Problem(mandatory ? ERROR : WARNING, mandatory ? MANDATORY_MISSING : RECOMMENDED_MISSING, null,
 					missing.deltaId(), missing.name(), missing.metatypeId(), metatypeName(rules, missing.metatypeId()),
-					missing.propertyDefId(), missing.propertyDefId().toString(), missing.solutionId(),
+					missing.propertyDefId(), missing.propertyDefId().toString(), null, missing.solutionId(),
 					missing.solutionName(), null));
 		}
 		return List.copyOf(problems);

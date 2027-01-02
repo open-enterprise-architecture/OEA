@@ -1,5 +1,6 @@
 package io.oea.app.entity;
 
+import io.oea.app.metamodel.MandatoryConnectionRules.Active;
 import io.oea.app.metamodel.PropertyAccess;
 import io.oea.app.security.OeaPrincipal;
 import io.oea.app.security.PermissionResolver;
@@ -66,10 +67,13 @@ public class EntityBatch {
 
 	private final ImportedEntities imported;
 
+	private final MandatoryConnections mandatory;
+
 	public EntityBatch(MetatypeRuleStore ruleStore, MetatypeStore metatypes, EntityStore store, EntityWriter writer, Clock clock,
 			EntityBatchProperties properties, PlatformTransactionManager transactionManager, PropertyWriteAccess writeAccess,
 			EntityBlocks blocks, EntityUndeletion undeletion, PermissionResolver permissions,
-			ContinuumRules continuumRules, ImportedEntities imported) {
+			ContinuumRules continuumRules, ImportedEntities imported, MandatoryConnections mandatory) {
+		this.mandatory = mandatory;
 		this.imported = imported;
 		this.continuumRules = continuumRules;
 		this.undeletion = undeletion;
@@ -163,10 +167,9 @@ public class EntityBatch {
 	}
 
 	/** Runs the write of one item in its transaction. */
-	@FunctionalInterface
 	private interface ItemTransaction {
 
-		ItemResult run(Supplier<ItemResult> item);
+		<T> T run(Supplier<T> work);
 
 	}
 
@@ -446,6 +449,7 @@ public class EntityBatch {
 			ids.add(this.writer.write(principal, checkedConnections.get(i), null, Map.of(), context,
 					new EntityWriter.Endpoints(written.entityId(), connection.targetId())).entityId());
 		}
+		requireMandatoryConnections(Map.of(written.entityId(), "connections"));
 		return new CreatedWithConnections(written.entityId(), written.version(), List.copyOf(ids));
 	}
 
@@ -496,6 +500,21 @@ public class EntityBatch {
 		Result result = updateInTransaction(principal, updates, List.of(), context, packageWrite);
 		markOrigin(result.items(), packageWrite);
 		return result;
+	}
+
+	/**
+	 * Requires the mandatory connections of entities changed in the transaction of the caller, after the connections of
+	 * the same step are written (design D3 of us-189-mandatory-connections). {@link #updateInTransaction} leaves this to
+	 * its caller, who knows when that is.
+	 *
+	 * @param fields the field of the request that names each entity
+	 * @throws AtomicBatchFailedException with {@code MANDATORY_CONNECTION_MISSING} per missing connection
+	 */
+	public void requireMandatoryConnections(Map<Integer, String> fields) {
+		List<Issue> missing = this.mandatory.issues(fields);
+		if (!missing.isEmpty()) {
+			throw new AtomicBatchFailedException(missing);
+		}
 	}
 
 	/** The version of an entity whose parent a diagram save changes (design D3 of us-074-diagram-nesting). */
@@ -779,7 +798,14 @@ public class EntityBatch {
 		return this.transaction.execute((status) -> {
 			status.setRollbackOnly();
 			return writeEach(principal, request, rules, duplicates, connectionDuplicates, context,
-					this.store::inSavepoint).stream().map(ItemResult::withoutIdOfCreated).toList();
+					new ItemTransaction() {
+
+						@Override
+						public <T> T run(Supplier<T> work) {
+							return EntityBatch.this.store.inSavepoint(work);
+						}
+
+					}).stream().map(ItemResult::withoutIdOfCreated).toList();
 		});
 	}
 
@@ -787,53 +813,233 @@ public class EntityBatch {
 			Map<Integer, ItemResult> duplicates, Map<Integer, ItemResult> connectionDuplicates,
 			EntityWriter.WriteContext context) {
 		return writeEach(principal, request, rules, duplicates, connectionDuplicates, context,
-				(item) -> this.transaction.execute((status) -> item.get()));
+				new ItemTransaction() {
+
+					@Override
+					public <T> T run(Supplier<T> work) {
+						return EntityBatch.this.transaction.execute((status) -> work.get());
+					}
+
+				});
 	}
 
 	/** Writes the items in turn, each through {@code unit}, which decides about its transaction. */
 	private List<ItemResult> writeEach(OeaPrincipal principal, Request request, MetatypeRules rules,
 			Map<Integer, ItemResult> duplicates, Map<Integer, ItemResult> connectionDuplicates,
 			EntityWriter.WriteContext context, ItemTransaction unit) {
-		Restoring restoring = restoring(principal, context);
-		List<ItemResult> results = new ArrayList<>();
-		for (int i = 0; i < request.entities().size(); i++) {
+		Items items = new Items(principal, request, rules, context, restoring(principal, context));
+		List<Active> mandatoryRules = this.mandatory.rules();
+		ItemResult[] entities = new ItemResult[request.entities().size()];
+		ItemResult[] connections = new ItemResult[request.connections().size()];
+		// entities whose mandatory connection can only come from this batch, with the connections in question
+		Map<Integer, Set<Integer>> aside = new java.util.TreeMap<>();
+		for (int i = 0; i < entities.length; i++) {
 			if (duplicates.containsKey(i)) {
-				results.add(duplicates.get(i));
+				entities[i] = duplicates.get(i);
 				continue;
 			}
-			int index = i;
 			EntityInput input = request.entities().get(i);
+			List<Active> needed = mandatoryRules.stream().filter((rule) -> rule.appliesTo(input.metatypeId())).toList();
 			try {
-				results.add(unit.run(() -> {
-					Prepared prepared = prepare(index, input, request.strategy(), rules, restoring);
-					return (prepared.result() != null) ? prepared.result() : write(principal, input, prepared, context);
-				}));
+				entities[i] = entity(items, i, unit, needed);
 			}
-			catch (DuplicateKeyException ex) {
-				results.add(ItemResult.error(index, input.externalId(), List.of(concurrentWrite()), List.of()));
+			catch (MissingConnections ex) {
+				Set<Integer> candidates = candidates(request, input.externalId(), ex.entityId, needed);
+				candidates.removeAll(connectionDuplicates.keySet());
+				if (candidates.isEmpty()) {
+					entities[i] = ItemResult.error(i, input.externalId(), ex.issues.get(0), List.of());
+				}
+				else {
+					aside.put(i, candidates);
+				}
 			}
 		}
-		for (int i = 0; i < request.connections().size(); i++) {
-			if (connectionDuplicates.containsKey(i)) {
-				results.add(connectionDuplicates.get(i).asConnection());
-				continue;
-			}
-			int index = i;
-			ConnectionInput input = request.connections().get(i);
-			try {
-				results.add(unit.run(() -> {
-					PreparedConnection prepared = prepareConnection(index, input, request.strategy(), rules, Map.of(),
-							EntityValidator.Necessity.ENFORCE, restoring);
-					return (prepared.result() != null) ? prepared.result()
-							: writeConnection(principal, input, prepared, context);
-				}));
-			}
-			catch (DuplicateKeyException ex) {
-				results.add(ItemResult.error(index, input.entity().externalId(), List.of(concurrentWrite()), List.of())
-					.asConnection());
+		if (!aside.isEmpty()) {
+			writeTogether(items, unit, mandatoryRules, aside, entities, connections);
+		}
+		for (int i = 0; i < connections.length; i++) {
+			if (connections[i] == null) {
+				connections[i] = connectionDuplicates.containsKey(i) ? connectionDuplicates.get(i).asConnection()
+						: connection(items, i, unit);
 			}
 		}
+		List<ItemResult> results = new ArrayList<>(List.of(entities));
+		results.addAll(List.of(connections));
 		return results;
+	}
+
+	/** What the items of a batch without {@code atomic} share. */
+	private record Items(OeaPrincipal principal, Request request, MetatypeRules rules,
+			EntityWriter.WriteContext context, Restoring restoring) {
+	}
+
+	/** Ends the unit of an item or a group whose entities lack a mandatory connection, so that nothing of it stays. */
+	private static final class MissingConnections extends RuntimeException {
+
+		/** The entity of a single item that exists already, or {@code null}. */
+		private final Integer entityId;
+
+		/** The issues by the index of the item; of a single item at 0. */
+		private final Map<Integer, List<Issue>> issues;
+
+		MissingConnections(Integer entityId, Map<Integer, List<Issue>> issues) {
+			super(null, null, false, false);
+			this.entityId = entityId;
+			this.issues = issues;
+		}
+
+	}
+
+	/**
+	 * Writes the entity of one item in its unit.
+	 *
+	 * @param needed the rules of its metatype; the ones that the entity does not meet end the unit
+	 * @throws MissingConnections after the unit was rolled back
+	 */
+	private ItemResult entity(Items items, int index, ItemTransaction unit, List<Active> needed) {
+		EntityInput input = items.request().entities().get(index);
+		try {
+			return unit.run(() -> {
+				Prepared prepared = prepare(index, input, items.request().strategy(), items.rules(), items.restoring());
+				if (prepared.result() != null) {
+					return prepared.result();
+				}
+				Integer id = (prepared.existing() != null) ? prepared.existing().id() : null;
+				List<Issue> missing = (id == null) ? needed.stream().map(MandatoryConnections::issue).toList()
+						: this.mandatory.gaps(needed, List.of(id), List.of())
+							.stream()
+							.map((gap) -> gap.issue("connections"))
+							.toList();
+				if (!missing.isEmpty()) {
+					throw new MissingConnections(id, Map.of(0, missing));
+				}
+				return write(items.principal(), input, prepared, items.context());
+			});
+		}
+		catch (DuplicateKeyException ex) {
+			return ItemResult.error(index, input.externalId(), List.of(concurrentWrite()), List.of());
+		}
+	}
+
+	private ItemResult connection(Items items, int index, ItemTransaction unit) {
+		ConnectionInput input = items.request().connections().get(index);
+		try {
+			return unit.run(() -> {
+				PreparedConnection prepared = prepareConnection(index, input, items.request().strategy(), items.rules(),
+						Map.of(), EntityValidator.Necessity.ENFORCE, items.restoring());
+				return (prepared.result() != null) ? prepared.result()
+						: writeConnection(items.principal(), input, prepared, items.context());
+			});
+		}
+		catch (DuplicateKeyException ex) {
+			return ItemResult.error(index, input.entity().externalId(), List.of(concurrentWrite()), List.of())
+				.asConnection();
+		}
+	}
+
+	/** The connections of the batch that could fulfil a rule for the entity: type and own end fit. */
+	private static Set<Integer> candidates(Request request, String externalId, Integer entityId, List<Active> needed) {
+		Set<Integer> found = new java.util.TreeSet<>();
+		for (int i = 0; i < request.connections().size(); i++) {
+			ConnectionInput connection = request.connections().get(i);
+			for (Active rule : needed) {
+				boolean outgoing = rule.search().outgoing();
+				Integer id = outgoing ? connection.sourceId() : connection.targetId();
+				String external = outgoing ? connection.sourceExternalId() : connection.targetExternalId();
+				if (rule.search().connectionTypes().contains(connection.entity().metatypeId())
+						&& ((id != null && id.equals(entityId)) || (externalId != null && externalId.equals(external)))) {
+					found.add(i);
+				}
+			}
+		}
+		return found;
+	}
+
+	/**
+	 * Writes the entities put aside and their possible connections in one unit, so that an entity without its mandatory
+	 * connection never stays (design D4 of us-189-mandatory-connections). Each item runs behind a savepoint. The entities
+	 * that still lack a connection become errors and the group is written again without them.
+	 */
+	private void writeTogether(Items items, ItemTransaction unit, List<Active> mandatoryRules,
+			Map<Integer, Set<Integer>> aside, ItemResult[] entities, ItemResult[] connections) {
+		ItemTransaction savepoint = new ItemTransaction() {
+
+			@Override
+			public <T> T run(Supplier<T> work) {
+				return EntityBatch.this.store.inSavepoint(work);
+			}
+
+		};
+		Set<Integer> together = new java.util.TreeSet<>();
+		aside.values().forEach(together::addAll);
+		Map<Integer, List<Issue>> failed = new HashMap<>();
+		boolean complete = false;
+		while (!complete) {
+			try {
+				unit.run(() -> {
+					lockTogether(items.request(), aside.keySet(), together);
+					aside.keySet().stream().filter((i) -> !failed.containsKey(i))
+						.forEach((i) -> entities[i] = entity(items, i, savepoint, List.of()));
+					together.forEach((i) -> connections[i] = connection(items, i, savepoint));
+					Map<Integer, List<Issue>> missing = missing(mandatoryRules, aside.keySet(), failed.keySet(), entities);
+					if (!missing.isEmpty()) {
+						throw new MissingConnections(null, missing);
+					}
+					return null;
+				});
+				complete = true;
+			}
+			catch (MissingConnections ex) {
+				failed.putAll(ex.issues);
+			}
+		}
+		failed.forEach((i, issues) -> entities[i] = ItemResult.error(i, items.request().entities().get(i).externalId(),
+				issues, List.of()));
+	}
+
+	/** Locks the existing entities and connections in one order before the first audit event of the group. */
+	private void lockTogether(Request request, Set<Integer> entities, Set<Integer> connections) {
+		java.util.stream.Stream
+			.concat(entities.stream().map((i) -> request.entities().get(i).externalId()),
+					connections.stream().map((i) -> request.connections().get(i).entity().externalId()))
+			.filter(java.util.Objects::nonNull)
+			.distinct()
+			.sorted()
+			.forEach(this.store::lockByExternalId);
+	}
+
+	/**
+	 * The entities of the group that lack a connection, and those that lack one once the new ones among them are gone,
+	 * and so on: a chain of entities that need each other fails in one round.
+	 */
+	private Map<Integer, List<Issue>> missing(List<Active> mandatoryRules, Set<Integer> aside, Set<Integer> failed,
+			ItemResult[] entities) {
+		Map<Integer, Integer> written = new HashMap<>();
+		for (int i : aside) {
+			if (!failed.contains(i) && entities[i].status() != ItemStatus.ERROR
+					&& entities[i].status() != ItemStatus.SKIPPED) {
+				written.put(entities[i].entityId(), i);
+			}
+		}
+		Map<Integer, List<Issue>> missing = new HashMap<>();
+		Set<Integer> gone = new HashSet<>();
+		boolean grown = true;
+		while (grown) {
+			grown = false;
+			for (MandatoryConnections.Gap gap : this.mandatory.gaps(mandatoryRules, written.keySet(), gone)) {
+				int index = written.get(gap.entityId());
+				if (!missing.containsKey(index)) {
+					grown = true;
+				}
+				missing.computeIfAbsent(index, (key) -> new ArrayList<>()).add(gap.issue("connections"));
+			}
+			missing.keySet()
+				.stream()
+				.filter((i) -> entities[i].status() == ItemStatus.CREATED)
+				.forEach((i) -> gone.add(entities[i].entityId()));
+			written.values().removeAll(missing.keySet());
+		}
+		return missing;
 	}
 
 	/**
@@ -933,6 +1139,13 @@ public class EntityBatch {
 					throw new AtomicBatchFailedException(List.of(concurrentWrite().within("connections[" + i + "]")));
 				}
 			}
+			Map<Integer, String> changed = new HashMap<>();
+			for (int i = 0; i < prepared.size(); i++) {
+				if (results.get(i).status() != ItemStatus.SKIPPED) {
+					changed.put(results.get(i).entityId(), "entities[" + i + "].connections");
+				}
+			}
+			requireMandatoryConnections(changed);
 			return results;
 		});
 	}

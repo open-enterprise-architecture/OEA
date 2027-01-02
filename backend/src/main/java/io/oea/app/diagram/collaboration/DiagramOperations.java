@@ -470,6 +470,9 @@ public class DiagramOperations {
 		if (ex instanceof ImportedReadOnlyException) {
 			return new Rejected("IMPORTED_READ_ONLY", target, 0, ex.getMessage(), null);
 		}
+		if (ex instanceof io.oea.app.entity.MandatoryConnectionException) {
+			return new Rejected(io.oea.app.entity.MandatoryConnectionException.CODE, target, 0, ex.getMessage(), null);
+		}
 		if (ex instanceof io.oea.app.entity.AtomicBatchFailedException batch) {
 			var issue = batch.getErrors().get(0);
 			int index = indexOf(issue.field(), ops);
@@ -1379,7 +1382,8 @@ public class DiagramOperations {
 					? (state.internal ? Map.<String, Object>of("reason", "diagram-restore", "diagramId", diagramId.toString())
 							: Map.<String, Object>of())
 					: Map.of("undoOf", plan.op.undoOf(), "reason", "undo-of-creation");
-			List<Integer> deleted = this.deletions.delete(principal, id, expectedVersion(plan), extra);
+			List<Integer> deleted = this.deletions.delete(principal, id, expectedVersion(plan), extra,
+					state.deletes.stream().map((other) -> Integer.parseInt(other.op.target())).toList());
 			deletedBy.put(plan.op.index(), deleted);
 		}
 		int logged = (int) planned.stream().filter((plan) -> !plan.noop).count();

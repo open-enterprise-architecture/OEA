@@ -272,6 +272,8 @@
         "layer-deleted": "Metamodell: Schicht gelöscht",
         "layer-updated": "Metamodell: Schicht geändert",
         "lineage-model-updated": "Lineage-Modell geändert",
+        "mandatory-connection-created": "Metamodell: Pflichtverbindung erstellt",
+        "mandatory-connection-deleted": "Metamodell: Pflichtverbindung gelöscht",
         "mapping-created": "Metamodell: Zuordnung erstellt",
         "mapping-deleted": "Metamodell: Zuordnung gelöscht",
         "mapping-effective": "Zuordnung wirksam geworden",
@@ -859,7 +861,8 @@
       "chooseHint": "Wähle einen Entitätstyp in der Liste, um seine Eigenschaften zu sehen.",
       "layer": "Schicht",
       "layerHelp": "Die Architekturschicht des Entitätstyps; optional.",
-      "noLayer": "Keine Schicht"
+      "noLayer": "Keine Schicht",
+      "conflict": "Nicht möglich: Eine Pflichtverbindung braucht diesen Typ so, wie er ist, oder eine Eigenschaft ist in der Kette der Basistypen bereits zugeordnet."
     },
     "mapping": {
       "new": "Eigenschaft hinzufügen",
@@ -885,6 +888,27 @@
       "removeWarning": "Hat der Entitätstyp die Eigenschaft danach nicht mehr, werden ihre Werte aus allen Entitäten dieses Typs und seiner Untertypen gelöscht.",
       "saved": "Die Eigenschaft ist gespeichert.",
       "marked": "Die Eigenschaft ist gespeichert. | Die Eigenschaft ist gespeichert; 1 Entität ist als ohne Wert markiert. | Die Eigenschaft ist gespeichert; {count} Entitäten sind als ohne Wert markiert."
+    },
+    "mandatoryConnection": {
+      "title": "Pflichtverbindungen",
+      "hint": "Jede Entität dieses Typs und seiner Untertypen braucht diese Verbindungen. Bestehende Entitäten ohne sie werden als unvollständig markiert und brauchen sie bei der nächsten Änderung.",
+      "new": "Pflichtverbindung hinzufügen",
+      "dialogHint": "Bestehende Entitäten bleiben, wie sie sind, und werden als unvollständig markiert, wenn die Verbindung fehlt.",
+      "connection": "Verbindungstyp",
+      "selectConnection": "Verbindungstyp wählen",
+      "connectionRequired": "Wähle einen Verbindungstyp.",
+      "noTypes": "Kein Verbindungstyp lässt diesen Entitätstyp zu.",
+      "outgoing": "{name} → (ausgehend)",
+      "incoming": "{name} ← (eingehend)",
+      "other": "Typ am anderen Ende",
+      "otherHelp": "Untertypen zählen ebenfalls.",
+      "anyType": "Beliebiger Typ",
+      "none": "Keine Pflichtverbindungen.",
+      "saved": "Die Pflichtverbindung ist gespeichert.",
+      "exists": "Diese Verbindung ist für den Typ oder einen seiner Basistypen bereits Pflicht.",
+      "tooMany": "Der Typ hat die höchstens 20 Pflichtverbindungen.",
+      "remove": "Pflichtverbindung entfernen",
+      "removeHint": "«{connection}» ist für «{type}» und seine Untertypen nicht mehr Pflicht. Bestehende Verbindungen bleiben."
     },
     "necessity": {
       "mandatory": "Pflicht",
@@ -1048,6 +1072,8 @@
         "mapping-created": "Eigenschaft zugeordnet",
         "mapping-deleted": "Zuordnung entfernt",
         "mapping-effective": "Zuordnung wirksam geworden",
+        "mandatory-connection-created": "Pflichtverbindung hinzugefügt",
+        "mandatory-connection-deleted": "Pflichtverbindung entfernt",
         "reimport-policy-changed": "Einstellung zum erneuten Import geändert",
         "labels-changed": "Übersetzungen geändert",
         "configuration-created": "Erweiterung angelegt",
@@ -1317,6 +1343,7 @@
         "viewpoint": "Viewpoints",
         "documentCollection": "Dokumentensammlungen",
         "packageAddition": "Ergänzungen zu Paketen",
+        "mandatoryConnection": "Pflichtverbindungen",
         "packageLabels": "Übersetzungen von Paketen",
         "organizationModel": "Organisationsmodell",
         "lineageModel": "Lineage-Modell",
@@ -4792,6 +4819,7 @@
       },
       "kind": {
         "mandatory-missing": "Pflichtwert fehlt",
+        "mandatory-connection-missing": "Pflichtverbindung fehlt",
         "recommended-missing": "Empfohlener Wert fehlt",
         "invalid-value": "Ungültiger Wert",
         "not-in-metamodel": "Eigenschaft nicht mehr im Metamodell"

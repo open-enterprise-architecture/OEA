@@ -14,6 +14,7 @@ import io.oea.api.generated.model.MetamodelExportContinuumModel;
 import io.oea.api.generated.model.MetamodelExportEnumValue;
 import io.oea.api.generated.model.MetamodelExportLayer;
 import io.oea.api.generated.model.MetamodelExportLineageModel;
+import io.oea.api.generated.model.MetamodelExportMandatoryConnection;
 import io.oea.api.generated.model.MetamodelExportMapping;
 import io.oea.api.generated.model.MetamodelExportMetatype;
 import io.oea.api.generated.model.MetamodelExportOrganizationModel;
@@ -113,6 +114,11 @@ final class MetamodelExportFiles {
 				list(export.viewpoints(), MetamodelExportFiles::viewpoint),
 				list(export.additions(), (addition) -> new MetamodelExportAddition(addition.metatypeId(),
 						list(addition.mappings(), MetamodelExportFiles::mapping))),
+				list(export.mandatoryConnections(),
+						(rule) -> new MetamodelExportMandatoryConnection(rule.id(), rule.metatypeId(),
+								rule.connectionMetatypeId(),
+								MetamodelExportMandatoryConnection.DirectionEnum.fromValue(rule.direction()))
+							.otherMetatypeId(rule.otherMetatypeId())),
 				organizationModel(export.organizationModel()), lineageModel(export.lineageModel()),
 				continuumModel(export.continuumModel()),
 				list(export.documentCollections(), MetamodelExportFiles::collection), export.organizationLabels());

@@ -662,6 +662,38 @@ class CollaborationReplayTests extends CollaborationSessionTestBase {
 		assertThat(deleted(legacy.entityId())).isFalse();
 	}
 
+	@Test
+	void anEntityWithTheLastMandatoryConnectionOfAnotherOneIsDeletedOnlyTogetherWithIt() {
+		// US-189 AC5, design D5 of us-189-mandatory-connections
+		CollaborationClient franz = joinAndWelcome(editor("Franz"));
+		Shown erp = shown(franz, 1, "ERP");
+		Shown sales = shown(franz, 2, "Sales");
+		UUID belongsTo = this.jdbc.queryForObject("""
+				INSERT INTO metatypes (config_id, name, is_connection)
+				VALUES ('00000000-0000-0000-0000-000000000001', ?, true) RETURNING id""", UUID.class, "Belongs To " + this.metatype);
+		int link = this.jdbc.queryForObject("""
+				INSERT INTO entities (metatype_id, name, created_by) VALUES (?, 'ERP → Sales', (SELECT min(id) FROM persons))
+				RETURNING id""", Integer.class, belongsTo);
+		this.jdbc.update("INSERT INTO entity_connections (entity_id, source_entity_id, target_entity_id) VALUES (?, ?, ?)", link,
+				erp.entityId(), sales.entityId());
+		this.jdbc.update("""
+				INSERT INTO metatype_mandatory_connections (id, metatype_id, connection_metatype_id, direction)
+				VALUES (gen_random_uuid(), ?, ?, 'outgoing')""", this.metatype, belongsTo);
+		try {
+			franz.send(op(3, delete(sales.entityId(), null)));
+			assertThat(franz.next("reject").path("code").asString()).isEqualTo("MANDATORY_CONNECTION_MISSING");
+			assertThat(deleted(sales.entityId())).isFalse();
+			// "Sales" first in the message, so the order of the deletions does not matter
+			franz.send("{\"type\":\"ops\",\"clientSeq\":4,\"ops\":[" + delete(sales.entityId(), null) + ","
+					+ delete(erp.entityId(), null) + "]}");
+			assertThat(franz.next("ack")).isNotNull();
+			assertThat(deleted(sales.entityId()) && deleted(erp.entityId()) && deleted(link)).isTrue();
+		}
+		finally {
+			this.jdbc.update("DELETE FROM metatype_mandatory_connections WHERE connection_metatype_id = ?", belongsTo);
+		}
+	}
+
 	// Undo of a creation
 
 	private String undoOfCreation(UUID shape, int entityId, long createSeq) {

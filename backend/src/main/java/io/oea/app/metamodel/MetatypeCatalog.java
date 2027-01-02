@@ -2,6 +2,7 @@ package io.oea.app.metamodel;
 
 import io.oea.core.metamodel.ArchitectureLayerStore;
 import io.oea.core.metamodel.ConnectionConstraintStore;
+import io.oea.core.metamodel.MandatoryConnectionRuleStore;
 import io.oea.core.metamodel.MetamodelConfigurationStore;
 import io.oea.core.metamodel.MetatypeStore;
 import io.oea.core.metamodel.PropertyDefinitionStore;
@@ -45,10 +46,13 @@ public class MetatypeCatalog {
 
 	private final SnapshotStore snapshots;
 
+	private final MandatoryConnectionRuleStore mandatoryStore;
+
 	public MetatypeCatalog(MetatypeStore metatypeStore, MetamodelConfigurationStore configurationStore,
 			ConnectionConstraintStore constraintStore, PropertyMappingStore mappingStore,
 			PropertyDefinitionStore definitionStore, ArchitectureLayerStore layers, Clock clock,
-			PropertyVisibility visibility, SnapshotStore snapshots) {
+			PropertyVisibility visibility, SnapshotStore snapshots, MandatoryConnectionRuleStore mandatoryStore) {
+		this.mandatoryStore = mandatoryStore;
 		this.snapshots = snapshots;
 		this.metatypeStore = metatypeStore;
 		this.configurationStore = configurationStore;
@@ -109,7 +113,12 @@ public class MetatypeCatalog {
 			String effectiveReimportPolicy, UUID architectureLayerId, String architectureLayerName, List<Mapping> mappings,
 			int version,
 			List<Constraint> constraints, UUID configId, boolean showParallelChanges, boolean composition,
-			boolean mentionableBeforeGoLive) {
+			boolean mentionableBeforeGoLive, List<MandatoryConnection> mandatoryConnections) {
+	}
+
+	/** A connection that the entities of the metatype need; {@code inheritedFrom} is {@code null} for an own rule (US-189). */
+	public record MandatoryConnection(UUID id, MetatypeRef connection, String direction, MetatypeRef other,
+			MetatypeRef inheritedFrom) {
 	}
 
 	/** An allowed source or target of a connection metatype (us-036-connection-metatypes D2). */
@@ -187,7 +196,7 @@ public class MetatypeCatalog {
 					metatype.architectureLayerId(), metatype.architectureLayerName(), List.copyOf(mappings), metatype.version(),
 					metatype.constraints(),
 					metatype.configId(), metatype.showParallelChanges(), metatype.composition(),
-					metatype.mentionableBeforeGoLive()));
+					metatype.mentionableBeforeGoLive(), metatype.mandatoryConnections()));
 		}
 		return result;
 	}
@@ -285,6 +294,7 @@ public class MetatypeCatalog {
 		Map<UUID, UUID> layerIds = this.layers.layerByMetatype(rows.keySet());
 		Map<UUID, String> layerNames = new HashMap<>();
 		this.layers.list().forEach((layer) -> layerNames.put(layer.id(), layer.name()));
+		List<MandatoryConnectionRuleStore.RuleRow> rules = this.mandatoryStore.all();
 		List<Metatype> metatypes = new ArrayList<>();
 		for (Row row : rows.values()) {
 			if (id != null && !id.equals(row.id())) {
@@ -304,9 +314,29 @@ public class MetatypeCatalog {
 					row.reimportPolicy(), policies.get(row.id()), layerIds.get(row.id()), layerNames.get(layerIds.get(row.id())),
 					List.copyOf(mappings),
 					row.version(), List.copyOf(constraints.getOrDefault(row.id(), List.of())), row.configId(),
-					row.showParallelChanges(), row.composition(), row.mentionableBeforeGoLive()));
+					row.showParallelChanges(), row.composition(), row.mentionableBeforeGoLive(),
+					mandatory(row, rules, rows, bases)));
 		}
 		return metatypes;
+	}
+
+	/** The rules of the metatype and its base types. */
+	private static List<MandatoryConnection> mandatory(Row row, List<MandatoryConnectionRuleStore.RuleRow> rules,
+			Map<UUID, Row> rows, Map<UUID, UUID> bases) {
+		if (rules.isEmpty() || row.connection()) {
+			return List.of();
+		}
+		List<UUID> chain = MetamodelEffects.chain(row.id(), bases);
+		return rules.stream()
+			.filter((rule) -> chain.contains(rule.metatypeId()))
+			.map((rule) -> new MandatoryConnection(rule.id(), ref(rows.get(rule.connectionMetatypeId())),
+					rule.direction(), ref(rows.get(rule.otherMetatypeId())),
+					rule.metatypeId().equals(row.id()) ? null : ref(rows.get(rule.metatypeId()))))
+			.toList();
+	}
+
+	private static MetatypeRef ref(Row row) {
+		return (row != null) ? new MetatypeRef(row.id(), row.name(), row.abbreviation()) : null;
 	}
 
 	/**

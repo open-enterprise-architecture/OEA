@@ -456,6 +456,23 @@ export function deleteMapping(
   })
 }
 
+export type MandatoryConnection = components['schemas']['MandatoryConnection']
+export type MandatoryConnectionWrite = components['schemas']['MandatoryConnectionWrite']
+
+/** A connection that every entity of the element type needs (US-189, REQ-243). */
+export function createMandatoryConnection(
+  metatypeId: string,
+  body: MandatoryConnectionWrite,
+  version: number,
+  fetchFn: typeof fetch = fetch,
+) {
+  return api(fetchFn).post('/metamodel/metatypes/{id}/mandatory-connections', { path: { id: metatypeId }, body, version })
+}
+
+export function deleteMandatoryConnection(metatypeId: string, ruleId: string, version: number, fetchFn: typeof fetch = fetch) {
+  return api(fetchFn).delete('/metamodel/metatypes/{id}/mandatory-connections/{ruleId}', { path: { id: metatypeId, ruleId }, version })
+}
+
 export function updateMetatypeReimportSetting(
   metatypeId: string,
   setting: ReimportSetting,

@@ -8,6 +8,7 @@ import io.oea.app.metamodel.MetamodelFilePlanner.EnumWrite;
 import io.oea.app.metamodel.MetamodelFilePlanner.LabelWrite;
 import io.oea.app.metamodel.MetamodelFilePlanner.LabelsOp;
 import io.oea.app.metamodel.MetamodelFilePlanner.LayerOp;
+import io.oea.app.metamodel.MetamodelFilePlanner.MandatoryConnectionOp;
 import io.oea.app.metamodel.MetamodelFilePlanner.MappingWrite;
 import io.oea.app.metamodel.MetamodelFilePlanner.MetatypeOp;
 import io.oea.app.metamodel.MetamodelFilePlanner.ModelOp;
@@ -25,6 +26,7 @@ import io.oea.core.metamodel.ArchitectureLayerStore;
 import io.oea.core.metamodel.CompositionStore;
 import io.oea.core.metamodel.ConnectionConstraintStore;
 import io.oea.core.metamodel.DocumentCollectionStore;
+import io.oea.core.metamodel.MandatoryConnectionRuleStore;
 import io.oea.core.metamodel.MetamodelConfigurationStore;
 import io.oea.core.metamodel.MetamodelFileStore;
 import io.oea.core.metamodel.MetamodelLabelStore;
@@ -99,6 +101,10 @@ public class MetamodelFileImporter {
 
 	private final Clock clock;
 
+	private final MandatoryConnectionRules mandatory;
+
+	private final MandatoryConnectionRuleStore mandatoryStore;
+
 	private final TransactionTemplate readOnly;
 
 	private final TransactionTemplate write;
@@ -109,7 +115,10 @@ public class MetamodelFileImporter {
 			ArchitectureLayerStore layerStore, ViewpointStore viewpointStore, DocumentCollectionStore collectionStore,
 			MetamodelLabelStore labelStore, MetamodelVersions versions, MetamodelConfigurationStore configurationStore,
 			OrganizationModels organizationModels, LineageModels lineageModels, ContinuumModels continuumModels,
-			CompositionStore composition, AuditWriter audit, Clock clock, PlatformTransactionManager transactions) {
+			CompositionStore composition, AuditWriter audit, Clock clock, PlatformTransactionManager transactions,
+			MandatoryConnectionRules mandatory, MandatoryConnectionRuleStore mandatoryStore) {
+		this.mandatory = mandatory;
+		this.mandatoryStore = mandatoryStore;
 		this.planner = planner;
 		this.packageImporter = packageImporter;
 		this.effects = effects;
@@ -249,6 +258,13 @@ public class MetamodelFileImporter {
 		Writes writes = new Writes(principal, now, batchId, plan, keys, counts);
 		writes.run();
 		checkResult(before, writes.written);
+		this.mandatory.firstRefusal().ifPresent((message) -> {
+			throw entryRejected("mandatoryConnection", message);
+		});
+		if (this.mandatoryStore.mostOfOneMetatype() > MandatoryConnectionRules.MAXIMUM_RULES) {
+			throw entryRejected("mandatoryConnection", "A metatype has at most " + MandatoryConnectionRules.MAXIMUM_RULES
+					+ " mandatory connections.");
+		}
 		MetamodelEffects.Effects effects = this.effects.apply(before, principal);
 		removedValues += sum(effects.removed());
 		marked += sum(effects.marked());
@@ -442,6 +458,7 @@ public class MetamodelFileImporter {
 			properties(properties, labels);
 			metatypes(metatypes, labels);
 			additions();
+			mandatoryConnections();
 			viewpoints();
 			collections(labels);
 			models();
@@ -565,6 +582,16 @@ public class MetamodelFileImporter {
 				this.metatypeActions.putIfAbsent(op.metatypeId(), "updated");
 				this.written.put(op.metatypeId(), "packageAddition:" + op.metatypeId());
 				count("packageAddition", false);
+			}
+		}
+
+		void mandatoryConnections() {
+			for (MandatoryConnectionOp op : ops("mandatoryConnection", MandatoryConnectionOp.class)) {
+				MetamodelFileImporter.this.mandatoryStore.insert(op.id(), op.metatypeId(), op.connectionMetatypeId(),
+						op.direction(), op.otherMetatypeId(), this.person);
+				MetamodelFileImporter.this.versions.increment(MetamodelVersions.Element.METATYPE, op.metatypeId());
+				this.metatypeActions.putIfAbsent(op.metatypeId(), "updated");
+				count("mandatoryConnection", true);
 			}
 		}
 

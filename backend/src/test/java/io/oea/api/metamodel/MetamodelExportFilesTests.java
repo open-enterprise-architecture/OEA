@@ -70,7 +70,7 @@ class MetamodelExportFilesTests {
 	@Test
 	void aLineBreakInTheVersionCannotEndTheComment() {
 		Export export = new Export("yaml", "all", Instant.parse("2026-12-29T10:15:30Z"), "1.0\nevil: true",
-				"acme-corp", List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(),
+				"acme-corp", List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(),
 				new OrganizationModels.Parts(null, null, null, null, null, null),
 				new LineageModels.Parts(null, null, null, null, null), noContinuum(), List.of(), new TreeMap<>(),
 				new TreeMap<>());
@@ -133,7 +133,7 @@ class MetamodelExportFilesTests {
 
 		assertThat(json.propertyNames()).containsExactly("format", "formatVersion", "exportedAt", "oeaVersion",
 				"sourceInstance", "content", "packages", "architectureLayers", "propertyCategories",
-				"propertyDefinitions", "metatypes", "viewpoints", "packageAdditions", "organizationModel",
+				"propertyDefinitions", "metatypes", "viewpoints", "packageAdditions", "mandatoryConnections", "organizationModel",
 				"lineageModel", "continuumModel", "documentCollections", "organizationI18nBundles", "i18nBundles");
 		JsonNode type = json.path("metatypes").get(0);
 		assertThat(type.propertyNames()).containsExactly("id", "name", "isConnection", "isComposition",
@@ -145,7 +145,7 @@ class MetamodelExportFilesTests {
 	@Test
 	void withoutPackageLabelsTheBundleIsLeftOutAndEmptyListsArePresent() {
 		Export export = new Export("json", "organization", Instant.parse("2026-12-29T10:15:30Z"), "1.2.3",
-				"acme-corp", List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(),
+				"acme-corp", List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(),
 				new OrganizationModels.Parts(null, null, null, null, null, null),
 				new LineageModels.Parts(null, null, null, null, null), noContinuum(), List.of(), null,
 				new TreeMap<>());
@@ -191,7 +191,7 @@ class MetamodelExportFilesTests {
 
 	private static Export export(String format, Instant time) {
 		return new Export(format, "all", time, "1.2.3", "acme-corp", List.of(), List.of(), List.of(), List.of(),
-				List.of(), List.of(), List.of(), new OrganizationModels.Parts(null, null, null, null, null, null),
+				List.of(), List.of(), List.of(), List.of(), new OrganizationModels.Parts(null, null, null, null, null, null),
 				new LineageModels.Parts(null, null, null, null, null), noContinuum(), List.of(), new TreeMap<>(),
 				new TreeMap<>());
 	}
@@ -203,7 +203,7 @@ class MetamodelExportFilesTests {
 	private static Export withName(String name, String format) {
 		Metatype type = new Metatype(TYPE, name, null, false, false, false, null, null, 3, List.of(), List.of(), OWN);
 		return new Export(format, "all", Instant.parse("2026-12-29T10:15:30Z"), "1.2.3", "acme-corp", List.of(),
-				List.of(), List.of(), List.of(), List.of(type), List.of(), List.of(),
+				List.of(), List.of(), List.of(), List.of(type), List.of(), List.of(), List.of(),
 				new OrganizationModels.Parts(null, null, null, null, null, null),
 				new LineageModels.Parts(null, null, null, null, null), noContinuum(), List.of(), new TreeMap<>(),
 				new TreeMap<>());
@@ -223,7 +223,7 @@ class MetamodelExportFilesTests {
 		labels.put("de", new TreeMap<>(Map.of("metatype." + TYPE + ".name", "Nein")));
 		return new Export(format, "all", Instant.parse("2026-12-29T10:15:30Z"), "1.2.3", "acme-corp",
 				List.of(new PackageRef("oea-starter-togaf-classic", "1.0.0", "OEA")), List.of(), List.of(), List.of(status),
-				List.of(type), List.of(), List.of(), new OrganizationModels.Parts(null, null, null, null, null, null),
+				List.of(type), List.of(), List.of(), List.of(), new OrganizationModels.Parts(null, null, null, null, null, null),
 				new LineageModels.Parts(null, null, null, null, null), noContinuum(), List.of(collection), labels,
 				new TreeMap<>());
 	}

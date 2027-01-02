@@ -10,6 +10,8 @@ import io.oea.app.entity.EntityInput;
 import io.oea.app.entity.ImportedEntities;
 import io.oea.app.entity.ImportedReadOnlyException;
 import io.oea.app.entity.Issue;
+import io.oea.app.entity.MandatoryConnectionException;
+import io.oea.app.entity.MandatoryConnections;
 import io.oea.app.entity.MetatypeRules;
 import io.oea.app.entity.TrmRules;
 import io.oea.app.hierarchy.EntityHierarchy;
@@ -100,11 +102,14 @@ public class TrmCategories {
 
 	private final Clock clock;
 
+	private final MandatoryConnections mandatory;
+
 	public TrmCategories(ContinuumModelStore model, MetatypeStore metatypes, TrmCategoryStore store,
 			EntityStore entities, EntityHierarchyStore hierarchyStore, EntityHierarchy hierarchy,
 			PropertyAccess propertyAccess, ImportedEntities imported, EntityBatch batch, EntityDeletions deletions,
 			EntityBlocks blocks, PropertyVisibility visibility, PermissionResolver permissions,
-			MetatypeRuleStore ruleStore, Clock clock) {
+			MetatypeRuleStore ruleStore, Clock clock, MandatoryConnections mandatory) {
+		this.mandatory = mandatory;
 		this.model = model;
 		this.metatypes = metatypes;
 		this.store = store;
@@ -460,6 +465,8 @@ public class TrmCategories {
 		this.batch.updateInTransaction(principal, List.of(new EntityBatch.EntityUpdate(id, entity.version(),
 				request.name(), (request.description() != null) ? request.description() : "", properties)),
 				AuditEvent.Agent.NONE);
+		MandatoryConnections.Watch watch = this.mandatory
+			.watch(removals.stream().map((removal) -> removal.connectionId()).toList());
 		if (!removals.isEmpty()) {
 			List<EntityDeletions.Removal> list = new ArrayList<>();
 			for (int i = 0; i < removals.size(); i++) {
@@ -479,6 +486,12 @@ public class TrmCategories {
 			catch (AtomicBatchFailedException ex) {
 				throw new AtomicBatchFailedException(mapFields(ex.getErrors(), additions));
 			}
+		}
+		// after removing and adding, so that an assignment can be replaced (design D5 of us-189-mandatory-connections)
+		this.batch.requireMandatoryConnections(Map.of(id, "connections"));
+		MandatoryConnections.Gap opened = this.mandatory.opened(watch);
+		if (opened != null) {
+			throw new MandatoryConnectionException("connections", opened);
 		}
 		return read(principal, id);
 	}

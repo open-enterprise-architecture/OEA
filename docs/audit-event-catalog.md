@@ -858,6 +858,17 @@ An organization property was mapped to a metatype or removed from it ([US-032](.
 
 `solutionDecisions` lists, for a change that removes values active solutions use, one `{solutionId, decision}` per affected solution without a plateau, and one `{plateauId, decision, solutionIds}` per plateau whose solutions were decided together: `apply` removed the values from their deltas, `keep` stored a snapshot until their go-live ([US-154](../requirements/user-stories/US-154-metamodel-change-in-solutions.md), [US-156](../requirements/user-stories/US-156-metamodel-change-per-plateau.md); changes us-153-open-issues and us-084-plateaus). A package import does not ask.
 
+### `metamodel.mandatory-connection-created` / `metamodel.mandatory-connection-deleted`
+
+A connection was made mandatory for the entities of a metatype, or is no longer mandatory ([US-189](../requirements/user-stories/US-189-mandatory-connections.md), [REQ-243](../requirements/req/REQ-243-mandatory-connections.md)). No entity changes. Rules that a metamodel file brings are part of `metamodel.file-imported`; the rules of a deleted metatype go with it and write no event of their own.
+
+| Field | Value |
+|---|---|
+| Category / severity / outcome | `change` / `info` / `success` |
+| Actor | the metamodel administrator |
+| Target | `metatype`, ID of the metatype |
+| Details | `ruleId`, `rule` (the connection in words, e.g. "Belongs To → Domain"), `connectionMetatypeId`, `direction`, `otherMetatypeId` (only when a type is named); `entitiesIncomplete` (created) |
+
 ### `metamodel.mapping-effective`
 
 A mapping entry with a future valid-from date took effect ([US-137](../requirements/user-stories/US-137-change-property-mapping-effective-date.md), [REQ-148](../requirements/req/REQ-148-property-mapping-effective-date.md)); written once per entry by the scheduled check. The marks of the property on the metatype and its subtypes follow the necessity in effect.

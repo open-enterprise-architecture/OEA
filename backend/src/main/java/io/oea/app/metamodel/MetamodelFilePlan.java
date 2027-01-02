@@ -14,7 +14,7 @@ public record MetamodelFilePlan(MetamodelFile file, List<Entry> entries, String 
 
 	/** The kinds of entries, in the order in which the import writes them. */
 	public static final List<String> KINDS = List.of("package", "architectureLayer", "propertyCategory",
-			"propertyDefinition", "metatype", "packageAddition", "viewpoint", "documentCollection", "organizationModel",
+			"propertyDefinition", "metatype", "packageAddition", "mandatoryConnection", "viewpoint", "documentCollection", "organizationModel",
 			"lineageModel", "continuumModel", "packageLabels");
 
 	/** What bringing an installed package to the version of the file deletes (design D6). */

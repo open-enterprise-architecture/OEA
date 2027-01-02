@@ -62,3 +62,7 @@ curl "${auth[@]}" -X POST "$OEA/entities/batch" -d '{"strategy": "upsert", "atom
 Eine einzelne Verbindung legst du mit `POST /api/v1/connections` und denselben Feldern an; die Antwort (`201`) enthält die Verbindung mit Quelle und Ziel. Fehlt Quelle oder Ziel, kommt `404`, bei anderen Fehlern `422`.
 
 `GET /metamodel/allowed-connections?sourceMetatypeId=…&targetMetatypeId=…` sagt dir vorab, welche Verbindungstypen zwei Entitätstypen verbinden dürfen.
+
+### Pflichtverbindungen {#mandatory-connections}
+
+Ein Entitätstyp kann eine Verbindung verlangen, siehe [Pflichtverbindungen](../administration/metamodel-editing#mandatory-connections). Eine Entität, die nach dem Batch keine hat, ist ein Fehler `MANDATORY_CONNECTION_MISSING` und wird nicht geschrieben; mit `atomic=true` wird der ganze Batch abgelehnt. Schicke die Verbindung im selben Batch, oder sorge dafür, dass sie besteht. OEA schreibt eine solche Entität zusammen mit ihrer Verbindung: Ist die Verbindung fehlerhaft, sind beide Fehler. Übersprungene Einträge werden nicht geprüft.

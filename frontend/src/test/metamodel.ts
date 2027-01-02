@@ -46,6 +46,8 @@ export const IDS = {
   zone: 'a0000000-0000-4000-8000-000000000003',
   cloudZone: 'a0000000-0000-4000-8000-000000000004',
   dataFlow: 'a0000000-0000-4000-8000-000000000005',
+  locatedIn: 'a0000000-0000-4000-8000-000000000006',
+  zoneRule: 'aa000000-0000-4000-8000-000000000001',
   governance: 'fd000000-0000-4000-8000-000000000003',
   approved: 'e0000000-0000-4000-8000-000000000011',
   prohibited: 'e0000000-0000-4000-8000-000000000012',
@@ -340,7 +342,10 @@ function seed(): Stored {
     metatypes: [
       { id: IDS.component, name: 'Application Component', abbreviation: 'AC', sortOrder: 1, scope: 'imported', sourcePackage: STARTER, isConnection: false, reimportPolicy: 'inherit', version: 1, entities: 12, connectionConstraints: [], architectureLayerId: IDS.layerApplication },
       { id: IDS.service, name: 'Application Service', abbreviation: 'AS', sortOrder: 2, scope: 'imported', sourcePackage: STARTER, isConnection: false, reimportPolicy: 'inherit', version: 1, entities: 0, connectionConstraints: [], architectureLayerId: IDS.layerApplication },
-      { id: IDS.zone, name: 'Network Zone', abbreviation: 'NZ', sortOrder: 10, scope: 'organization', isConnection: false, reimportPolicy: 'inherit', version: 3, entities: 5, connectionConstraints: [] },
+      { id: IDS.zone, name: 'Network Zone', abbreviation: 'NZ', sortOrder: 10, scope: 'organization', isConnection: false, reimportPolicy: 'inherit', version: 3, entities: 5, connectionConstraints: [],
+        mandatoryConnections: [
+          { id: IDS.zoneRule, connectionMetatype: { id: IDS.locatedIn, name: 'Located In', abbreviation: 'LI' }, direction: 'outgoing', otherMetatype: null, inheritedFrom: null },
+        ] },
       { id: IDS.cloudZone, name: 'Cloud Zone', abbreviation: 'CZ', sortOrder: 11, scope: 'organization', isConnection: false, baseMetatypeId: IDS.zone, reimportPolicy: 'inherit', version: 1, entities: 0, connectionConstraints: [] },
       {
         id: IDS.dataFlow,
@@ -552,6 +557,13 @@ export function metamodelApi(options: MetamodelApiOptions = {}): MetamodelApi {
       architectureLayerId: layer?.id ?? null,
       architectureLayerName: layer?.name ?? null,
       propertyMappings: mappings(id, false),
+      mandatoryConnections: chain(id).flatMap((owner) => {
+        const from = state.metatypes.find((candidate) => candidate.id === owner)
+        return (from?.mandatoryConnections ?? []).map((rule) => ({
+          ...rule,
+          inheritedFrom: owner === id ? null : { id: owner, name: from!.name, abbreviation: from!.abbreviation },
+        }))
+      }),
       effectiveReimportPolicy: effective(id),
     }
   }
@@ -1077,6 +1089,35 @@ export function metamodelApi(options: MetamodelApiOptions = {}): MetamodelApi {
         stored.version = (stored.version ?? 1) + 1
         const marked = entry.necessity === 'mandatory' && validFrom <= today ? (options.unmarkedEntities ?? 0) : 0
         return json({ ...mappings(stored.id, true).find((mapping) => mapping.id === entry.id), markedEntityCount: marked }, 201)
+      }
+      if (sub === 'mandatory-connections' && method === 'POST') {
+        const summary = (id: unknown) => {
+          const found = state.metatypes.find((metatype) => metatype.id === id)!
+          return { id: found.id, name: found.name, abbreviation: found.abbreviation }
+        }
+        const own = (stored.mandatoryConnections ?? []) as NonNullable<Metatype['mandatoryConnections']>
+        const otherId = (body?.otherMetatypeId as string | null) ?? null
+        if (own.some((rule) => rule.connectionMetatype.id === body?.connectionMetatypeId && rule.direction === body?.direction && (rule.otherMetatype?.id ?? null) === otherId)) {
+          return problem(409, 'conflict')
+        }
+        if (own.length >= 20) {
+          return problem(422, 'validation-failed', { invalidFields: ['metatypeId'] })
+        }
+        const rule = {
+          id: newId(),
+          connectionMetatype: summary(body?.connectionMetatypeId),
+          direction: body?.direction as 'outgoing' | 'incoming',
+          otherMetatype: otherId ? summary(otherId) : null,
+          inheritedFrom: null,
+        }
+        stored.mandatoryConnections = [...own, rule]
+        stored.version = (stored.version ?? 1) + 1
+        return json(rule, 201)
+      }
+      if (sub === 'mandatory-connections' && method === 'DELETE') {
+        stored.mandatoryConnections = (stored.mandatoryConnections ?? []).filter((rule) => rule.id !== subId)
+        stored.version = (stored.version ?? 1) + 1
+        return json(undefined, 204)
       }
       if (sub === 'property-mappings' && method === 'DELETE') {
         state.entries = state.entries.filter((entry) => entry.id !== subId)

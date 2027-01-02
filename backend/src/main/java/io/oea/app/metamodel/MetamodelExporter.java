@@ -8,6 +8,7 @@ import io.oea.audit.AuditWriter;
 import io.oea.core.metamodel.DocumentCollectionStore;
 import io.oea.core.metamodel.DocumentCollectionStore.CollectionRow;
 import io.oea.core.metamodel.DocumentCollectionStore.TemplateRow;
+import io.oea.core.metamodel.MandatoryConnectionRuleStore;
 import io.oea.core.metamodel.MetamodelExportStore;
 import io.oea.core.metamodel.MetamodelExportStore.AssignmentRow;
 import io.oea.core.metamodel.MetamodelExportStore.CategoryRow;
@@ -97,10 +98,13 @@ public class MetamodelExporter {
 
 	private final String oeaVersion;
 
+	private final MandatoryConnectionRuleStore mandatoryStore;
+
 	MetamodelExporter(MetamodelExportStore store, DocumentCollectionStore collections, PackageImportStore imports,
 			OrganizationModels organizationModels, LineageModels lineageModels, ContinuumModels continuumModels,
 			SystemSettingsRepository settings, AuditWriter audit, Clock clock,
-			org.springframework.boot.info.BuildProperties build) {
+			org.springframework.boot.info.BuildProperties build, MandatoryConnectionRuleStore mandatoryStore) {
+		this.mandatoryStore = mandatoryStore;
 		this.store = store;
 		this.collections = collections;
 		this.imports = imports;
@@ -175,6 +179,11 @@ public class MetamodelExporter {
 	public record Addition(UUID metatypeId, List<Mapping> mappings) {
 	}
 
+	/** A mandatory connection of an element metatype; {@code otherMetatypeId} is {@code null} for any metatype (US-189). */
+	public record MandatoryConnection(UUID id, UUID metatypeId, UUID connectionMetatypeId, String direction,
+			UUID otherMetatypeId) {
+	}
+
 	/** The notation mapping of an allowed metatype of a viewpoint. */
 	public record ViewpointMapping(UUID metatypeId, String notationElement, String visualHint) {
 	}
@@ -214,6 +223,7 @@ public class MetamodelExporter {
 	public record Export(String format, String content, Instant exportedAt, String oeaVersion, String sourceInstance,
 			List<PackageRef> packages, List<Layer> layers, List<Category> categories, List<Property> properties,
 			List<Metatype> metatypes, List<Viewpoint> viewpoints, List<Addition> additions,
+			List<MandatoryConnection> mandatoryConnections,
 			OrganizationModels.Parts organizationModel, LineageModels.Parts lineageModel,
 			ContinuumModels.Parts continuumModel, List<DocumentCollection> documentCollections,
 			Map<String, Map<String, String>> packageLabels, Map<String, Map<String, String>> organizationLabels) {
@@ -346,6 +356,14 @@ public class MetamodelExporter {
 			.map((row) -> new Addition(row.id(), additionMappings.get(row.id())))
 			.toList();
 
+		List<MandatoryConnection> mandatoryConnections = this.mandatoryStore.all()
+			.stream()
+			.map((rule) -> new MandatoryConnection(rule.id(), rule.metatypeId(), rule.connectionMetatypeId(),
+					rule.direction(), rule.otherMetatypeId()))
+			.sorted(java.util.Comparator.comparing((MandatoryConnection rule) -> rule.metatypeId().toString())
+				.thenComparing((rule) -> rule.id().toString()))
+			.toList();
+
 		List<Viewpoint> viewpoints = viewpoints(viewpointRows, all, origins);
 		OrganizationModels.Parts organization = organizationModel(metatypeIds);
 		LineageModels.Parts lineage = lineageModel(metatypeIds);
@@ -399,6 +417,8 @@ public class MetamodelExporter {
 				references.add(addition.metatypeId());
 				addition.mappings().forEach((mapping) -> references.add(mapping.propertyId()));
 			});
+			mandatoryConnections.forEach((rule) -> references.add(rule.metatypeId(), rule.connectionMetatypeId(),
+					rule.otherMetatypeId()));
 			viewpoints.forEach((viewpoint) -> {
 				viewpoint.metatypeIds().forEach(references::add);
 				viewpoint.connectionTypeIds().forEach(references::add);
@@ -421,7 +441,7 @@ public class MetamodelExporter {
 			.toList();
 
 		return new Export(format, content, now, this.oeaVersion, slug, packages, layers, categories, properties,
-				metatypes, viewpoints, additions, organization, lineage, continuum, documentCollections,
+				metatypes, viewpoints, additions, mandatoryConnections, organization, lineage, continuum, documentCollections,
 				all ? packageLabels : null, organizationLabels);
 	}
 

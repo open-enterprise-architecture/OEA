@@ -177,8 +177,8 @@ public class EntityStore {
 	}
 
 	/**
-	 * Runs {@code work} behind a savepoint of the current transaction: a violated constraint undoes only the
-	 * work and leaves the transaction usable (us-141-batch-dry-run D1; JPA offers no savepoints).
+	 * Runs {@code work} behind a savepoint of the current transaction: any exception, also a violated
+	 * constraint, undoes only the work and leaves the transaction usable (us-141-batch-dry-run D1; JPA offers no savepoints).
 	 */
 	public <T> T inSavepoint(Supplier<T> work) {
 		this.jdbc.execute("SAVEPOINT entity_store_work");
@@ -186,7 +186,7 @@ public class EntityStore {
 		try {
 			result = work.get();
 		}
-		catch (DuplicateKeyException ex) {
+		catch (RuntimeException ex) {
 			this.jdbc.execute("ROLLBACK TO SAVEPOINT entity_store_work");
 			throw ex;
 		}

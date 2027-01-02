@@ -13,6 +13,8 @@ import io.oea.app.entity.EntityInput;
 import io.oea.app.entity.Issue;
 import io.oea.app.hierarchy.EntityHierarchy;
 import io.oea.app.hierarchy.InvalidHierarchyException;
+import io.oea.app.entity.MandatoryConnectionException;
+import io.oea.app.entity.MandatoryConnections;
 import io.oea.app.entity.MetatypeRules;
 import io.oea.app.entity.PropertyWriteAccess;
 import io.oea.app.metamodel.AllowedConnections;
@@ -182,6 +184,8 @@ public class DiagramViews {
 
 	private final EntityFieldAccess fieldAccess;
 
+	private final MandatoryConnections mandatory;
+
 	DiagramViews(Diagrams diagrams, Viewpoints viewpoints, EntityBatch entities, DiagramShapeStore shapes,
 			DiagramEdgeStore edges, EntitySearchStore search, MetatypeRuleStore ruleStore, AuditWriter audit, Clock clock,
 			EntityStore entityStore, MetatypeStore metatypes, PropertyAccess access,
@@ -190,7 +194,8 @@ public class DiagramViews {
 			OrganizationModels organizationModels, DiagramAssignmentStore assignmentStore,
 			EntityDeletions deletions, EntityValueRead valueRead, AllowedConnections allowedConnections,
 			ImportedEntities imported, io.oea.core.diagram.DiagramOperationStore operations,
-			DiagramNoteStore notes, EntityFieldAccess fieldAccess) {
+			DiagramNoteStore notes, EntityFieldAccess fieldAccess, MandatoryConnections mandatory) {
+		this.mandatory = mandatory;
 		this.fieldAccess = fieldAccess;
 		this.operations = operations;
 		this.notes = notes;
@@ -784,10 +789,13 @@ public class DiagramViews {
 		Map<UUID, Integer> created = create(principal, newEntities, agent);
 		int parentsChanged = writeParents(principal, newEntities, parentChanges, created, agent);
 		checkLines(shapeInputs, lineInputs, created);
+		MandatoryConnections.Watch watch = this.mandatory
+			.watch(removed.stream().map(RemovedConnectionInput::connectionId).toList());
 		removeConnections(principal, removed);
 		Map<UUID, Integer> createdConnections = createConnections(principal, shapeInputs, edgeInputs, newConnections,
 				created, agent);
 		checkOrgUnitLimit(shapeInputs, newEntities, newConnections, created, rules, viewpoint);
+		checkMandatoryConnections(updates, removed, watch);
 		List<ShapeWrite> writes = new ArrayList<>();
 		for (ShapeInput shape : shapeInputs) {
 			int entityId = (shape.entityId() != null) ? shape.entityId() : created.get(shape.newEntityKey());
@@ -1414,6 +1422,26 @@ public class DiagramViews {
 		catch (ImportedReadOnlyException ex) {
 			// an imported connection is not removed from the repository (design D5 of us-108-sbb-governance-protection)
 			throw invalid(List.of(ex.issue()));
+		}
+	}
+
+	/**
+	 * A changed entity has its mandatory connections, and no removed connection was the last one of an entity; checked
+	 * after the new connections are written (design D3, D5 of us-189-mandatory-connections). New entities may be incomplete.
+	 */
+	private void checkMandatoryConnections(List<EntityUpdateInput> updates, List<RemovedConnectionInput> removed,
+			MandatoryConnections.Watch watch) {
+		Map<Integer, String> fields = new HashMap<>();
+		for (int i = 0; i < updates.size(); i++) {
+			fields.put(updates.get(i).entityId(), "entityUpdates[" + i + "].connections");
+		}
+		List<Issue> errors = new ArrayList<>(this.mandatory.issues(fields));
+		MandatoryConnections.Gap opened = removed.isEmpty() ? null : this.mandatory.opened(watch);
+		if (opened != null) {
+			errors.add(new MandatoryConnectionException("removedConnections", opened).issue());
+		}
+		if (!errors.isEmpty()) {
+			throw invalid(errors);
 		}
 	}
 

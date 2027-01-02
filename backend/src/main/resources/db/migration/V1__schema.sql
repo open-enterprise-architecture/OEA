@@ -599,6 +599,21 @@ CREATE TABLE metatype_connection_constraints (
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON metatype_connection_constraints TO oea_app;
 
+-- Connections every entity of an element metatype must have (US-189, REQ-243; change us-189-mandatory-connections).
+CREATE TABLE metatype_mandatory_connections (
+    id                     UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+    metatype_id            UUID        NOT NULL REFERENCES metatypes (id),
+    connection_metatype_id UUID        NOT NULL REFERENCES metatypes (id),
+    direction              TEXT        NOT NULL CHECK (direction IN ('outgoing', 'incoming')),
+    other_metatype_id      UUID        REFERENCES metatypes (id),
+    created_by             BIGINT      REFERENCES persons (id),
+    created_at             TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT metatype_mandatory_connections_unique
+        UNIQUE NULLS NOT DISTINCT (metatype_id, connection_metatype_id, direction, other_metatype_id)
+);
+
+GRANT SELECT, INSERT, DELETE ON metatype_mandatory_connections TO oea_app;
+
 CREATE TABLE property_categories (
     id                     UUID    PRIMARY KEY DEFAULT gen_random_uuid(),
     name                   TEXT    NOT NULL UNIQUE CHECK (length(name) BETWEEN 1 AND 100),

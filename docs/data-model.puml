@@ -963,6 +963,22 @@ package "Metamodel" #E8F5E9 {
     .. (us-036-connection-metatypes D2) ..
   }
 
+  class metatype_mandatory_connections <<Table>> #C8E6C9 {
+    + id                     : UUID        {PK}
+    --
+    + metatype_id            : UUID        {NN} {FK→metatypes.id}
+    + connection_metatype_id : UUID        {NN} {FK→metatypes.id}
+    + direction              : TEXT        {NN}
+    .. enum: outgoing | incoming, seen from the entity ..
+    + other_metatype_id      : UUID        {FK→metatypes.id}
+    .. NULL allows every metatype at the other end ..
+    + created_by             : BIGINT      {FK→persons.id}
+    + created_at             : TIMESTAMPTZ {NN} DEFAULT NOW()
+    .. UNIQUE NULLS NOT DISTINCT (metatype_id, connection_metatype_id, direction, other_metatype_id) ..
+    .. every entity of the metatype and its subtypes needs the connection; at most 20 per ..
+    .. metatype; part of the version of the metatype (US-189, REQ-243) ..
+  }
+
   class architecture_layers <<Table>> #C8E6C9 {
     + id                     : UUID       {PK}
     --
@@ -1273,6 +1289,9 @@ package "Metamodel" #E8F5E9 {
   metatypes                "0..1" --o{ "0..*" solution_documents              : subject type kept
   metatypes                "1"    --o{ "0..*" metatype_connection_constraints : constrains
   metatypes                "1"    --o{ "0..*" metatype_connection_constraints : allowed endpoint
+  metatypes                "1"    --o{ "0..20" metatype_mandatory_connections : needs
+  metatypes                "1"    --o{ "0..*" metatype_mandatory_connections : mandatory connection type
+  metatypes                "0..1" --o{ "0..*" metatype_mandatory_connections : other end
 
 }
 

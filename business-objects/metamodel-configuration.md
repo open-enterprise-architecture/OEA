@@ -2,7 +2,7 @@
 identifier: metamodel-configuration
 name_de: Metamodell-Konfiguration
 name_en: Metamodel Configuration
-version: 1.20.0
+version: 1.21.0
 status: draft
 maturity: initial
 owner_role: Business Engineer
@@ -48,7 +48,7 @@ The architecture team can extend the configuration through seven categories (per
 3. **ConstraintRules**: declarative expression validation rules for entities (e.g. "every Interface must have an owner")
 4. **Viewpoints**: named architecture views that determine which EntityTypes and connection types may appear in a diagram of this type and in which notation it is displayed (ArchiMate 3, UML, or BPMN 2.0); see [viewpoint.md](./viewpoint.md)
 5. **ArchitectureLayers**: freely definable architecture layers (e.g. business, application, technology, or domain-specific layers); exactly one layer can be assigned to each EntityType; they control sorting, color coding, and filterability in the Web Portal
-6. **MandatoryConnectionConstraints**: declarative rules that enforce a mandatory connection between two EntityTypes (e.g. "every ApplicationComponent must have at least one `runs-on` connection to a TechnologyComponent"); they complement ConstraintRules with structural connection validation
+6. **MandatoryConnectionConstraints**: declarative rules that enforce a mandatory connection between two EntityTypes (e.g. "every ApplicationComponent must have at least one `runs-on` connection to a TechnologyComponent", US-189); they complement ConstraintRules with structural connection validation
 
 The **edit mode** (`editMode`) controls whether changes to the metamodel are possible via GUI and import or exclusively via import. In lock mode `import-only`, GUI editing is disabled for all users; the YAML file becomes the single source of truth (REQ-035).
 
@@ -78,14 +78,14 @@ Changes to the configuration are versioned and recorded in the audit log.
 | lastModifiedAt | datetime | required | | ISO 8601, UTC | Time of the last change |
 | lastModifiedBy | principal | optional | | person or system admin account; empty for changes by the system (e.g. the instance configuration of the initial schema) | Principal who made the last change |
 | editMode | enum | required | `gui-and-import` | `[gui-and-import, import-only]` | Controls whether GUI editing of the metamodel (EntityTypes, stereotypes, layers) is allowed; `import-only` = lock mode (REQ-035); applies independently per scope level |
-| rulesEditMode | enum | required | `gui-and-import` | `[gui-and-import, import-only]` | Controls GUI editing of `constraintRules` and `mandatoryConnectionConstraints` independently of `editMode`; `import-only` = only JSON import allowed (ADR-018) |
+| rulesEditMode | enum | required | `gui-and-import` | `[gui-and-import, import-only]` | Controls GUI editing of `constraintRules` independently of `editMode`; `import-only` = only JSON import allowed (ADR-018) |
 | reimportOrganizationMappings | enum | required | `keep` | `[keep, remove]` | Global setting whether a package re-import removes the organization mappings of imported EntityTypes; applies where the EntityType and its base types say `inherit` (BR-28) |
 | entityTypeDefinitions | EntityTypeDefinition[] | required | [] | | List of user-defined entity types |
 | stereotypes | Stereotype[] | required | [] | | List of defined stereotypes |
 | constraintRules | ConstraintRule[] | required | [] | | List of expression constraint rules |
 | viewpoints | ViewpointDefinition[] | required | [] | Contains system-defined (built-in) + user-defined viewpoints | List of viewpoints; see [viewpoint.md](./viewpoint.md) for the full specification |
 | architectureLayers | ArchitectureLayerDefinition[] | required | [] | at most 20; stored in the table `architecture_layers` | List of architecture layers of the instance metamodel; empty = no layer categorization |
-| mandatoryConnectionConstraints | MandatoryConnectionConstraint[] | required | [] | | Declarative mandatory-connection rules |
+| mandatoryConnectionConstraints | MandatoryConnectionConstraint[] | required | [] | at most 20 per EntityType | Mandatory connections of the EntityTypes |
 | documentCollectionDefinitions | DocumentCollectionDefinition[] | required | [] | | Operator-defined documentation types with chapters (Arc42, third-party, license register, etc.); see [document-collection.md](./document-collection.md) |
 
 ### EntityTypeDefinition
@@ -204,16 +204,17 @@ Changes to the configuration are versioned and recorded in the audit log.
 
 ### MandatoryConnectionConstraint
 
-Declarative rule that prescribes that every instance of a specific EntityType must have at least one connection of a defined connection type to a target EntityType.
+Declarative rule that every entity of an EntityType needs at least one connection of a connection type (US-189, REQ-243). It is part of the version of its EntityType and is stored in the table `metatype_mandatory_connections`.
 
 | Attribute | Type | Optional | Default | Constraints | Description |
 |---|---|---|---|---|---|
-| name | string | required | | kebab-case, unique | Rule identifier (e.g. `appcomp-must-run-on-tech`) |
-| sourceEntityType | string | required | | valid EntityType ID (built-in or custom) | Source entity type to which the rule applies |
-| connectionType | string | required | | EntityType ID with `isConnection=true` | Connection type required as mandatory connection |
-| targetEntityType | string | optional | null | valid EntityType ID or null | Target entity type; null = any target type accepted |
-| validationMode | enum | required | `warning` | `[error, warning]` | `error` = saving blocked; `warning` = notice, saving allowed |
-| message | string | required | | max. 500 characters | Error message or notice for the user |
+| id | string | required | | UUID v4 | Identifier of the rule, kept by export and import |
+| metatypeId | reference | required | | element EntityType of the instance metamodel, also built-in or imported; not the structuring aid | EntityType to which the rule applies, with its subtypes |
+| connectionMetatypeId | reference | required | | EntityType with `isConnection=true` of the instance metamodel | Connection type of the mandatory connection; a subtype fulfils the rule |
+| direction | enum | required | | `[outgoing, incoming]` | Whether the entity is the source or the target of the connection |
+| otherMetatypeId | reference | optional | null | EntityType of the instance metamodel, not the structuring aid | Type at the other end, a subtype fulfils the rule; null = any type |
+
+A missing connection behaves like a missing mandatory property (owner decision 2027-01-02): it marks the entity as incomplete and is computed, not stored. `name`, `validationMode` and `message` of earlier drafts are not implemented: the rule is named by its connection, and there is no degree other than mandatory.
 
 ## Relationships
 
@@ -247,8 +248,8 @@ Declarative rule that prescribes that every instance of a specific EntityType mu
 | BR-13 | `PropertyDefinition.name` must be unique within an EntityType (case-insensitive) | onCreate, onUpdate | – |
 | BR-14 | `PropertyDefinition.category` must not be empty; whitespace-only counts as empty | onCreate, onUpdate | – |
 | BR-15 | `EntityTypeDefinition.architectureLayerId`, if set, must reference an `ArchitectureLayerDefinition.id` of the instance metamodel; this holds for the types of the instance and of a solution extension alike (an unknown layer: 422 naming `architectureLayerId`). A layer that a type of any configuration still has cannot be deleted (409 `in-use`) | onCreate, onUpdate, onDelete | US-057 AC4, REQ-053 BR-04 |
-| BR-16 | `MandatoryConnectionConstraint.connectionType` must reference an `EntityTypeDefinition` with `isConnection=true` | onCreate, onUpdate | – |
-| BR-17 | `MandatoryConnectionConstraint.sourceEntityType` and `targetEntityType` (if set) must be valid EntityType IDs | onCreate, onUpdate | – |
+| BR-16 | The connection type of a `MandatoryConnectionConstraint` allows the EntityType at its end and the type named at the other end; a change of the metamodel that would break this is rejected (409), also by an import, and a type that a rule names as connection type or other end cannot be deleted | onCreate, onUpdate, onDelete, onImport | US-189, REQ-243 |
+| BR-17 | An EntityType has at most 20 mandatory connections of its own, each once in its chain of base types; they are deleted with the EntityType; no entity changes when a rule is created or removed | onCreate, onDelete | US-189, REQ-243 |
 | BR-18 | `ArchitectureLayerDefinition.id` and `ArchitectureDomainDefinition.id` must be unique within the MetamodelConfiguration (shared namespace does not allow conflicts); the `name` of a layer is unique regardless of case and has 1–100 characters (409 `name-taken`); an instance has at most 20 layers; imported layers are read-only; in `import-only` layer writes are rejected (403 `metamodel-locked`) | onCreate, onUpdate, onDelete | US-057 AC4 |
 | BR-23 | `readRoles` and `writeRoles` reference authorization role IDs, never business roles; an authorization role referenced there cannot be deleted; every entry of `writeRoles` must be contained in `readRoles` | onCreate, onUpdate; onDelete of the role | REQ-124, ADR-032 DM-9 |
 | BR-24 | `PropertyDefinition.sqlColumnName` is derived from `name` on creation (lowercase snake_case; on collision a numeric suffix is appended), is unique across all property definitions and never changes afterwards, also not when the property is renamed | onCreate, onUpdate | ADR-034 DM-6 |
@@ -463,3 +464,4 @@ Version 1.19.0 (change `us-033-metamodel-file-import`, owner decisions 2026-12-2
 | 1.18.0 | 2026-12-07 | Change us-073-entity-mentions | `mentionableBeforeGoLive` per element EntityType: the search for entity mentions offers the proposed entities of the type before the go-live, off by default, not inherited, kept by a re-import (owner decision 2026-12-07) |
 | 1.19.0 | 2026-12-29 | Change us-033-metamodel-file-import | Own content can come from a file of the export; packages of the file are installed or brought to its version; overwriting keeps what only the instance has; `metamodel_package_imports` unique per `(batch_id, package_id)` |
 | 1.20.0 | 2027-01-02 | Change us-141-batch-dry-run | `creationSteps`, the sub-object `CreationStep` and BR-19 to BR-22 removed, never implemented: entities are captured in the row of the catalog and in the properties panel (owner decision 2027-01-02, REQ-066) |
+| 1.21.0 | 2027-01-02 | Change us-189-mandatory-connections | `MandatoryConnectionConstraint` as implemented: direction, IDs instead of names, no validation mode and message; BR-16 and BR-17 redefined (US-189, REQ-243) |
