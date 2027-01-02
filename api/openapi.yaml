@@ -4615,7 +4615,7 @@ components:
         fields, the values the entity has (redacted as in the other reads, REQ-160) and per active
         mapped property of its metatype the access of the caller. Data type, enumeration values,
         limits and necessity of the properties come from `getMetatype`.
-      required: [id, name, description, metatype, version, properties, fields, missingMandatory, sourcePackage, nameWritable]
+      required: [id, name, description, metatype, version, properties, fields, missingMandatory, missingConnections, sourcePackage, nameWritable]
       properties:
         id:          { type: integer, minimum: 1 }
         name:        { type: string }
@@ -4640,8 +4640,14 @@ components:
           items: { $ref: '#/components/schemas/DiagramEntityField' }
         missingMandatory:
           type: array
-          description: Names of the mandatory properties without a value, ordered by name, as in `DiagramShape`
+          description: Names of the mandatory properties without a value, ordered by name, then the missing mandatory connections as in `DiagramShape`
           items: { type: string }
+        missingConnections:
+          type: array
+          description: |
+            The IDs of the rules (`MetatypeDetail.mandatoryConnections`) that the entity does not
+            fulfil, in their order (US-069); `missingMandatory` names them in words
+          items: { type: string, format: uuid }
         assignments:
           oneOf:
             - $ref: '#/components/schemas/DiagramAssignments'
@@ -5021,7 +5027,7 @@ components:
         direction, and the number of diagrams that show it. `source` and `target` are set for a
         connection only. `deletedAt` is set for a deleted entity, which only holders of
         `entity:restore` read.
-      required: [id, name, description, metatype, connection, version, changedAt, properties, missingMandatory, deleted, deletedAt, source, target, connectionCounts, diagramCount, sourcePackage, prohibitedProducts, prohibitedProductCount, withoutAbbReference, withoutComposition, trmDeviation, nameWritable, fields]
+      required: [id, name, description, metatype, connection, version, changedAt, properties, missingMandatory, missingConnections, deleted, deletedAt, source, target, connectionCounts, diagramCount, sourcePackage, prohibitedProducts, prohibitedProductCount, withoutAbbReference, withoutComposition, trmDeviation, nameWritable, fields]
       properties:
         id:          { type: integer, minimum: 1 }
         name:        { type: string }
@@ -5037,6 +5043,12 @@ components:
           type: array
           description: Names of the mandatory properties without a value, ordered by name, then the missing mandatory connections as in `DiagramShape`
           items: { type: string }
+        missingConnections:
+          type: array
+          description: |
+            The IDs of the rules (`MetatypeDetail.mandatoryConnections`) that the entity does not
+            fulfil, in their order (US-069); `missingMandatory` names them in words
+          items: { type: string, format: uuid }
         nameWritable:
           type: boolean
           description: |
@@ -7024,6 +7036,44 @@ components:
         properties:
           type: array
           items: { $ref: '#/components/schemas/PropertyWriteValue' }
+
+    EntityCreate:
+      type: object
+      required: [metatypeId, name]
+      properties:
+        metatypeId:  { type: string, format: uuid, description: "An element metatype of the instance, no structuring aid" }
+        name:        { type: string, minLength: 1, maxLength: 255, description: "Not blank" }
+        description: { type: string, maxLength: 2000 }
+        properties:
+          type: array
+          maxItems: 500
+          items: { $ref: '#/components/schemas/PropertyWriteValue' }
+        connections:
+          type: array
+          maxItems: 20
+          items: { $ref: '#/components/schemas/EntityCreateConnection' }
+
+    EntityCreateConnection:
+      type: object
+      required: [connectionMetatypeId, direction, entityId]
+      description: A connection of the new entity to an existing one, named "Source → Target"
+      properties:
+        connectionMetatypeId: { type: string, format: uuid }
+        direction:
+          type: string
+          enum: [outgoing, incoming]
+          description: "`outgoing`: the new entity is the source; `incoming`: its target"
+        entityId: { type: integer, minimum: 1, description: "The active entity at the other end" }
+
+    EntityCreated:
+      type: object
+      required: [id, version, warnings]
+      properties:
+        id:      { type: integer, minimum: 1 }
+        version: { type: integer, minimum: 1 }
+        warnings:
+          type: array
+          items: { $ref: '#/components/schemas/ValidationError' }
 
     EntityPatch:
       type: object
@@ -15814,9 +15864,15 @@ paths:
       summary: Search the active element entities by name (SCR-023 start, change us-066-lineage-view)
       description: |
         One page of the active element entities, without connections, whose name contains `q`
-        ignoring case (`%` and `_` literal), optionally of one element metatype `metatypeId`
-        (422 naming `metatypeId` for an unknown metatype or a connection metatype), by name
-        ignoring case, then ID. A `pageSize` outside 1-200, a `page` below 0 and a `q` over 255
+        ignoring case (`%` and `_` literal), or equals it ignoring case with `match=exact`,
+        optionally of one element metatype `metatypeId` (422 naming `metatypeId` for an unknown
+        metatype or a connection metatype), by name ignoring case, then ID.
+
+        With `mandatoryConnectionId` (US-069) instead of `metatypeId`, the active entities that can
+        fulfil that mandatory connection at its other end: of the metatype of the rule or a subtype,
+        and allowed there by the connection metatype; connections too, when the rule names a
+        connection metatype. An unknown rule, or both parameters together, give 422 naming
+        `mandatoryConnectionId`. A `pageSize` outside 1-200, a `page` below 0 and a `q` over 255
         characters answer 400. Read only, not audited.
       tags: [Lineage]
       x-oea-authorization: {"access": "permission", "permissions": ["entity:read"]}
@@ -15829,6 +15885,14 @@ paths:
           in: query
           description: Only entities of this element metatype
           schema: { type: string, format: uuid }
+        - name: mandatoryConnectionId
+          in: query
+          description: Only entities that can fulfil this mandatory connection (`MandatoryConnection.id`)
+          schema: { type: string, format: uuid }
+        - name: match
+          in: query
+          description: Whether the name contains `q` or equals it, both ignoring case
+          schema: { type: string, enum: [contains, exact], default: contains }
         - $ref: '#/components/parameters/PageParam'
         - $ref: '#/components/parameters/PageSizeParam'
       responses:
@@ -15841,7 +15905,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '422':
-          description: The `metatypeId` is unknown or a connection metatype (`invalidFields`)
+          description: The `metatypeId` is unknown or a connection metatype, or the `mandatoryConnectionId` is unknown (`invalidFields`)
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/DiagramValidationProblem' }
@@ -23766,40 +23830,48 @@ paths:
   /entities:
     post:
       operationId: createEntity
-      summary: Create entity
+      summary: Create one entity with its connections (US-069, REQ-066)
       description: |
-        Creates a new entity. For idempotent create-or-update
-        (with a known `externalId`) please use `PUT /entities/by-external-id/{externalId}`.
-        A new entity is always own: the origin marking is set by no operation (change
-        us-108-sbb-governance-protection, ADR-002). On implementation, a pattern without its
-        problem gives 422 `PROBLEM_REQUIRED` and a reference architecture of the industry level
-        without industry 422 `INDUSTRY_REQUIRED` as in `batchWriteEntities` (change
-        us-109-patterns-reference-architectures).
+        Creates one element entity with its values and up to 20 connections to existing entities in
+        one transaction, with the checks, the history and the audit events of `batchWriteEntities`
+        (one batch ID). Any error leaves nothing behind. For a source system with external IDs, use
+        `batchWriteEntities`.
+
+        Mandatory properties (`MANDATORY_MISSING` naming `properties`) and the mandatory connections
+        of the metatype (`MANDATORY_CONNECTION_MISSING` naming `connections`, US-189) are required;
+        defaults of the metamodel fill properties that are not sent. The error codes of a connection
+        are those of the batch, naming `connections[i].entityId` for the entity at the other end and
+        `connections[i].connectionMetatypeId` for the type. A new entity and its connections are
+        always own, never imported (ADR-002).
+
+        403 comes before the checks of the values: for a value of a property the caller may not write
+        (role-restricted without a write role, or connection-scoped) and for a connection of a type
+        that is the `scopingConnectionType` of a property definition without `visibility-scope:assign`
+        (REQ-161).
       tags: [Entities – Write]
-      x-oea-authorization: {"access": "permission", "permissions": ["entity:write"]}
-      x-oea-status: planned
+      x-oea-authorization: {"access": "permission", "permissions": ["entity:write"], "conditions": [{"when": "a connection of a type used as scopingConnectionType is written", "permissions": ["visibility-scope:assign"]}]}
+      parameters:
+        - $ref: '#/components/parameters/AgentIdHeader'
+        - $ref: '#/components/parameters/AgentRunHeader'
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/EntityWrite' }
+            schema: { $ref: '#/components/schemas/EntityCreate' }
       responses:
         '201':
-          description: Created
+          description: Created with all its connections
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/EntityDetail' }
+              schema: { $ref: '#/components/schemas/EntityCreated' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
-        '409':
-          description: "`externalId` already taken"
-          content:
-            application/problem+json:
-              schema: { $ref: '#/components/schemas/Problem' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '422':
-          description: Validation error
+          description: |
+            The request or a value does not meet the contract or the metamodel (`errors[]` with the
+            path, the message and the code). Nothing is written.
           content:
             application/problem+json:
               schema:
@@ -23810,7 +23882,7 @@ paths:
                       errors:
                         type: array
                         items: { $ref: '#/components/schemas/ValidationError' }
-        '501': { $ref: '#/components/responses/NotImplemented' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /entities/{id}:
     put:

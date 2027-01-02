@@ -365,6 +365,65 @@ public class EntityBatch {
 		}
 	}
 
+	/** A connection of {@link #create}; {@code outgoing} when the new entity is its source. */
+	public record EndConnection(UUID metatypeId, boolean outgoing, int entityId) {
+	}
+
+	/** The entity created by {@link #create}. */
+	public record Created(int entityId, int version, List<Issue> warnings) {
+	}
+
+	/**
+	 * Creates one entity and its connections to existing entities in a transaction of its own, with one batch ID (design
+	 * D1 of us-069-capture-entity-in-catalog): the checks, rules and audit of an atomic batch. Mandatory values and
+	 * connections are required. Nothing is written when a check fails.
+	 *
+	 * @throws AtomicBatchFailedException with the issues, paths {@code name}, {@code properties[i]...},
+	 *     {@code connections} and {@code connections[i]...}
+	 * @throws io.oea.app.security.PermissionDeniedException for a restricted property the principal may not write
+	 */
+	public Created create(OeaPrincipal principal, EntityInput input, List<EndConnection> connections,
+			AuditEvent.Agent agent) {
+		PropertyAccess.Snapshot access = this.writeAccess.require(principal, List.of(input));
+		MetatypeRules rules = MetatypeRules.load(this.ruleStore, LocalDate.now(this.clock))
+			.forWriter(PropertyWriteAccess.writer(access));
+		if (BuiltInMetatypes.STRUCTURING_AID.equals(input.metatypeId())) {
+			throw new AtomicBatchFailedException(List.of(new Issue("metatypeId", "METATYPE_NOT_ALLOWED",
+					"Structuring aids are created with their own operation.")));
+		}
+		EntityWriter.WriteContext context = new EntityWriter.WriteContext(UUID.randomUUID(), agent);
+		return this.transaction.execute((status) -> {
+			EntityValidator.Checked checked = EntityValidator.check(input, rules, null, Map.of(), this.store::isActive);
+			if (!checked.valid()) {
+				throw new AtomicBatchFailedException(checked.errors());
+			}
+			EntityWriter.Written written = this.writer.write(principal, checked, null, Map.of(), context);
+			List<Issue> errors = new ArrayList<>();
+			for (int i = 0; i < connections.size(); i++) {
+				EndConnection connection = connections.get(i);
+				int source = connection.outgoing() ? written.entityId() : connection.entityId();
+				int target = connection.outgoing() ? connection.entityId() : written.entityId();
+				ConnectionInput end = new ConnectionInput(new EntityInput(null, connection.metatypeId(), null, null, null,
+						null, null, List.of()), source, null, target, null);
+				PreparedConnection prepared = prepareConnection(i, end, Strategy.CREATE_ONLY, rules, Map.of());
+				if (prepared.result() == null) {
+					writeConnection(principal, end, prepared, context);
+					continue;
+				}
+				String path = "connections[" + i + "]";
+				String other = connection.outgoing() ? "targetId" : "sourceId";
+				prepared.result().errors().forEach((issue) -> errors.add(new Issue(other.equals(issue.field())
+						? "entityId" : issue.field().startsWith("properties") ? issue.field() : "connectionMetatypeId",
+						issue.code(), issue.message()).within(path)));
+			}
+			if (!errors.isEmpty()) {
+				throw new AtomicBatchFailedException(errors);
+			}
+			requireMandatoryConnections(Map.of(written.entityId(), "connections"));
+			return new Created(written.entityId(), written.version(), checked.warnings());
+		});
+	}
+
 	/** A connection of {@link #createWithConnections} from the new entity to the entity {@code targetId}. */
 	public record NewConnection(UUID metatypeId, int targetId) {
 	}

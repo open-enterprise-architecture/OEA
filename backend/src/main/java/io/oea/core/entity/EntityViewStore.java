@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -203,19 +204,22 @@ public class EntityViewStore {
 			.findFirst();
 	}
 
-	/** The number of the active element entities whose name matches {@code like} (an escaped pattern or {@code null}), of the metatype if given. */
-	public long countElements(UUID metatypeId, String like) {
+	/**
+	 * The number of the active entities whose name matches {@code like} (an escaped pattern or {@code null}): of the
+	 * {@code metatypes}, or of every element metatype for {@code null}.
+	 */
+	public long countElements(Set<UUID> metatypes, String like) {
 		List<Object> args = new ArrayList<>();
-		String filter = elementFilter(metatypeId, like, args);
+		String filter = elementFilter(metatypes, like, args);
 		Long count = this.jdbc.queryForObject("SELECT count(*) FROM entities e JOIN metatypes m ON m.id = e.metatype_id WHERE " + filter,
 				Long.class, args.toArray());
 		return (count != null) ? count : 0;
 	}
 
 	/** One page of those entities by name ignoring case, then ID. */
-	public List<Found> elements(UUID metatypeId, String like, int limit, long offset) {
+	public List<Found> elements(Set<UUID> metatypes, String like, int limit, long offset) {
 		List<Object> args = new ArrayList<>();
-		String filter = elementFilter(metatypeId, like, args);
+		String filter = elementFilter(metatypes, like, args);
 		args.add(limit);
 		args.add(offset);
 		return this.jdbc.query("""
@@ -229,11 +233,14 @@ public class EntityViewStore {
 				args.toArray());
 	}
 
-	private static String elementFilter(UUID metatypeId, String like, List<Object> args) {
-		StringBuilder filter = new StringBuilder("e.deleted_at IS NULL AND NOT m.is_connection");
-		if (metatypeId != null) {
-			filter.append(" AND e.metatype_id = ?");
-			args.add(metatypeId);
+	private static String elementFilter(Set<UUID> metatypes, String like, List<Object> args) {
+		StringBuilder filter = new StringBuilder("e.deleted_at IS NULL");
+		if (metatypes == null) {
+			filter.append(" AND NOT m.is_connection");
+		}
+		else {
+			filter.append(" AND e.metatype_id = ANY (?::uuid[])");
+			args.add(metatypes.stream().map(UUID::toString).toArray(String[]::new));
 		}
 		if (like != null) {
 			filter.append(" AND e.name ILIKE ? ESCAPE '\\'");

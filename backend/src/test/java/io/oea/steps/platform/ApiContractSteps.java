@@ -14,7 +14,7 @@ import java.util.Map;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Steps for features/platform/api-contract.feature: {@code createEntity}, {@code getDiagramView}
+ * Steps for features/platform/api-contract.feature: {@code validateEntity}, {@code getDiagramView}
  * and {@code runAnalyticsQuery} are planned operations of the contract.
  */
 public class ApiContractSteps {
@@ -47,7 +47,7 @@ public class ApiContractSteps {
 		String metatype = shared.oidc().single("SELECT id::text FROM metatypes WHERE name = 'Application Component'");
 		this.marker = "Planned " + System.nanoTime();
 		String body = JsonMapper.shared().createObjectNode().put("name", this.marker).put("metatypeId", metatype).toString();
-		this.response = shared.post("/api/v1/entities", body, shared.architect(), Map.of());
+		this.response = shared.post("/api/v1/entities/validate", body, shared.architect(), Map.of());
 	}
 
 	@When("a caller without session requests the planned diagram view")

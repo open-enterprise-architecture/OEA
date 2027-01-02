@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-import { expect, userEvent, within } from 'storybook/test'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { onBeforeMount } from 'vue'
 import { useRouter } from 'vue-router'
 import CatalogPage from '../features/catalog/pages/CatalogPage.vue'
@@ -8,6 +8,7 @@ import { setLanguage } from '../i18n'
 import { loadLabels } from '../i18n/labels'
 import {
   ACTIVE_SYSTEMS,
+  APPLICATION_WITH_DOMAIN,
   APPLICATIONS,
   CATALOG,
   CATALOGS,
@@ -50,7 +51,7 @@ function overviewApi(me: unknown, catalogs: unknown[]): typeof fetch {
 function catalog(
   applications: Application[],
   query: Record<string, string | string[]> = {},
-  options: { catalog?: { id: string; [key: string]: unknown }; metatypes?: unknown[]; me?: unknown; staleOnce?: boolean; shownBy?: ReturnType<typeof catalogUse> } = {},
+  options: { catalog?: { id: string; [key: string]: unknown }; metatypes?: unknown[]; me?: unknown; staleOnce?: boolean; type?: unknown; shownBy?: ReturnType<typeof catalogUse> } = {},
 ): Story {
   return {
     render: () => ({
@@ -190,6 +191,47 @@ export const ColumnConfiguration: Story = {
     await expect(await dialog.findByText('External ID')).toBeInTheDocument()
     await userEvent.click(dialog.getByRole('button', { name: 'Move Status up' }))
     await expect(dialog.getAllByTestId('column-name')[5]).toHaveTextContent('Status')
+  },
+}
+
+/** The new row (US-069): Tab through the columns, the required fields in the panel, Enter saves and opens the next empty row. */
+export const NewRow: Story = {
+  ...catalog(APPLICATIONS, {}, { type: APPLICATION_WITH_DOMAIN }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(await canvas.findByRole('button', { name: 'New entity: Application Component' }))
+    const name = await canvas.findByTestId('new-entity-name')
+    await waitFor(() => expect(name).toHaveFocus())
+    await userEvent.type(name, 'Treasury')
+    await userEvent.tab()
+    await expect(canvas.getByTestId('new-cell-status')).toContainElement(canvasElement.ownerDocument.activeElement as HTMLElement)
+    await userEvent.tab({ shift: true })
+    await expect(name).toHaveFocus()
+    await userEvent.keyboard('{Enter}')
+    const panel = within(canvas.getByTestId('new-entity-panel'))
+    const owner = within(panel.getByTestId('new-panel-field-Owner')).getByRole('textbox')
+    await waitFor(() => expect(owner).toHaveFocus())
+    await userEvent.type(owner, 'Maria')
+    await userEvent.click(within(panel.getByTestId('new-panel-connection')).getByRole('button', { name: 'Belongs To → Domain' }))
+    await userEvent.click(await body.findByRole('option', { name: 'Sales' }))
+    await waitFor(() => expect(body.queryByRole('listbox')).toBeNull())
+    await userEvent.click(name)
+    await userEvent.keyboard('{Enter}')
+    await expect(await canvas.findByText('“Treasury” was saved.')).toBeInTheDocument()
+    await waitFor(() => expect(canvas.getByTestId('new-entity-name')).toHaveValue(''))
+  },
+}
+
+/** A row with an existing name: it is saved only with "Create anyway". */
+export const NewRowExistingName: Story = {
+  ...catalog(APPLICATIONS),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByRole('button', { name: 'New entity: Application Component' }))
+    await userEvent.type(await canvas.findByTestId('new-entity-name'), 'crm system{Enter}')
+    await expect(await canvas.findByText(/has this name: CRM System/)).toBeInTheDocument()
+    await expect(canvas.getByRole('button', { name: 'Create anyway' })).toBeInTheDocument()
   },
 }
 

@@ -98,6 +98,34 @@ export const APPLICATION_COMPONENT = {
   ],
 }
 
+/** The owner of an application, a mandatory property without a column in the catalog (US-069). */
+export const OWNER_DEFINITION = { id: 'fd000000-0000-4000-8000-0000000000cc', name: 'Owner', dataType: 'string', scope: 'organization', sqlColumnName: 'owner', enumValues: [] }
+
+/** Every application belongs to a domain (US-189, US-069). */
+export const DOMAIN_RULE = {
+  id: 'ac000000-0000-4000-8000-000000000001',
+  connectionMetatype: { id: '5a000000-0000-4000-8000-000000000041', name: 'Belongs To', abbreviation: '' },
+  direction: 'outgoing',
+  otherMetatype: { id: '5a000000-0000-4000-8000-000000000040', name: 'Domain', abbreviation: '' },
+  inheritedFrom: null,
+}
+
+/** Application Component that needs an owner and a domain (US-069). */
+export const APPLICATION_WITH_DOMAIN = {
+  ...APPLICATION_COMPONENT,
+  propertyMappings: [
+    ...APPLICATION_COMPONENT.propertyMappings,
+    { id: 'b0000000-0000-4000-8000-000000000003', propertyDefinition: OWNER_DEFINITION, necessity: 'mandatory', validFrom: '2026-01-01', sortOrder: 2 },
+  ],
+  mandatoryConnections: [DOMAIN_RULE],
+}
+
+/** The domains offered for the rule. */
+export const DOMAINS = [
+  { id: 901, name: 'Finance' },
+  { id: 902, name: 'Sales' },
+]
+
 /** The protocol of an interface, for the joins (US-048). */
 export const PROTOCOL_DEFINITION = {
   id: 'fd000000-0000-4000-8000-0000000000bb',
@@ -316,6 +344,12 @@ export function catalogApi(
     shownBy?: CatalogDashboardUse
     /** Answers the change and the deletion of the catalog itself with this status. */
     rejectCatalog?: number
+    /** The type of the rows as `getMetatype` answers it; default without mandatory information (US-069). */
+    type?: unknown
+    /** Answers the creation of an entity with this problem (US-069). */
+    rejectEntity?: { status: number; errors?: { field: string; message: string; code: string }[] }
+    /** The search for an entity of the same name fails (US-069). */
+    searchFails?: boolean
   } = {},
 ): typeof fetch {
   // the rows are state: restoring a deleted entity makes it an active row (s17-deleted-entities)
@@ -526,7 +560,27 @@ export function catalogApi(
       return json(catalog)
     }
     if (url.pathname === `/api/v1/metamodel/metatypes/${APPLICATION_COMPONENT.id}`) {
-      return json(APPLICATION_COMPONENT)
+      return json(options.type ?? APPLICATION_COMPONENT)
+    }
+    // the candidates of a mandatory connection, and the entities of the same name (US-069)
+    if (url.pathname === '/api/v1/views/entities') {
+      if (options.searchFails && query.match === 'exact') return json({ type: 'urn:oea:problem:internal-error', title: 'Internal error', status: 500 }, 500)
+      const wanted = (query.q ?? '').toLowerCase()
+      const known = query.mandatoryConnectionId ? DOMAINS : applications.flatMap((application, index) => (application.deleted ? [] : [{ id: index + 1, name: application.name }]))
+      const items = known
+        .filter((entity) => (query.match === 'exact' ? entity.name.toLowerCase() === wanted : entity.name.toLowerCase().includes(wanted)))
+        .map((entity) => ({ ...entity, metatype: { id: APPLICATION_COMPONENT.id, name: APPLICATION_COMPONENT.name, abbreviation: '' }, childCount: 0, parentEntityId: null }))
+      return json({ items, page: { page: 0, pageSize: 50, totalElements: items.length, totalPages: 1 } })
+    }
+    if (url.pathname === '/api/v1/entities' && method === 'POST') {
+      if (options.rejectEntity) {
+        const { status, errors } = options.rejectEntity
+        return json({ type: 'urn:oea:problem:validation-failed', title: 'Rejected', status, errors, invalidFields: errors?.map((error) => error.field) ?? [] }, status)
+      }
+      const created = body as { name: string; description?: string; properties?: { propertyDefId: string; value: string }[] }
+      const valueFor = (id: string) => created.properties?.find((property) => property.propertyDefId === id)?.value || undefined
+      applications.push({ name: created.name, description: created.description, status: valueFor(STATUS_DEFINITION.id), vendor: valueFor(VENDOR_DEFINITION.id) })
+      return json({ id: applications.length, version: 1, warnings: [] }, 201)
     }
     if (url.pathname === `/api/v1/catalogs/${catalog.id}/columns` && method === 'PUT') {
       const columns = (body?.columns ?? []) as typeof catalog.columns

@@ -2,7 +2,7 @@
 title: Catalogs
 covers:
   screens: [SCR-020, SCR-028]
-  stories: [US-046, US-047, US-048, US-049, US-050, US-051, US-052, US-053, US-080, US-167, US-168, US-181, US-184]
+  stories: [US-046, US-047, US-048, US-049, US-050, US-051, US-052, US-053, US-069, US-080, US-167, US-168, US-181, US-184]
 ---
 
 # Catalogs
@@ -66,6 +66,25 @@ Through the API, `GET /catalogs/{id}/query` returns the same rows with the param
 ### Show details {#show-details}
 
 Right-click the name of an entity in a row, or focus it and press Shift+F10, and choose *Show details* to read its values, connections, diagrams, lineage and history in a window without leaving the catalog (see [Entity details](./entity-details)). The names of joined entities offer it too. A connection catalog's rows are connections, which have no lineage. The [portal](./portal) shows plain names.
+
+## Add an entity {#add-entity}
+
+With `entity:write` you create entities directly in the table.
+
+<Screenshot name="catalog-new-row" alt="Catalog with a new row at the top and the same new entity in the properties panel" />
+
+1. Choose the plus icon at the top of the catalog. A new row opens with the focus in the name, and the properties panel shows the same new entity.
+2. Fill the row. Tab and Shift+Tab move between the columns; a column you cannot fill here, such as *External ID*, shows a dash and is passed over.
+3. Fill in the panel what has no column. Mandatory fields and mandatory connections carry an asterisk. For a mandatory connection, search for the entity at the other end, for example the domain of an application.
+4. Press Enter in the row to save and continue with the next empty row, or choose *Save* to save and close the row.
+
+- **Nothing is saved while something is missing.** The row lists it under *Still missing*; choose an entry to jump to its field. The entity and its connections are saved together or not at all.
+- **The name exists already:** the row names the entities of the type with the same name. Use another name, or choose *Create anyway*.
+- **Discard:** Esc in the row or *Discard* removes it. Closing the tab, leaving or logging out with a filled row asks first.
+- If a filter or the page hides the new entity, a notice says that it was saved.
+- A new entity gets the entity type of the catalog. A [connection catalog](#connection-catalogs) has no plus icon; draw connections in a [diagram](./diagrams).
+
+Through the API, `POST /entities` creates one entity with its `properties` and up to 20 `connections` (`connectionMetatypeId`, `direction`, `entityId`). It answers 201 with the ID, or 422 with `errors` and writes nothing. For many entities, or for entities with an external ID, use [the batch](./entities-batch).
 
 ## Changes of others appear live {#live}
 

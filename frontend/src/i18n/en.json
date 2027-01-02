@@ -395,6 +395,7 @@
     "nameColumn": "Name",
     "noEntries": "No entries found",
     "noEntriesHint": "No entries found. Entities can be captured as a delta in a solution.",
+    "noEntriesCapture": "No entries found. Create an entity with the plus icon at the top, or capture it as a delta in a solution.",
     "notFound": "Catalog not found",
     "notFoundHint": "The catalog does not exist or is not visible to you.",
     "pageInfo": "Page {page} of {pages} · {entries} entries",
@@ -570,6 +571,25 @@
       "stale": "The catalog was changed meanwhile and has been reloaded. Try again.",
       "forbidden": "You may not share this catalog.",
       "failed": "The catalog could not be shared."
+    },
+    "newEntity": {
+      "action": "New entity: {type}",
+      "title": "New entity of the type {type}",
+      "unnamed": "New entity",
+      "mandatory": "required",
+      "notFillable": "This column cannot be filled here.",
+      "required": "Required value missing",
+      "missing": "Still missing:",
+      "keys": "Tab: next field · Enter: save and next row · Esc: discard",
+      "same": "An entity of the type {type} has this name: {names} | {count} entities of the type {type} have this name: {names}",
+      "unchecked": "The name could not be checked.",
+      "createAnyway": "Create anyway",
+      "saved": "“{name}” was saved.",
+      "savedNotShown": "“{name}” was saved. It is not among the rows shown because of the filter or the page.",
+      "forbidden": "You may not create this entity or write one of its values.",
+      "failed": "The entity could not be saved.",
+      "unreachable": "The server cannot be reached. Your inputs stay.",
+      "typeFailed": "The fields of the type could not be loaded."
     }
   },
   "catalogs": {
@@ -3282,6 +3302,13 @@
       "modified": "Modified by the solution",
       "retiring": "Retiring",
       "proposed": "Proposed"
+    },
+    "connection": {
+      "add": "Add connection",
+      "choose": "Choose an entity first.",
+      "forbidden": "You may not add this connection.",
+      "failed": "The connection could not be added.",
+      "unreachable": "The server cannot be reached. Connections can only be added with a connection."
     }
   },
   "lineage": {

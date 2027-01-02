@@ -3,8 +3,8 @@ id: REQ-066
 title: Capture an entity in the catalog and in the diagram
 type: functional
 priority: must
-status: accepted
-version: 1.0.0
+status: realized
+version: 1.1.0
 created: 2026-06-26
 last_updated: 2027-01-02
 author: requirements-engineer
@@ -55,7 +55,8 @@ The diagram already creates an entity with its name, marks the shape as incomple
 
 **Output / Behavior**:
 
-- Catalog: a new row that is not saved until all mandatory information is there; then entity and connections are written together
+- Catalog: a new row that can only be saved once all mandatory information is there; entity and connections are then written together
+- An existing entity without its mandatory connection gets it in the properties panel, written at once
 - Diagram: the entity exists with its name and is marked as incomplete until the mandatory information is there
 
 **Error cases**: missing mandatory information, invalid value, missing permission: nothing is saved, and the reason is shown
@@ -103,3 +104,4 @@ Automated tests of the API and of the pages, including operation with the keyboa
 | 0.1.0 | 2026-06-26 | requirements-engineer | Initial draft |
 | 0.2.0 | 2027-01-01 | Lukas Mathis | ADR-054: no Electron client; texts name the client |
 | 1.0.0 | 2027-01-02 | Change us-141-batch-dry-run | Capturing in the row and in the properties panel instead of a configurable wizard (owner decisions 2027-01-02) |
+| 1.1.0 | 2027-01-02 | Change us-069-capture-entity-in-catalog | Realized; the person saves the complete row, and an existing entity gets its missing connection in the panel |

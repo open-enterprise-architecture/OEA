@@ -15,6 +15,8 @@ import { useFieldRequest } from '../../../shared/state/useFieldRequest'
 import EntityName, { SELECT_ON_CLICK } from '../../../shared/components/EntityName.vue'
 import ImportedBadge from '../../../shared/components/ImportedBadge.vue'
 import SpellTextarea from '../../documentation/components/SpellTextarea.vue'
+import MissingConnections from '../../entity/components/MissingConnections.vue'
+import { ruleLabel, type MandatoryConnection } from '../../entity/state/mandatoryConnections'
 import PropertyInput, { type ReferenceChoice } from '../../entity/components/PropertyInput.vue'
 import PropertyValueText from '../../../shared/components/PropertyValueText.vue'
 import type { AssignmentField, ShownAssignment } from '../state/assignments'
@@ -62,6 +64,8 @@ provide(SELECT_ON_CLICK, false)
 
 const details = ref<DiagramEntityDetails>()
 const mappings = ref<PropertyMapping[]>([])
+/** the mandatory connections of the type (US-069, design D6 of us-069-capture-entity-in-catalog) */
+const rules = ref<MandatoryConnection[]>([])
 const state = ref<'loading' | 'ready' | 'failed' | 'gone'>('loading')
 let generation = 0
 
@@ -93,6 +97,7 @@ async function load() {
     mappings.value = (metatype.propertyMappings ?? [])
       .filter((mapping) => mapping.state === undefined || mapping.state === 'active')
       .sort((a, b) => a.sortOrder - b.sortOrder)
+    rules.value = metatype.mandatoryConnections ?? []
     details.value = read
     state.value = saved.value && !read ? 'gone' : 'ready'
     emit('loaded', read)
@@ -181,7 +186,30 @@ function missing(mapping: PropertyMapping): boolean {
   return saved.value ? (details.value?.missingMandatory ?? []).includes(mapping.propertyDefinition.name) : true
 }
 
-const missingNames = computed(() => mappings.value.filter(missing).map(definitionLabel))
+/**
+ * The rules a saved entity does not fulfil. Like a mandatory value they hold its inputs back; a new entity is created without them,
+ * because a connection needs the entity first.
+ */
+const missingRules = computed(() => rules.value.filter((rule) => (details.value?.missingConnections ?? []).includes(rule.id)))
+
+/** Reads the entity again without a loading state, so that the inputs and the focus stay: after a connection was added. */
+async function readAgain() {
+  const current = generation
+  const read = await fetchDiagramEntityDetails(props.diagramId, props.shape.entityId!, props.fetchFn).catch(() => undefined)
+  if (!read || current !== generation) return
+  details.value = read
+  emit('loaded', read)
+}
+
+// the connection was drawn on the canvas, or someone else added or removed it
+watch(
+  () => props.shape.missingMandatory?.join('|'),
+  (now) => {
+    if (saved.value && state.value === 'ready' && now !== undefined && now !== details.value?.missingMandatory.join('|')) void readAgain()
+  },
+)
+
+const missingNames = computed(() => [...mappings.value.filter(missing).map(definitionLabel), ...missingRules.value.map(ruleLabel)])
 
 /** The fields that hold an input, by name: what the person entered and the diagram has not stored yet. */
 const enteredFields = computed(() => {
@@ -259,6 +287,8 @@ const metatypeName = computed(() => details.value?.metatype.name ?? '')
       <p v-if="pending && canEdit" class="text-xs text-warning" role="status" data-testid="details-pending">{{ t('diagrams.collab.pendingNote') }}</p>
       <p v-if="!canEdit" class="text-xs text-muted" data-testid="details-read-only">{{ t('diagrams.details.readOnly') }}</p>
       <p v-else-if="details?.sourcePackage" class="text-xs text-muted" data-testid="details-imported-hint">{{ t('governance.importedReadOnly') }}</p>
+
+      <MissingConnections v-if="canEdit && saved && missingRules.length > 0" :entity-id="shape.entityId!" :rules="missingRules" :fetch-fn="fetchFn" @added="readAgain" />
 
       <UFormField v-if="saved" data-field="name" tabindex="-1" :label="t('diagrams.details.name')" :error="error('name')" data-testid="details-field-name">
         <UInput v-if="nameEditable" :model-value="name" class="w-full" :maxlength="CANVAS_LIMITS.entityName" :highlight="!!error('name')" data-testid="details-name" @update:model-value="(value: string | number | undefined) => setName(String(value ?? ''))" />

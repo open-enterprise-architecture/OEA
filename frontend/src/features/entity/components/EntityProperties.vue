@@ -18,6 +18,7 @@ import { fetchSolutionLandscape } from '../../solution/api/solutions'
 import { ENTITY_PATCH_LIMITS } from '../../../shared/api/entityDetails'
 import { readableField, shownOf, inputOf } from '../state/panelFields'
 import { useEntityPanel } from '../state/entityPanel'
+import MissingConnections from './MissingConnections.vue'
 import PropertyInput, { type ReferenceChoice } from './PropertyInput.vue'
 
 // The properties of the selected entity (US-170 AC2, design D5 of us-170-main-window) and their change (US-174, design D1, D2 and D4 to D7
@@ -178,6 +179,12 @@ async function onSubmit() {
   if (await panel.save()) await keepFocus()
 }
 
+/** The connection exists: the panel reads the entity again and keeps its inputs. */
+async function connectionAdded() {
+  await panel.refresh()
+  await keepFocus()
+}
+
 async function onDiscard() {
   panel.discard()
   await keepFocus()
@@ -240,6 +247,8 @@ async function onDiscard() {
           <dd :data-field="value.propertyDefId" tabindex="-1" :data-testid="`properties-value-${value.propertyName}`" :class="{ 'oea-live-changed': highlight.isMarked(`property:${value.propertyName}`) }"><PropertyValueText :value="value" /></dd>
         </template>
       </dl>
+
+      <MissingConnections v-if="details.id !== null && panel.missingRules.value.length > 0" :entity-id="details.id" :rules="panel.missingRules.value" :fetch-fn="fetchFn" @added="connectionAdded" />
 
       <form v-if="editing" ref="form" class="flex flex-1 flex-col gap-3" novalidate data-testid="properties-form" @submit.prevent="onSubmit">
         <UAlert v-if="messages.general" color="error" variant="subtle" role="alert" data-testid="properties-message" :description="messages.general" />

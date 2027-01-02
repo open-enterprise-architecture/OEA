@@ -2,8 +2,10 @@ package io.oea.app.entitydetails;
 
 import io.oea.app.entity.ContinuumNotices;
 import io.oea.app.entity.ImportedEntities;
+import io.oea.app.entity.MandatoryConnections;
 import io.oea.app.security.OeaPrincipal;
 import io.oea.app.security.PermissionResolver;
+import io.oea.app.metamodel.MandatoryConnectionRules;
 import io.oea.app.metamodel.PropertyAccess;
 import io.oea.core.entity.EntityStore;
 import io.oea.core.entity.EntityViewStore;
@@ -54,9 +56,16 @@ public class EntityViews {
 
 	private final EntityFieldAccess fieldAccess;
 
+	private final MandatoryConnections mandatory;
+
+	private final MandatoryConnectionRules mandatoryRules;
+
 	EntityViews(EntityViewStore store, EntityStore entities, MetatypeStore metatypes, EntityValueRead valueRead,
 			PropertyAccess access, PermissionResolver permissions, ContinuumNotices notices,
-			ImportedEntities imported, EntityFieldAccess fieldAccess) {
+			ImportedEntities imported, EntityFieldAccess fieldAccess, MandatoryConnections mandatory,
+			MandatoryConnectionRules mandatoryRules) {
+		this.mandatory = mandatory;
+		this.mandatoryRules = mandatoryRules;
 		this.fieldAccess = fieldAccess;
 		this.notices = notices;
 		this.imported = imported;
@@ -98,7 +107,7 @@ public class EntityViews {
 
 	/** The details of an entity. */
 	public record Details(int id, String name, String description, Type metatype, boolean connection, int version,
-			Instant changedAt, List<EntityValueRead.Value> properties, List<String> missingMandatory, boolean deleted, Instant deletedAt,
+			Instant changedAt, List<EntityValueRead.Value> properties, List<String> missingMandatory, List<UUID> missingConnections, boolean deleted, Instant deletedAt,
 			End source, End target, List<ConnectionCount> connectionCounts, int diagramCount,
 			io.oea.app.entity.SourcePackage sourcePackage, List<End> prohibitedProducts, int prohibitedProductCount,
 			boolean withoutAbbReference, boolean withoutComposition, Deviation trmDeviation, boolean nameWritable,
@@ -181,7 +190,7 @@ public class EntityViews {
 				reach == Reach.WORK_AREA && this.fieldAccess.mayWrite(principal, EntityFieldAccess.Mode.REPOSITORY),
 				head.deletedAt() == null, origin != null);
 		return new Details(head.id(), head.name(), head.description(), type(head), head.connection(), head.version(),
-				head.changedAt(), read.values(), missing, head.deletedAt() != null, head.deletedAt(), source, target, counts(id),
+				head.changedAt(), read.values(), missing, this.mandatory.missing(id), head.deletedAt() != null, head.deletedAt(), source, target, counts(id),
 				diagramCount(id, head.connection()), origin,
 				prohibited.items().stream()
 					.map((use) -> new End(use.targetId(), use.targetName(),
@@ -288,20 +297,41 @@ public class EntityViews {
 	}
 
 	/**
-	 * One page of the active element entities, without connections, whose name contains {@code q}
-	 * ignoring case (wildcards literal), of the metatype if given, by name ignoring case, then ID.
+	 * What {@link #search} looks for: the text {@code q} in the name, or the whole name with {@code exact}, both ignoring
+	 * case and with wildcards literal; of the metatype, or of those that can fulfil the mandatory connection, if given.
+	 */
+	public record Search(String q, boolean exact, UUID metatypeId, UUID mandatoryConnectionId) {
+	}
+
+	/**
+	 * One page of the active entities, without connections unless the mandatory connection asks for one, by name ignoring
+	 * case, then ID.
 	 *
-	 * @throws EntityViewException naming {@code metatypeId} for an unknown or connection metatype (422)
+	 * @throws EntityViewException naming {@code metatypeId} for an unknown or connection metatype, or
+	 *     {@code mandatoryConnectionId} for an unknown rule or both together (422)
 	 */
 	@Transactional(readOnly = true)
-	public EntityPage search(String q, UUID metatypeId, int page, int pageSize) {
+	public EntityPage search(Search search, int page, int pageSize) {
+		UUID metatypeId = search.metatypeId();
 		if (metatypeId != null && this.store.isConnection(metatypeId).orElse(true)) {
 			throw EntityViewException.invalid("metatypeId", "NOT_AN_ELEMENT_METATYPE",
 					"The metatype is unknown or a connection metatype.");
 		}
-		String like = (q != null && !q.isBlank()) ? "%" + escape(q) + "%" : null;
-		long total = this.store.countElements(metatypeId, like);
-		List<Found> items = this.store.elements(metatypeId, like, pageSize, (long) page * pageSize)
+		java.util.Set<UUID> types = (metatypeId != null) ? java.util.Set.of(metatypeId) : null;
+		if (search.mandatoryConnectionId() != null) {
+			if (metatypeId != null) {
+				throw EntityViewException.invalid("mandatoryConnectionId", "NOT_TOGETHER",
+						"Name either a metatype or a mandatory connection.");
+			}
+			types = this.mandatoryRules.otherEnd(search.mandatoryConnectionId())
+				.orElseThrow(() -> EntityViewException.invalid("mandatoryConnectionId", "RULE_NOT_FOUND",
+						"The mandatory connection does not exist."))
+				.metatypes();
+		}
+		String q = search.q();
+		String like = (q == null || q.isBlank()) ? null : search.exact() ? escape(q.strip()) : "%" + escape(q) + "%";
+		long total = this.store.countElements(types, like);
+		List<Found> items = this.store.elements(types, like, pageSize, (long) page * pageSize)
 			.stream()
 			.map((found) -> new Found(found.id(), found.name(),
 					new Type(found.metatypeId(), found.metatypeName(), nonNull(found.metatypeAbbreviation())),

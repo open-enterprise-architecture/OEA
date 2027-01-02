@@ -395,6 +395,7 @@
     "nameColumn": "Name",
     "noEntries": "Keine Einträge gefunden",
     "noEntriesHint": "Keine Einträge gefunden. Entitäten können als Delta in einer Lösung erfasst werden.",
+    "noEntriesCapture": "Keine Einträge gefunden. Lege eine Entität mit dem Plus oben an oder erfasse sie als Delta in einer Lösung.",
     "notFound": "Katalog nicht gefunden",
     "notFoundHint": "Der Katalog existiert nicht oder ist für dich nicht sichtbar.",
     "pageInfo": "Seite {page} von {pages} · {entries} Einträge",
@@ -570,6 +571,25 @@
       "stale": "Der Katalog wurde inzwischen geändert und neu geladen. Versuche es noch einmal.",
       "forbidden": "Du darfst diesen Katalog nicht teilen.",
       "failed": "Der Katalog konnte nicht geteilt werden."
+    },
+    "newEntity": {
+      "action": "Neue Entität: {type}",
+      "title": "Neue Entität vom Typ {type}",
+      "unnamed": "Neue Entität",
+      "mandatory": "Pflichtfeld",
+      "notFillable": "Diese Spalte kann hier nicht ausgefüllt werden.",
+      "required": "Pflichtwert fehlt",
+      "missing": "Es fehlt noch:",
+      "keys": "Tab: nächstes Feld · Enter: speichern und nächste Zeile · Esc: verwerfen",
+      "same": "Eine Entität vom Typ {type} heisst schon so: {names} | {count} Entitäten vom Typ {type} heissen schon so: {names}",
+      "unchecked": "Der Name konnte nicht geprüft werden.",
+      "createAnyway": "Trotzdem anlegen",
+      "saved": "«{name}» wurde gespeichert.",
+      "savedNotShown": "«{name}» wurde gespeichert. Wegen des Filters oder der Seite steht die Entität nicht in den gezeigten Zeilen.",
+      "forbidden": "Du darfst diese Entität nicht anlegen oder einen ihrer Werte nicht schreiben.",
+      "failed": "Die Entität konnte nicht gespeichert werden.",
+      "unreachable": "Der Server ist nicht erreichbar. Deine Eingaben bleiben erhalten.",
+      "typeFailed": "Die Felder des Typs konnten nicht geladen werden."
     }
   },
   "catalogs": {
@@ -3282,6 +3302,13 @@
       "modified": "Von der Lösung geändert",
       "retiring": "Wird abgelöst",
       "proposed": "Vorgeschlagen"
+    },
+    "connection": {
+      "add": "Verbindung hinzufügen",
+      "choose": "Wähle zuerst eine Entität.",
+      "forbidden": "Du darfst diese Verbindung nicht hinzufügen.",
+      "failed": "Die Verbindung konnte nicht hinzugefügt werden.",
+      "unreachable": "Der Server ist nicht erreichbar. Ohne Netz lassen sich keine Verbindungen hinzufügen."
     }
   },
   "lineage": {

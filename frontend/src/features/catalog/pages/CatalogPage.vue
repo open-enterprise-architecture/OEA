@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import {
@@ -35,6 +35,9 @@ import CatalogJoinsDialog from '../components/CatalogJoinsDialog.vue'
 import PlaceInNavigation from '../../../shared/components/PlaceInNavigation.vue'
 import type { Placement } from '../../../shared/api/navigation'
 import CatalogTable from '../components/CatalogTable.vue'
+import NewEntityPanel from '../components/NewEntityPanel.vue'
+import NewEntityRow from '../components/NewEntityRow.vue'
+import { useNewEntity } from '../state/newEntity'
 import CatalogViews from '../components/CatalogViews.vue'
 import CatalogExportButton from '../components/CatalogExportButton.vue'
 import RestoreEntityDialog from '../../entity/components/RestoreEntityDialog.vue'
@@ -45,6 +48,10 @@ import { label, labelKeys } from '../../../i18n/labels'
 import { refreshSession, session } from '../../../shared/state/session'
 import { onObjectSaved } from '../../../shared/editing/objectSaved'
 import { usePageTitle } from '../../../shared/workspace/pageTitle'
+import { useUnsavedInputs } from '../../../shared/workspace/unsaved'
+import { PROPERTIES_HOST } from '../../../shared/layout/propertiesHost'
+import { revealProperties } from '../../../shared/layout/panelLayout'
+import { ownsSelection, releaseCanvas, select } from '../../../shared/state/selection'
 
 // A single catalog with its rows (UC-06, US-049, SCR-020). Sort and page are part of the URL
 // (ADR-044, design D8 of us-049-show-catalog-data), so back navigation and reload restore the view;
@@ -376,6 +383,110 @@ async function joinsChanged(changed: Catalog) {
   }
 }
 
+// ---- the new row (US-069, design D3 to D5 of us-069-capture-entity-in-catalog) ----
+
+const draft = useNewEntity({ fetchFn: () => props.fetchFn })
+const connectionCatalog = computed(() => (shown.value?.columns ?? []).some((column) => /^(source|target)\./.test(column.key)))
+const canCapture = computed(() => !connectionCatalog.value && (session.me?.permissions.some((entry) => entry.permission === 'entity:write') ?? false))
+const captureLoading = ref(false)
+const captureFailed = ref(false)
+/** what happened to the last entity saved, for the status line */
+const captured = ref<{ name: string; shown: boolean }>()
+const newRow = ref<InstanceType<typeof NewEntityRow>>()
+const newPanel = ref<InstanceType<typeof NewEntityPanel>>()
+const newButton = ref<{ $el: HTMLElement }>()
+// the panel of the new entity stands in the properties panel while the row holds the selection, as the panel of a diagram does
+const panelOwner = `catalog-new-${useId()}`
+const propertiesHost = inject(PROPERTIES_HOST, undefined)
+const inFrame = computed(() => !!propertiesHost?.value)
+const newPanelShown = computed(() => !inFrame.value || ownsSelection(panelOwner))
+
+function selectNew() {
+  const current = catalog.value
+  if (draft.open.value && current && !ownsSelection(panelOwner)) {
+    select({ kind: 'canvas', owner: panelOwner, fallback: { kind: 'catalog', id: current.id, name: current.name } })
+  }
+}
+
+/** Puts the cursor in a field: in the row where it has a column, else in the panel. */
+async function focusNew(field: string) {
+  await nextTick()
+  if (newRow.value?.focusField(field)) return
+  selectNew()
+  revealProperties()
+  await nextTick()
+  newPanel.value?.focusField(field)
+}
+
+async function startNew() {
+  if (!catalog.value || captureLoading.value) return
+  captured.value = undefined
+  captureFailed.value = false
+  if (!draft.open.value) {
+    captureLoading.value = true
+    try {
+      await draft.begin(catalog.value.primaryMetatypeId)
+    } catch {
+      captureFailed.value = true
+      return
+    } finally {
+      captureLoading.value = false
+    }
+  }
+  selectNew()
+  await focusNew('name')
+}
+
+async function discardNew() {
+  if (draft.saving.value) return
+  draft.close()
+  releaseCanvas(panelOwner)
+  await nextTick()
+  newButton.value?.$el.focus()
+}
+
+/** Saves the new entity; with `another` the next empty row follows, else the panel shows the entity. True when it was saved. */
+async function saveNew(another: boolean): Promise<boolean> {
+  captured.value = undefined
+  const saved = await draft.save()
+  if (!saved) {
+    if (draft.open.value) await focusNew(draft.firstField.value ?? 'name')
+    return false
+  }
+  if (another) draft.reset()
+  else {
+    draft.close()
+    releaseCanvas(panelOwner)
+    select({ kind: 'entity', entityId: saved.id, name: saved.name })
+  }
+  await loadRows()
+  const inRows = (result.value?.rows ?? []).some((row) => row.entityId === saved.id)
+  if (inRows) highlight.mark([String(saved.id)])
+  captured.value = { name: saved.name, shown: inRows }
+  if (another) await focusNew('name')
+  return true
+}
+
+async function saveAnyway() {
+  draft.acceptName()
+  await saveNew(false)
+}
+
+useUnsavedInputs({
+  dirty: () => draft.dirty.value,
+  names: () => [draft.name.value.trim() || t('catalog.newEntity.unnamed')],
+  save: () => saveNew(false),
+})
+onBeforeUnmount(() => releaseCanvas(panelOwner))
+watch(
+  () => props.id,
+  () => {
+    draft.close()
+    releaseCanvas(panelOwner)
+    captured.value = undefined
+  },
+)
+
 // Live update (US-167, design D7 and D8): the entity types the catalog lists or joins, the rows shown, and the read
 // again that keeps filter, sort, page and cursors. The catalog definition is read again only for a hint for the
 // catalog itself (columns, joins, name) or after a change of the metamodel.
@@ -517,6 +628,16 @@ watch(() => props.id, loadCatalog)
           />
           <PresenceParticipants :people="presence.people.value" />
           <div class="ms-auto flex flex-wrap items-start gap-2">
+            <UButton
+              v-if="canCapture"
+              ref="newButton"
+              data-testid="new-entity"
+              icon="i-lucide-plus"
+              :loading="captureLoading"
+              :aria-label="t('catalog.newEntity.action', { type: metatypeName })"
+              :title="t('catalog.newEntity.action', { type: metatypeName })"
+              @click="startNew"
+            />
             <PlaceInNavigation
               v-if="canPlace"
               :placement="{ itemType: 'catalog', referenceId: catalog.id, name: catalog.name }"
@@ -607,8 +728,14 @@ watch(() => props.id, loadCatalog)
         <RestoreNotice v-if="notice" :notice="notice" />
       </div>
 
+      <UAlert v-if="captureFailed" data-testid="new-entity-unavailable" color="error" variant="subtle" role="alert" :description="t('catalog.newEntity.typeFailed')" />
+      <p role="status" class="text-sm text-muted" :class="{ 'sr-only': !captured }" data-testid="new-entity-saved">
+        {{ captured ? t(captured.shown ? 'catalog.newEntity.saved' : 'catalog.newEntity.savedNotShown', { name: captured.name }) : '' }}
+      </p>
       <CatalogTable
         v-if="shown"
+        :capturing="draft.open.value"
+        :empty-hint="canCapture ? t('catalog.noEntriesCapture') : undefined"
         :result="shown"
         :loading="querying"
         :primary-label="metatypeName"
@@ -620,7 +747,26 @@ watch(() => props.id, loadCatalog)
         @sort="(sort) => showView(sort, 0)"
         @page="(page) => showView(view.sort, page)"
         @mode="switchMode"
-      />
+      >
+        <template #new-row="{ columnCount }">
+          <NewEntityRow
+            ref="newRow"
+            :draft="draft"
+            :result="shown"
+            :column-count="columnCount"
+            :type-name="metatypeName"
+            :fetch-fn="fetchFn"
+            @save="saveNew"
+            @anyway="saveAnyway"
+            @discard="discardNew"
+            @jump="focusNew"
+            @focus="selectNew"
+          />
+        </template>
+      </CatalogTable>
+      <Teleport :to="propertiesHost ?? 'body'" :disabled="!inFrame">
+        <NewEntityPanel v-if="draft.open.value" v-show="newPanelShown" ref="newPanel" :draft="draft" :type-name="metatypeName" :fetch-fn="fetchFn" @save="saveNew(false)" @discard="discardNew" />
+      </Teleport>
 
       <RestoreEntityDialog v-model:open="restoreOpen" :target="restoring" :fetch-fn="fetchFn" @restored="restored" @conflict="restoreConflict" />
 

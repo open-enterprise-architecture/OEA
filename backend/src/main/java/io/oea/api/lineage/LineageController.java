@@ -43,9 +43,10 @@ public class LineageController implements LineageApi {
 	}
 
 	@Override
-	public ResponseEntity<DiagramEntityPage> searchEntities(String q, UUID metatypeId, Integer page,
-			Integer pageSize) {
-		EntityViews.EntityPage result = this.entities.search(q, metatypeId, (page != null) ? page : 0,
+	public ResponseEntity<DiagramEntityPage> searchEntities(String q, UUID metatypeId, UUID mandatoryConnectionId,
+			String match, Integer page, Integer pageSize) {
+		EntityViews.EntityPage result = this.entities.search(
+				new EntityViews.Search(q, "exact".equals(match), metatypeId, mandatoryConnectionId), (page != null) ? page : 0,
 				(pageSize != null) ? pageSize : 50);
 		return ResponseEntity.ok(new DiagramEntityPage(result.items()
 			.stream()
