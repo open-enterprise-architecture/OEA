@@ -35,8 +35,8 @@ More details: [business-analysis/vision.md](business-analysis/vision.md)
 |---|---|
 | Stakeholder profiles | 8 |
 | Use Cases | 26 |
-| Requirements | 244 |
-| User Stories | 190 |
+| Requirements | 245 |
+| User Stories | 194 |
 | ADRs | 54 |
 | Business Objects | 33 |
 
@@ -62,7 +62,7 @@ _Concept: v0.20.2 · Last update: 2027-01-02._
 | HTML | 2 | 30 | 0 | 30 |
 | **Total** | **2,484** | **157,263** | **250,026** | **407,289** |
 
-_Lines without blank lines and comments, counted with [cloc](https://github.com/AlDanial/cloc). In addition 138,686 lines of documentation (Markdown, PlantUML) and 57,108 lines of data and configuration (YAML, JSON, XML, SVG)._
+_Lines without blank lines and comments, counted with [cloc](https://github.com/AlDanial/cloc). In addition 138,896 lines of documentation (Markdown, PlantUML) and 57,108 lines of data and configuration (YAML, JSON, XML, SVG)._
 <!-- /AUTO-GENERATED: code -->
 
 **Next step**: the go-live of solutions in project mode and the plateaus with their go-live (S14), which completes Milestone 2.
