@@ -26,7 +26,7 @@ A click on a name selects it, and a double click opens it. The properties panel 
 | You | An entity (in a catalog, the explorer, the lineage, a diagram) | A catalog, a diagram or a dashboard in a list or the explorer |
 |---|---|---|
 | click, or Tab and Space | selects it: the panel shows its **current state**, or its state in the solution if you chose it in a solution; the work area stays | opens it and selects it |
-| double click, or Tab and Enter | opens its [change history](./change-history) in a new [tab](#tabs) beside the page, with *Back* to the page you came from | |
+| double click, or Tab and Enter (in a catalog where you may edit, Enter [edits the cell](./catalogs#edit-cells)) | opens its [change history](./change-history) in a new [tab](#tabs) beside the page, with *Back* to the page you came from | |
 
 The panel shows the name, type, version, description and values of the entity, *Restricted* for a value you may not read, and the missing mandatory values and connections. *History* opens the change history, *Show details* the window [Entity details](./entity-details). For a diagram, catalog or dashboard it shows the name, description, viewpoint or scope, creator or owner and last change, and *Open*. Where you may change it, the panel offers inputs, see [Change in the properties panel](#edit-in-panel). Before your first click it says *Nothing selected*. Clicking a shape or connection in a [diagram](./diagrams#the-canvas) shows its details panel here, in the place of the properties.
 
@@ -160,6 +160,7 @@ Every action that you do with the mouse can also be done with the keyboard. Move
 | Diagram canvas, edge or the circle of n-connections | Enter or Space | selects the edge; opens the panel of the n-connections |
 | Details panel and connection panel of a diagram | Escape | in the properties panel: returns the focus to the canvas; beside the canvas of an embedded diagram: closes the panel |
 | Name of an entity | Space; Enter | selects it, see [Select and open](#select-and-open); opens its change history |
+| Cell of a catalog, with `entity:write` | F2 or Enter; arrow keys | edits it; move to the next cell. See [Edit in the table](./catalogs#edit-cells) |
 | Edge between a panel and the work area | Arrow keys; Home, End | resize the panel by 16 px; to the narrowest or widest width. See [Collapse, resize and narrow windows](#panels) |
 | Panel over the work area (narrow window) | Escape | closes the panel; the focus returns to its button |
 | Message log, list | Up, Down; Home, End; Enter | move between the rows; open the row (history and field). See [The message log](#message-log) |

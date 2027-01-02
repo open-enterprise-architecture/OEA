@@ -2,7 +2,7 @@
 import UButton from '@nuxt/ui/components/Button.vue'
 import UIcon from '@nuxt/ui/components/Icon.vue'
 import type { TableColumn } from '@nuxt/ui'
-import { computed, h } from 'vue'
+import { computed, h, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import type { CatalogColumn, CatalogQueryResult, CatalogRow, CatalogSort, JoinMode } from '../api/catalogs'
@@ -10,6 +10,9 @@ import UBadge from '@nuxt/ui/components/Badge.vue'
 import { currentLanguage } from '../../../i18n'
 import EntityName from '../../../shared/components/EntityName.vue'
 import { session } from '../../../shared/state/session'
+import { historyTarget, select } from '../../../shared/state/selection'
+import type { CellEdit } from '../state/cellEdit'
+import CatalogCellEditor from './CatalogCellEditor.vue'
 
 // The rows of a catalog (US-049, SCR-020; design D6 of us-049-show-catalog-data). Renders the
 // columns the query returns; a header click cycles ascending → descending → default order. Every
@@ -23,7 +26,10 @@ import { session } from '../../../shared/state/session'
 // A deleted row (query with includeDeleted, design D3 of s17-deleted-entities) is greyed and marked
 // "Deleted" with its deletion time as text; with `restorable` it has the action "Restore" instead
 // of the other row actions.
-const props = defineProps<{ result: CatalogQueryResult; loading?: boolean; primaryLabel?: string; readOnly?: boolean; placeable?: boolean; restorable?: boolean; highlighted?: ReadonlySet<string>; /** a new row is open (US-069): the slot `new-row` shows it at the top, also without entries */ capturing?: boolean; /** what to do in an empty catalog */ emptyHint?: string }>()
+// With `edit` the cells can be edited (US-190, design D2 and D6 of us-190-edit-rows-in-catalog): every cell takes the focus, the name by
+// its own control, the others with the arrow keys; F2 or Enter opens a cell, a click selects the entity, a double click opens its history.
+// The handlers stand once at the table, and the cells carry their row and column.
+const props = defineProps<{ result: CatalogQueryResult; loading?: boolean; primaryLabel?: string; readOnly?: boolean; placeable?: boolean; restorable?: boolean; highlighted?: ReadonlySet<string>; /** a new row is open (US-069): the slot `new-row` shows it at the top, also without entries */ capturing?: boolean; /** what to do in an empty catalog */ emptyHint?: string; /** the editing in the cells; absent for readers and in the portal */ edit?: CellEdit; fetchFn?: typeof fetch }>()
 const emit = defineEmits<{ place: [entityId: number, name: string]; restore: [row: CatalogRow]; sort: [sort: CatalogSort | undefined]; page: [page: number]; mode: [joinId: string, mode: JoinMode] }>()
 const { t } = useI18n()
 const route = useRoute()
@@ -128,6 +134,115 @@ function cell(row: CatalogRow, value: string, first: boolean, key?: string) {
   ])
 }
 
+// ---- editing in the cells (US-190) ----
+
+const root = ref<HTMLElement>()
+
+/** A cell that takes the focus, with the input while it is open and the reason when it cannot be edited. */
+function editable(index: number, key: string, label: string, text: string, content: unknown, named: boolean) {
+  const edit = props.edit
+  if (!edit) return content
+  const open = edit.cell.value
+  if (open?.row === index && open.key === key) return h(CatalogCellEditor, { key: `${open.entityId}-${key}`, edit, open, fetchFn: props.fetchFn })
+  const hint = edit.hint.value?.row === index && edit.hint.value.key === key ? edit.hint.value.text : undefined
+  return h(
+    'div',
+    {
+      'data-row': index,
+      'data-cell': key,
+      class: 'min-h-6 min-w-6 rounded-sm focus:outline-2 focus:outline-primary',
+      // an entity name inside is the control of the cell
+      ...(named ? {} : { tabindex: -1, role: 'group', 'aria-label': t('catalog.cell.value', { column: label, value: text || t('catalog.cell.noValue') }) }),
+    },
+    [content as never, hint ? h('p', { role: 'alert', class: 'mt-1 whitespace-normal text-xs text-warning', 'data-testid': 'cell-hint' }, hint) : null],
+  )
+}
+
+/** The cell an event belongs to; none for the input of an open cell. */
+function cellAt(target: EventTarget | null) {
+  const element = target instanceof Element ? target.closest<HTMLElement>('[data-cell]') : null
+  const row = element ? props.result.rows[Number(element.dataset.row)] : undefined
+  return element && row ? { element, row, index: Number(element.dataset.row), key: element.dataset.cell! } : undefined
+}
+
+function focusElement(element: HTMLElement | null | undefined) {
+  ;(element?.querySelector<HTMLElement>('[data-testid="entity-name"]') ?? element)?.focus()
+}
+
+/** Puts the focus on a cell, after the table has drawn it. */
+async function focusCell(index: number, key: string) {
+  await nextTick()
+  focusElement(root.value?.querySelector<HTMLElement>(`[data-row="${index}"][data-cell="${CSS.escape(key)}"]`))
+}
+
+function onKeydown(event: KeyboardEvent) {
+  const at = props.edit ? cellAt(event.target) : undefined
+  if (!at || !props.edit || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+  const onName = (event.target as Element).closest('[data-testid="entity-name"]') !== null
+  if (event.key === 'F2' || event.key === 'Enter') {
+    // the name of a joined or of a deleted entity keeps its Enter: the change history
+    if (event.key === 'Enter' && onName && (at.key !== 'name' || at.row.deleted)) return
+    event.preventDefault()
+    event.stopPropagation()
+    void props.edit.start(at.index, at.key)
+    return
+  }
+  if (event.key === ' ' && !onName) {
+    event.preventDefault()
+    select(props.edit.subjectOf(at.row))
+    return
+  }
+  const line = { ArrowUp: -1, ArrowDown: 1 }[event.key]
+  const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key]
+  if (line === undefined && step === undefined) return
+  event.preventDefault()
+  props.edit.clearHint()
+  if (line !== undefined) void focusCell(at.index + line, at.key)
+  else {
+    const cells = [...root.value!.querySelectorAll<HTMLElement>(`[data-row="${at.index}"][data-cell]`)]
+    focusElement(cells[cells.indexOf(at.element) + step!])
+  }
+}
+
+/** A click or double click beside a control of the cell; an entity name handles its own. */
+function besideControl(event: MouseEvent) {
+  if (!props.edit || event.button !== 0 || event.defaultPrevented) return undefined
+  if ((event.target as Element).closest('button, a, input, textarea, [data-testid="entity-name"]')) return undefined
+  return cellAt(event.target)
+}
+
+function onClick(event: MouseEvent) {
+  const at = besideControl(event)
+  if (!at) return
+  props.edit!.clearHint()
+  focusElement(at.element)
+  select(props.edit!.subjectOf(at.row))
+}
+
+function onDblclick(event: MouseEvent) {
+  const at = besideControl(event)
+  const target = at ? historyTarget(props.edit!.subjectOf(at.row), route?.fullPath ?? '/catalogs') : undefined
+  if (target) void router.push(target)
+}
+
+// the rows were read again: the focus stays on the cell of its entity, also when the row moved
+watch(
+  () => props.result.rows,
+  async (rows, before) => {
+    const focused = document.activeElement?.closest<HTMLElement>('[data-cell]')
+    if (!props.edit || !focused || !root.value?.contains(focused)) return
+    const entityId = before[Number(focused.dataset.row)]?.entityId
+    const key = focused.dataset.cell!
+    await nextTick()
+    // somebody moved on meanwhile
+    if (document.activeElement !== document.body && !(document.activeElement && root.value?.contains(document.activeElement))) return
+    const index = rows.findIndex((row) => row.entityId === entityId)
+    if (index >= 0) await focusCell(index, key)
+  },
+)
+
+defineExpose({ focusCell })
+
 function placeAction(row: CatalogRow) {
   const name = row.values.name ?? ''
   return h(
@@ -220,7 +335,10 @@ const columns = computed<TableColumn<CatalogRow>[]>(() => {
     accessorFn: (row: CatalogRow) => row.values[column.key] ?? '',
     enableSorting: column.sortable,
     header: header(column, column.key),
-    cell: ({ row }: { row: { original: CatalogRow } }) => cell(row.original, row.original.values[column.key] ?? '', index === 0, column.key),
+    cell: ({ row }: { row: { index: number; original: CatalogRow } }) => {
+      const text = row.original.values[column.key] ?? ''
+      return editable(row.index, column.key, column.label, text, cell(row.original, text, index === 0, column.key), column.key === 'name' && text !== '')
+    },
   }))
   if (canReadHistory.value || props.restorable) {
     primary.push({
@@ -254,14 +372,16 @@ const columns = computed<TableColumn<CatalogRow>[]>(() => {
         id: key,
         enableSorting: column.sortable,
         header: header(column, key),
-        cell: ({ row }: { row: { original: CatalogRow } }) => {
+        cell: ({ row }: { row: { index: number; original: CatalogRow } }) => {
           const results = row.original.joinResults?.[join.id] ?? []
           // the name of a joined entity opens "Show details" too
           const shown = results.map((result) => {
             const value = result.values[column.key] ?? ''
             return column.key === 'name' && value !== '' ? h(EntityName, { entityId: result.entityId, name: value }) : value
           })
-          return join.mode === 'rows' ? (shown[0] ?? '') : h('ul', { 'data-testid': 'join-cell' }, shown.map((value) => h('li', [value])))
+          const content = join.mode === 'rows' ? (shown[0] ?? '') : h('ul', { 'data-testid': 'join-cell' }, shown.map((value) => h('li', [value])))
+          const texts = results.map((result) => result.values[column.key] ?? '').filter((value) => value !== '')
+          return editable(row.index, key, `${join.name}: ${column.label}`, texts.join(', '), content, column.key === 'name' && texts.length > 0)
         },
       }
     }),
@@ -283,7 +403,7 @@ const page = computed(() => props.result.page)
     :title="t('catalog.noEntries')"
     :description="emptyHint ?? t('catalog.noEntriesHint')"
   />
-  <div v-else class="flex flex-col gap-4">
+  <div v-else ref="root" class="flex flex-col gap-4" @keydown.capture="onKeydown" @click="onClick" @dblclick="onDblclick">
     <UTable
       data-testid="catalog-table"
       :data="props.result.rows"
@@ -298,6 +418,10 @@ const page = computed(() => props.result.page)
     >
       <template v-if="capturing" #body-top><slot name="new-row" :column-count="columnCount" /></template>
     </UTable>
+    <template v-if="edit">
+      <p class="text-xs text-muted" data-testid="cell-keys">{{ t('catalog.cell.keys') }}</p>
+      <p role="status" class="sr-only" data-testid="cell-saved">{{ edit.announcement.value }}</p>
+    </template>
     <div v-if="page.totalElements > 0" class="flex items-center justify-between gap-4">
       <p data-testid="catalog-page-info" class="text-sm text-muted">
         {{ t('catalog.pageInfo', { page: page.page + 1, pages: page.totalPages, entries: page.totalElements }) }}

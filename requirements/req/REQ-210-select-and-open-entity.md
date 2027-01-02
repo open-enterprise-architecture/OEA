@@ -4,9 +4,9 @@ title: Select with one click, open with a double click
 type: functional
 priority: should
 status: realized
-version: 0.2.1
+version: 0.2.2
 created: 2026-12-23
-last_updated: 2027-01-01
+last_updated: 2027-01-02
 author: requirements-engineer
 references:
   use_cases:
@@ -41,7 +41,7 @@ Looking at an entity must not cost the place in a catalog or diagram; opening is
 
 ## Context
 
-Catalogs, diagrams and dashboards open and are selected with one click. Names in dialogs keep the meaning of the dialog.
+Catalogs, diagrams and dashboards open and are selected with one click. Names in dialogs keep the meaning of the dialog. In a catalog whose cells the person can edit, Enter edits the cell ([REQ-244](REQ-244-edit-in-catalog-table.md)); the double click opens the history there too.
 
 ## Type-Specific Fields
 
@@ -128,3 +128,4 @@ Owner decision of 2026-12-23.
 | 0.1.0 | 2026-12-23 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `platform` added |
 | 0.2.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |
+| 0.2.2 | 2027-01-02 | Change us-190-edit-rows-in-catalog | Enter edits in a catalog whose cells can be edited (REQ-244) |

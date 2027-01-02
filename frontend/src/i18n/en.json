@@ -590,6 +590,21 @@
       "failed": "The entity could not be saved.",
       "unreachable": "The server cannot be reached. Your inputs stay.",
       "typeFailed": "The fields of the type could not be loaded."
+    },
+    "cell": {
+      "edit": "{column} of {name}",
+      "value": "{column}: {value}",
+      "noValue": "no value",
+      "keys": "F2 or Enter: edit the selected cell · arrow keys: next cell",
+      "editKeys": "Enter: save · Tab: next cell · Esc: old value",
+      "saved": "{column} of “{name}” was saved.",
+      "otherEntity": "This value belongs to another entity. Change it there.",
+      "systemField": "The system sets this field; it cannot be changed here.",
+      "restricted": "You may not see this value.",
+      "imported": "The package of this entity locks this field.",
+      "deleted": "This entity is deleted. Restore it first.",
+      "gone": "This entity was deleted meanwhile or is no longer available.",
+      "loadFailed": "The entity could not be read. Try again."
     }
   },
   "catalogs": {
