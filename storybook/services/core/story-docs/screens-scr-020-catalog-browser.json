@@ -73,6 +73,18 @@
           "description": "The new row (US-069): Tab through the columns, the required fields in the panel, Enter saves and opens the next empty row.",
           "warning": "No static snippet: the `render` function could not be resolved statically."
         },
+        "screens-scr-020-catalog-browser--edit-cells": {
+          "id": "screens-scr-020-catalog-browser--edit-cells",
+          "name": "Edit Cells",
+          "description": "Editing in the cells (US-190): arrow keys and F2, Tab to the next cell, a value of a list, and the reason of a cell that is locked.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-020-catalog-browser--edit-cell-rejected": {
+          "id": "screens-scr-020-catalog-browser--edit-cell-rejected",
+          "name": "Edit Cell Rejected",
+          "description": "A rejected cell keeps the input and names the reason (US-190).",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
         "screens-scr-020-catalog-browser--new-row-existing-name": {
           "id": "screens-scr-020-catalog-browser--new-row-existing-name",
           "name": "New Row Existing Name",
