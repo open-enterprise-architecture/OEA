@@ -4,7 +4,7 @@ title: Administration in the interface
 type: functional
 priority: must
 status: accepted
-version: 0.1.0
+version: 0.2.0
 created: 2027-01-02
 last_updated: 2027-01-02
 author: requirements-engineer
@@ -45,14 +45,15 @@ State on 2027-01-02:
 | Metamodel, property visibility, override roles, roles, service accounts, approval requests, audit log | exists |
 | System settings: diagram rendering, spell checking, four-eyes approval, versions of edited content, web portal | exists (SCR-038) |
 | Persons: list and export | exists (SCR-075) |
-| Persons: create, identities, passwords, second factors, status, link to an element | missing, [US-191](../user-stories/US-191-administer-persons.md) |
+| Persons: create, identities, passwords, second factors, status, link to an element | exists (SCR-075, SCR-076, [US-191](../user-stories/US-191-administer-persons.md)) |
 | Role assignments, IdP group mappings | missing, [US-192](../user-stories/US-192-assign-roles-in-interface.md) |
 | Identity providers | missing, [US-193](../user-stories/US-193-configure-identity-providers.md) |
 | Password rules, second factor, local administrator account, audit retention | missing, [US-194](../user-stories/US-194-configure-login-and-retention.md) |
 | Languages | missing, [US-081](../user-stories/US-081-switch-language.md) (S32) |
+| Settings of the server | missing, [US-195](../user-stories/US-195-configure-server.md) |
 | Webhooks | not implemented, S37 |
 
-Settings of the configuration files and environment variables (database, keys, request and rate limits, session times) are read at the start and belong to whoever operates the server. Whether a page shows them read-only is an open question to the owner.
+The settings of the configuration files move into the interface ([REQ-246](REQ-246-server-settings-in-interface.md)). Access to the database, the master key and the values of the start stay on the server (owner decision 2027-01-02).
 
 ## Type-Specific Fields
 
@@ -87,10 +88,11 @@ Automated tests of the pages; a test that compares the contract with the operati
 
 ## Traceability
 
-- User Stories: [US-191](../user-stories/US-191-administer-persons.md), [US-192](../user-stories/US-192-assign-roles-in-interface.md), [US-193](../user-stories/US-193-configure-identity-providers.md), [US-194](../user-stories/US-194-configure-login-and-retention.md)
+- User Stories: [US-191](../user-stories/US-191-administer-persons.md), [US-192](../user-stories/US-192-assign-roles-in-interface.md), [US-193](../user-stories/US-193-configure-identity-providers.md), [US-194](../user-stories/US-194-configure-login-and-retention.md), [US-195](../user-stories/US-195-configure-server.md)
 
 ## Change History
 
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2027-01-02 | Lukas Mathis | Initial version (owner decision 2027-01-02) |
+| 0.2.0 | 2027-01-02 | requirements-engineer | Settings of the server move into the interface (owner decision 2027-01-02, REQ-246); persons administered on their page (US-191) |

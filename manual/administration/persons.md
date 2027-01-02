@@ -1,13 +1,15 @@
 ---
-title: Persons and personal data
+title: Persons and their access
 covers:
-  screens: [SCR-075]
-  stories: [US-185]
+  screens: [SCR-075, SCR-076]
+  stories: [US-185, US-191]
 ---
 
-# Persons and personal data
+# Persons and their access
 
-The page **Persons** (link in the menu *Administration*) lists the accounts of the people who work with OEA, with name, e-mail address and status. You need the permission `person:manage`. Creating a person and changing the status or the roles work through the [API](./identity-providers).
+The page **Persons** (link in the menu *Administration*) lists the accounts of the people who work with OEA, with name, e-mail address and status. You need the permission `person:manage`. Choose a name to open the page of the person, in its own tab. Assigning roles works through the [API](./roles-and-permissions#assign-roles-to-a-single-person).
+
+<Screenshot name="persons" alt="Page Persons with the list of accounts, the filter and the button New person" />
 
 The field above the list filters by name or e-mail address. The list shows up to 100 accounts at once; narrow the filter to find the others.
 
@@ -17,6 +19,52 @@ The field above the list filters by name or e-mail address. The list shows up to
 | *Active* | the person can log in |
 | *Inactive* | the login is blocked for the time being |
 | *Offboarded* | the access was ended |
+
+## Create a person {#create}
+
+1. Choose **New person**, enter name and e-mail address and choose **Create**. An e-mail address belongs to one person only. Name and address cannot be changed afterwards.
+2. The page of the person opens with the status *Invited*. Give the person a way to log in: [bind an identity](#identities) or [set an initial password](#password).
+3. Assign the roles.
+
+## The page of a person {#person}
+
+<Screenshot name="person" alt="Page of a person with the sections Account, Identities, Password and second factors, and Element in the architecture" />
+
+The page offers only what is possible for this person, and says why something is missing. Your own account is an exception you cannot get around: another administrator has to change its status, password, second factors and element.
+
+If someone else changed the person while you had the page open, OEA says so and changes nothing. Choose **Reload** and decide again.
+
+### Change the status or end the access {#status}
+
+| Action | Effect |
+|---|---|
+| **Set inactive** | the person can no longer log in, and open sessions end at once; the roles are kept |
+| **Activate** | the person can log in again, with the same roles |
+| **Offboard** | open sessions and all assigned roles end at once; this cannot be undone |
+
+Before you confirm, the dialog names how many sessions and roles end. You can enter a reason, which the [audit log](./audit-log) records. OEA refuses to take the access of the last person who can administer the instance.
+
+### Identities {#identities}
+
+An identity connects the person with an account of an [identity provider](./identity-providers). Choose **Bind identity**, the provider, and enter the *subject*: the unchangeable ID at the provider (`sub`, in Entra ID the object ID `oid`), not the e-mail address. **Remove identity** ends this way to log in; open sessions go on until you [change the status](#status).
+
+The first identity of a new instance ends the [setup phase](../setup/first-administrator#the-setup-phase) and needs a second factor on your own account.
+
+### Password and second factors {#password}
+
+This section offers a password only while [password login of persons](./operations#password-login-of-persons) is switched on.
+
+- **Set initial password**: OEA generates a password, or you enter one that meets the [password policy](./identity-providers#password-policy). The person logs in with the e-mail address and has to choose an own password first.
+- **Reset password**: for a person who forgot it. The old password stops working, the open sessions end, and you get a new temporary one.
+- **Reset second factors**: for a person who lost the device. The person logs in with the password alone and sets up a new second factor.
+
+A generated password is shown only once. Copy it and hand it over through a separate channel. The dialog says until when it has to be used.
+
+If a person holds an administrative role, only the local system admin account can reset password and second factors.
+
+### Element in the architecture {#element}
+
+The element stands for the person in the model; [property visibility through connections](./property-visibility#person-metatype) starts from it. Choose **Link element** and search by name. You find active elements of the entity type for persons that no account is linked to yet. A link that comes from the [account mapping](./property-visibility#account-mapping) is marked; a link you set yourself takes precedence.
 
 ## Answer a request for access
 

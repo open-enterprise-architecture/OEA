@@ -157,9 +157,9 @@ Trace: US-185 AC5, REQ-189 AC1
 
 ### Requirement: Page for persons
 
-The page "Persons" SHALL list the human accounts with name, e-mail address and status to a holder of `person:manage`, with a text filter, and search persons without an account. It SHALL offer the export with `audit:read` and otherwise say what is missing.
+The page "Persons" SHALL list the human accounts with name, e-mail address and status to a holder of `person:manage`, with a text filter, and search persons without an account. Every name SHALL lead to the page of the person. It SHALL offer the export with `audit:read` and otherwise say what is missing.
 
-Trace: US-185 AC1 AC6 AC8, owner decision 2027-01-01
+Trace: US-185 AC1 AC6 AC8, US-191, owner decision 2027-01-01
 
 #### Scenario: Export on the page
 

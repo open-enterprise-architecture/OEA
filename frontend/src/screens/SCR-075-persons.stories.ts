@@ -47,6 +47,19 @@ export const List: Story = {
   },
 }
 
+export const NewPerson: Story = {
+  ...screen(ME_DATA_PROTECTION, personsApi().fetch),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByRole('button', { name: 'New person' }))
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.type(await body.findByRole('textbox', { name: /Name/ }), 'Erika Again')
+    await userEvent.type(body.getByRole('textbox', { name: /E-mail/ }), 'erika@example.org')
+    await userEvent.click(body.getByRole('button', { name: 'Create' }))
+    await expect(await body.findByTestId('person-create-failure')).toHaveTextContent('already exists')
+  },
+}
+
 export const WithoutAuditPermission: Story = {
   ...screen(ME_PERSON_MANAGER, personsApi({ me: ME_PERSON_MANAGER }).fetch),
   play: async ({ canvasElement }) => {

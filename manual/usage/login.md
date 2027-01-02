@@ -64,7 +64,7 @@ Under *Language* you choose the language of the user interface: *Deutsch*, *Engl
 
 Under *Spell checking* you switch the check on and off, show or hide style hints, and choose the check language (*Automatic*, which follows the language of the user interface, or one of the seven languages). These are the same settings as in the toolbar of the chapter editor (see [Spell checking](./entity-documentation#spell-checking)); they apply at once to the chapter editor and to the descriptions and free-text properties of entities, and they are saved for you. The local system admin account has no stored settings: its changes apply until you reload the page, and the page says so.
 
-Under *My data* you download everything OEA stores about you as a file: choose *Export my data*. You need no permission for it. What the file contains is described in [Persons and personal data](../administration/persons#content). The local system admin account has no personal data, so the section is missing there.
+Under *My data* you download everything OEA stores about you as a file: choose *Export my data*. You need no permission for it. What the file contains is described in [Persons and their access](../administration/persons#content). The local system admin account has no personal data, so the section is missing there.
 
 ## Set up a second factor {#set-up-a-second-factor}
 

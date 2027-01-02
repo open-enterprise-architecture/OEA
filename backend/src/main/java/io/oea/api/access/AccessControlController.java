@@ -17,6 +17,9 @@ import io.oea.api.generated.model.MappingWarning;
 import io.oea.api.generated.model.PasswordReset;
 import io.oea.api.generated.model.Permission;
 import io.oea.api.generated.model.Person;
+import io.oea.api.generated.model.LinkedPersonElement;
+import io.oea.api.generated.model.PersonElement;
+import io.oea.api.generated.model.PersonElementList;
 import io.oea.api.generated.model.PersonEntityLink;
 import io.oea.api.generated.model.PersonEntityLinkResult;
 import io.oea.api.generated.model.PersonIdentity;
@@ -41,6 +44,7 @@ import io.oea.app.shared.InvalidRequestFieldException;
 import io.oea.app.access.AuthorizationRoles;
 import io.oea.app.access.IdpGroupMappings;
 import io.oea.app.access.PasswordResets;
+import io.oea.app.access.PersonAccess;
 import io.oea.app.access.PersonEntityLinks;
 import io.oea.app.access.PersonLifecycle;
 import io.oea.app.access.PersonPasswords;
@@ -55,6 +59,7 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -92,6 +97,8 @@ public class AccessControlController implements AccessControlApi {
 
 	private final PersonEntityLinks links;
 
+	private final PersonAccess access;
+
 	private final AuthorizationRoles roles;
 
 	private final ApprovalRequests approvals;
@@ -101,7 +108,9 @@ public class AccessControlController implements AccessControlApi {
 	public AccessControlController(AccessCatalog catalog, ContractAuthorizationRules rules, Persons persons,
 			IdpGroupMappings mappings, RoleAssignments assignments, PersonLifecycle lifecycle,
 			PersonPasswords passwords, PasswordResets resets, SecondFactors secondFactors, PersonEntityLinks links,
-			AuthorizationRoles roles, ApprovalRequests approvals, PrivilegedChangeApprovals approvalSetting) {
+			AuthorizationRoles roles, ApprovalRequests approvals, PrivilegedChangeApprovals approvalSetting,
+			PersonAccess access) {
+		this.access = access;
 		this.approvals = approvals;
 		this.approvalSetting = approvalSetting;
 		this.links = links;
@@ -252,6 +261,27 @@ public class AccessControlController implements AccessControlApi {
 			.body(new PersonEntityLinkResult(result.version(), Math.toIntExact(result.personId()), result.entityId())
 				.entityName(result.entityName())
 				.linkedAt(time(result.linkedAt())));
+	}
+
+	@Override
+	public ResponseEntity<io.oea.api.generated.model.PersonAccess> getPersonAccess(Integer personId) {
+		PersonAccess.View view = this.access.of(principal(), personId);
+		PersonAccess.Element element = view.element();
+		return ResponseEntity.ok(new io.oea.api.generated.model.PersonAccess(view.passwordLoginPossible(),
+				io.oea.api.generated.model.PersonAccess.PasswordEnum
+					.fromValue(view.password().name().toLowerCase(Locale.ROOT)),
+				time(view.passwordExpiresAt()), view.secondFactors(), view.openSessions(), view.roleAssignments(),
+				view.resetRestricted(), (element != null)
+						? new LinkedPersonElement(element.entityId(), element.name(), element.deleted()) : null));
+	}
+
+	@Override
+	public ResponseEntity<PersonElementList> listPersonLinkCandidates(String q) {
+		PersonAccess.Found found = this.access.linkCandidates(q);
+		return ResponseEntity.ok(new PersonElementList(found.items()
+			.stream()
+			.map((item) -> new PersonElement(item.entityId(), item.name(), item.typeName(), item.deleted()))
+			.toList(), found.more()));
 	}
 
 	@Override

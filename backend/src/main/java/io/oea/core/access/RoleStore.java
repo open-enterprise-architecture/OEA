@@ -324,6 +324,15 @@ public class RoleStore {
 				Timestamp.from(now)));
 	}
 
+	/** The granted assignments of the person that have not expired; offboarding ends them. */
+	public int countUnexpiredAssignments(long personId, Instant now) {
+		Integer count = this.jdbc.queryForObject("""
+				SELECT count(*) FROM role_assignments
+				WHERE person_id = ? AND status = 'granted' AND (valid_to IS NULL OR valid_to > ?)""", Integer.class,
+				personId, Timestamp.from(now));
+		return (count != null) ? count : 0;
+	}
+
 	/** The roles of the person through granted, valid assignments while the person is active. */
 	public List<String> effectiveLocalRoleIds(long personId, Instant now) {
 		return this.jdbc.queryForList("""

@@ -1,6 +1,7 @@
 import ui from '@nuxt/ui/vue-plugin'
 import { enableAutoUnmount, flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import type { Router } from 'vue-router'
 import { i18n, setLanguage } from '../../../i18n'
 import { session } from '../../../shared/state/session'
 import { ME_AUDIT_READER, ME_PERSON_MANAGER, personsApi, PERSONS } from '../../../test/persons'
@@ -34,9 +35,10 @@ describe('PersonsPage', () => {
 
   async function open(options: Parameters<typeof personsApi>[0] = {}) {
     const api = personsApi(options)
-    const wrapper = mount(PersonsPage, { props: { fetchFn: api.fetch }, global: { plugins: [ui, i18n, testRouter()] } })
+    const router: Router = testRouter()
+    const wrapper = mount(PersonsPage, { props: { fetchFn: api.fetch }, global: { plugins: [ui, i18n, router] }, attachTo: document.body })
     await flushPromises()
-    return { wrapper, api }
+    return { wrapper, api, router }
   }
 
   const id = (testId: string) => `[data-testid="${testId}"]`
@@ -153,5 +155,72 @@ describe('PersonsPage', () => {
     await failing.wrapper.get('form').trigger('submit')
     await flushPromises()
     expect(failing.wrapper.get(id('person-elements-failure')).text()).toBe('The search failed.')
+  })
+
+  // spec identity/person-administration "Create a person on the page" (US-191)
+  const inDialog = (testId: string) => document.querySelector<HTMLElement>(id(testId))!
+  async function enter(testId: string, text: string) {
+    const element = document.querySelector<HTMLInputElement>(`${id(testId)} input, input${id(testId)}`)!
+    element.value = text
+    element.dispatchEvent(new Event('input'))
+    await flushPromises()
+  }
+  async function openDialog(options: Parameters<typeof personsApi>[0] = {}) {
+    const page = await open(options)
+    await page.wrapper.get(id('person-new')).trigger('click')
+    await flushPromises()
+    return page
+  }
+  async function submit() {
+    inDialog('person-create-dialog').dispatchEvent(new Event('submit', { cancelable: true }))
+    await flushPromises()
+    await flushPromises()
+  }
+
+  it('creates a person, opens the page of the person and has the person in the list', async () => {
+    const { wrapper, api, router } = await openDialog()
+    await enter('person-create-name', ' Nora New ')
+    await enter('person-create-email', 'nora@example.org')
+    await submit()
+    expect(api.changes).toEqual([{ method: 'POST', path: '/persons', body: { name: 'Nora New', email: 'nora@example.org' }, ifMatch: null }])
+    expect(router.currentRoute.value.path).toBe('/admin/persons/50')
+    expect(rows(wrapper).some((row) => row.text().includes('Nora New') && row.text().includes('Invited'))).toBe(true)
+    expect(inDialog('person-create-dialog')).toBeNull()
+  })
+
+  it('keeps the input when the address is taken', async () => {
+    const { router, api } = await openDialog()
+    await enter('person-create-name', 'Erika Again')
+    await enter('person-create-email', 'erika@example.org')
+    await submit()
+    expect(inDialog('person-create-failure').textContent).toContain('already exists')
+    expect(document.querySelector<HTMLInputElement>(`${id('person-create-name')} input, input${id('person-create-name')}`)!.value).toBe('Erika Again')
+    expect(router.currentRoute.value.path).toBe('/')
+    expect(api.persons).toHaveLength(PERSONS.length)
+  })
+
+  const long = (length: number) => `${'a'.repeat(length - 12)}@example.org`
+  it.each([
+    ['a name of 1 character', 'N', 'n@example.org', true],
+    ['a name of 200 characters', 'n'.repeat(200), 'n@example.org', true],
+    ['a name of 201 characters', 'n'.repeat(201), 'n@example.org', false],
+    ['a blank name', '  ', 'n@example.org', false],
+    ['an address of 254 characters', 'Nora', long(254), true],
+    ['an address of 255 characters', 'Nora', long(255), false],
+    ['an address without @', 'Nora', 'example.org', false],
+  ])('%s: accepted %s', async (_case, name, email, accepted) => {
+    const { api } = await openDialog()
+    await enter('person-create-name', name)
+    await enter('person-create-email', email)
+    expect(inDialog('person-create-save').hasAttribute('disabled')).toBe(!accepted)
+    await submit()
+    expect(api.changes).toHaveLength(accepted ? 1 : 0)
+  })
+
+  it('leads from every name to the page of the person, and offers no new person without person:manage', async () => {
+    const { wrapper } = await open()
+    expect(rows(wrapper)[0]!.get(id('person-open')).attributes('href')).toBe('/admin/persons/1')
+    const reader = await open({ me: ME_AUDIT_READER })
+    expect(reader.wrapper.find(id('person-new')).exists()).toBe(false)
   })
 })

@@ -108,6 +108,21 @@ public class CredentialStore {
 				(rs, n) -> new PasswordState(rs.getString(1), rs.getTimestamp(2).toInstant()), personId);
 	}
 
+	/** The origin and the expiry of the active password; the expiry is {@code null} for a self-chosen one. */
+	public record PasswordKind(String origin, Instant expiresAt) {
+	}
+
+	/** The kind of the active password of the person, or empty without a password. */
+	public Optional<PasswordKind> activePasswordKind(long personId) {
+		return this.jdbc.query("""
+				SELECT pc.origin, pc.expires_at FROM local_credentials c
+				JOIN password_credentials pc ON pc.credential_id = c.id
+				WHERE c.person_id = ? AND c.type = 'password' AND c.status = 'active'""",
+				(rs, n) -> new PasswordKind(rs.getString(1),
+						(rs.getTimestamp(2) != null) ? rs.getTimestamp(2).toInstant() : null),
+				personId).stream().findFirst();
+	}
+
 	/**
 	 * The current password and the most recent revoked ones of the owner, newest first, for the
 	 * history check.

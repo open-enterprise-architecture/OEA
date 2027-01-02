@@ -196,6 +196,102 @@ class PasswordResetTests {
 				+ dora + "'")).isZero();
 	}
 
+	// spec identity/person-administration "What the access of a person consists of" (US-191)
+
+	@Test
+	void accessOfAPersonWithEverything() {
+		long erika = active("erika-access");
+		JsonNode nothing = access(erika, this.personAdmin);
+		assertThat(nothing.path("secondFactors").asInt() + nothing.path("openSessions").asInt()
+				+ nothing.path("roleAssignments").asInt()).isZero();
+		assertThat(nothing.path("passwordLoginPossible").asBoolean()).isTrue();
+		assertThat(nothing.path("element").isNull()).isTrue();
+
+		session(login("erika-access@example.org", CHOSEN));
+		expire(session(login("erika-access@example.org", CHOSEN)), "absolute_expires_at = now() - interval '1 second'");
+		expire(session(login("erika-access@example.org", CHOSEN)), "last_activity_at = now() - interval '31 minutes'");
+		expire(session(login("erika-access@example.org", CHOSEN)), "revoked_at = now(), revoked_reason = 'logout'");
+		for (String type : new String[] { "totp", "passkey" }) {
+			this.jdbc.update("INSERT INTO local_credentials (id, person_id, type) VALUES (?, ?, ?)", UUID.randomUUID(),
+					erika, type);
+		}
+		assign(erika, "viewer", "NULL", "granted");
+		assign(erika, "auditor", "now() + interval '1 day'", "granted");
+		assign(erika, "analyst", "now() - interval '1 day'", "granted");
+		JsonNode access = access(erika, this.personAdmin);
+		assertThat(access.path("password").asString()).isEqualTo("own");
+		assertThat(access.path("passwordExpiresAt").isNull()).isTrue();
+		assertThat(access.path("secondFactors").asInt()).isEqualTo(2);
+		assertThat(access.path("openSessions").asInt()).isOne();
+		assertThat(access.path("roleAssignments").asInt()).isEqualTo(2);
+		assertThat(access.path("resetRestricted").asBoolean()).isFalse();
+
+		// what it announces is what offboarding ends
+		assertThat(this.mvc.post()
+			.uri("/api/v1/admin/persons/" + erika + "/status")
+			.cookie(new Cookie(SessionCookie.NAME, this.personAdmin.token()))
+			.header(CsrfOriginFilter.HEADER, this.personAdmin.csrfToken())
+			.contentType("application/json")
+			.content("{\"status\":\"offboarded\"}")).hasStatus(HttpStatus.OK);
+		assertThat(count("SELECT count(*) FROM role_assignments WHERE status = 'revoked' AND person_id = " + erika))
+			.isEqualTo(2);
+		JsonNode ended = access(erika, this.personAdmin);
+		assertThat(ended.path("openSessions").asInt() + ended.path("roleAssignments").asInt()).isZero();
+	}
+
+	@Test
+	void accessNamesATemporaryPassword() {
+		Long ivo = this.jdbc.queryForObject("INSERT INTO persons (name, email) VALUES ('Ivo', 'ivo-access@example.org') RETURNING id",
+				Long.class);
+		assertThat(access(ivo, this.personAdmin).path("password").asString()).isEqualTo("none");
+		MvcTestResult set = post("/api/v1/admin/persons/" + ivo + "/password", this.personAdmin, "{\"generate\":true}");
+		assertThat(set).hasStatus(HttpStatus.OK);
+		JsonNode access = access(ivo, this.personAdmin);
+		assertThat(access.path("password").asString()).isEqualTo("temporary");
+		assertThat(access.path("passwordExpiresAt").asString()).isEqualTo(body(set).path("expiresAt").asString());
+		assertThat(access.toString()).doesNotContain(body(set).path("password").asString());
+	}
+
+	@Test
+	void accessSaysWhoMayReset() {
+		long kurt = active("kurt-access");
+		assign(kurt, "metamodel-admin", "NULL", "granted");
+		assertThat(access(kurt, this.personAdmin).path("resetRestricted").asBoolean()).isTrue();
+		assertThat(access(kurt, this.principals.systemAdmin()).path("resetRestricted").asBoolean()).isFalse();
+	}
+
+	@Test
+	void accessNeedsThePermissionAndAPerson() {
+		long erika = active("erika-denied");
+		assertThat(get("/api/v1/admin/persons/" + erika + "/access", this.principals.personWithIdpRole("auditor")))
+			.hasStatus(HttpStatus.FORBIDDEN);
+		Long service = this.jdbc.queryForObject(
+				"INSERT INTO persons (person_type, name, status) VALUES ('service-account', 'Sync', 'active') RETURNING id",
+				Long.class);
+		assertThat(get("/api/v1/admin/persons/" + service + "/access", this.personAdmin)).hasStatus(HttpStatus.NOT_FOUND);
+		assertThat(get("/api/v1/admin/persons/999999/access", this.personAdmin)).hasStatus(HttpStatus.NOT_FOUND);
+	}
+
+	private JsonNode access(long personId, TestSession session) {
+		MvcTestResult result = get("/api/v1/admin/persons/" + personId + "/access", session);
+		assertThat(result).hasStatus(HttpStatus.OK);
+		return body(result);
+	}
+
+	private void assign(long personId, String role, String validTo, String status) {
+		this.jdbc.update("""
+				INSERT INTO role_assignments (person_id, role_id, granted_by_person_id, valid_from, valid_to, status)
+				VALUES (?, ?, ?, now() - interval '2 days', %s, ?)""".formatted(validTo), personId, role,
+				personId(this.personAdmin), status);
+	}
+
+	/** Changes the session of a login. */
+	private void expire(TestSession session, String change) {
+		assertThat(this.jdbc.update(
+				"UPDATE sessions SET " + change + " WHERE token_hash = sha256(convert_to(?, 'UTF8'))", session.token()))
+			.isOne();
+	}
+
 	private long active(String name) {
 		Long id = this.jdbc.queryForObject("INSERT INTO persons (name, email, status) VALUES (?, ?, 'active') RETURNING id",
 				Long.class, name, name + "@example.org");

@@ -17,7 +17,7 @@ Abgesehen von der Metamodell-Konfiguration, der Sichtbarkeit von Eigenschaften, 
 - [Sichtbarkeit von Eigenschaften](./property-visibility): festlegen, wer die Werte jeder Eigenschaft sehen und schreiben darf
 - [Vier-Augen-Genehmigung](./four-eyes-approval): einen zweiten Administrator für privilegierte Änderungen verlangen, über Anfragen entscheiden und Benachrichtigungen lesen
 - [Webportal](./web-portal): festlegen, ob das Portal das Repository und die Notizen seiner Diagramme zeigt
-- [Personen und Personendaten](./persons): die Konten sehen und alles exportieren, was über eine Person gespeichert ist
+- [Personen und ihr Zugriff](./persons): Personen anlegen, ihren Zugriff geben, zurücksetzen und beenden und alles exportieren, was über eine Person gespeichert ist
 - [Service-Accounts](./service-accounts): externen Systemen mit einem ablaufenden Client-Secret Zugriff auf die API geben
 - [Audit-Log lesen](./audit-log): Audit-Ereignisse filtern und lesen, was sich geändert hat, im Client und im Portal
 - [Diagramm-Rendering](./diagram-rendering): die Dienste PlantUML und Draw.io in den Systemeinstellungen einschalten und testen

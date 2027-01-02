@@ -2,7 +2,7 @@
 
 **ID**: US-191
 **Story Points**: 8 (estimate)
-**Status**: accepted
+**Status**: done
 **Sprint**: S30b
 
 ## Story
@@ -29,8 +29,8 @@ As Max – operator, I want to create persons and manage their access on the pag
 
 **AC3** (Password and second factors):
 
-- When: he sets an initial password, resets the password or resets the second factors
-- Then: the page shows a generated password once, or confirms the reset, as the API defines it
+- When: he sets an initial password (generated or entered), resets the password or resets the second factors
+- Then: the page says beforehand which sessions end, and shows a generated password once
 
 **AC4** (Status):
 
@@ -50,7 +50,9 @@ As Max – operator, I want to create persons and manage their access on the pag
 ## Technical Notes
 
 - API (implemented): `createPerson`, `getPerson`, `changePersonStatus`, `setPersonEntityLink`, `listPersonIdentities`, `createPersonIdentity`, `deletePersonIdentity`, `setInitialPassword`, `resetPersonPassword`, `resetPersonSecondFactors`
-- Screen: SCR-075, which so far holds the list and the export only ([US-185](US-185-export-personal-data.md))
+- New: `getPersonAccess` (password, second factors, sessions, role assignments and element of a person) and `listPersonLinkCandidates` (elements an account can be linked to)
+- Screens: SCR-075 (list, [US-185](US-185-export-personal-data.md)) with "New person", SCR-076 (page of a person)
+- Change: `us-191-administer-persons`
 
 ## Owner Decisions
 

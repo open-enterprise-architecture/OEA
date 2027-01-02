@@ -1,5 +1,7 @@
 package io.oea.core.access;
 
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
@@ -160,6 +162,33 @@ public class PersonStore {
 	/** The name of the linked element. */
 	public String entityName(int entityId) {
 		return this.jdbc.queryForObject("SELECT name FROM entities WHERE id = ?", String.class, entityId);
+	}
+
+	/** An element that stands for a person. */
+	public record PersonElement(int entityId, String name, String typeName, boolean deleted) {
+	}
+
+	/** The element linked by hand, else the one of the account mapping, deleted or not; empty without a link. */
+	public Optional<PersonElement> linkedElement(long personId) {
+		return this.jdbc.query("""
+				SELECT e.id, e.name, m.name, e.deleted_at IS NOT NULL FROM persons p
+				JOIN entities e ON e.id = coalesce(p.entity_id, p.mapped_entity_id)
+				JOIN metatypes m ON m.id = e.metatype_id WHERE p.id = ?""", PersonStore::element, personId)
+			.stream()
+			.findFirst();
+	}
+
+	/** Up to {@code limit} active person elements without an account whose name contains the text, by name and ID. */
+	public List<PersonElement> linkCandidates(String text, int limit) {
+		String like = "%" + text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+		return this.jdbc.query("SELECT e.id, e.name, m.name, false FROM entities e JOIN metatypes m ON m.id = e.metatype_id "
+				+ "WHERE e.id IN (" + PERSON_ELEMENTS + ") AND e.name ILIKE ? "
+				+ "AND NOT EXISTS (SELECT 1 FROM persons p WHERE e.id IN (p.entity_id, p.mapped_entity_id)) "
+				+ "ORDER BY lower(e.name), e.id LIMIT ?", PersonStore::element, like, limit);
+	}
+
+	private static PersonElement element(ResultSet rs, int row) throws SQLException {
+		return new PersonElement(rs.getInt(1), rs.getString(2), rs.getString(3), rs.getBoolean(4));
 	}
 
 	/** The effective element of a person: linked, active and of the person metatype; {@code null} otherwise. */

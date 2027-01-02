@@ -73,6 +73,8 @@ Grenzen der Prüfung:
 
 ## Personen anlegen und Identitäten binden
 
+Am einfachsten geht es auf der Seite [Personen](./persons): Sie legt Personen an, bindet Identitäten, setzt Passwörter und setzt sie zurück, ändert den Status und verknüpft das Element. Die folgenden Abschnitte beschreiben die Regeln und dieselben Schritte über die API.
+
 Eine Person bekommt nur dann eine Sitzung, wenn das Paar aus Issuer und Subject (`sub`) an eine Person im Status `invited` oder `active` gebunden ist. Bindungen werden nie aus E-Mail-Adressen abgeleitet. Die erste Anmeldung ändert `invited` in `active`.
 
 ```bash
@@ -100,7 +102,7 @@ curl "${auth[@]}" -X PUT -H "If-Match: \"$((VERSION + 1))\"" -d '{"entityId": nu
 - Das Element muss existieren und vom Entitätstyp von Personen oder einem seiner Untertypen sein; sonst, und solange kein Entitätstyp von Personen gesetzt ist, lautet die Antwort `422` mit `entityId` in `invalidFields`.
 - Ein Element lässt sich nur mit einem Konto verknüpfen; eine zweite Verknüpfung antwortet mit `409`.
 - Deine eigene Person wird mit `403` abgelehnt und als `authz.denied` protokolliert, ein Dienstkonto mit `422`.
-- `GET /admin/persons/{personId}` zeigt die Verknüpfung in `entityId`, eine Verknüpfung über die [Konto-Zuordnung](./property-visibility#account-mapping) in `mappedEntityId` mit `linkSource` (`manual` oder `mapping`) und, solange ein Wert mehrere Elemente oder Konten trifft, `mappingConflict` (die Personenverwaltung ist die API; eine Seite dafür gibt es noch nicht).
+- `GET /admin/persons/{personId}` zeigt die Verknüpfung in `entityId`, eine Verknüpfung über die [Konto-Zuordnung](./property-visibility#account-mapping) in `mappedEntityId` mit `linkSource` (`manual` oder `mapping`) und, solange ein Wert mehrere Elemente oder Konten trifft, `mappingConflict`.
 - Jede Änderung wird im Audit-Trail festgehalten (`person.account-linked`), mit dem alten und dem neuen Element.
 
 ## Initialpasswort setzen {#set-an-initial-password}

@@ -37,6 +37,7 @@ import { entityViewApi, ME_DETAILS_READER, TYPE_DATA_OBJECT } from '../../test/e
 import CatalogsPage from '../../features/catalog/pages/CatalogsPage.vue'
 import DashboardsPage from '../../features/dashboard/pages/DashboardsPage.vue'
 import DiagramsPage from '../../features/diagram/pages/DiagramsPage.vue'
+import PersonPage from '../../features/access/pages/PersonPage.vue'
 import PersonsPage from '../../features/access/pages/PersonsPage.vue'
 import ServiceAccountsPage from '../../features/access/pages/ServiceAccountsPage.vue'
 import AuthorizationRolesPage from '../../features/access/pages/AuthorizationRolesPage.vue'
@@ -288,6 +289,14 @@ const CASES: Case[] = [
     to: 'Erika Changed',
     base: () => personsApi().fetch,
     open: (fetchFn) => inRouterView('/admin/persons', PersonsPage, () => ({ fetchFn }), fetchFn),
+  },
+  {
+    name: 'PersonPage',
+    from: 'Erika Example',
+    to: 'Erika Changed',
+    base: () => personsApi().fetch,
+    open: (fetchFn) => inRouterView('/admin/persons/1', PersonPage, () => ({ id: '1', fetchFn }), fetchFn, '/admin/persons/:id'),
+    gone: 'person-not-found',
   },
   {
     name: 'AuthorizationRolesPage',

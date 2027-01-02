@@ -10661,6 +10661,34 @@ components:
         status: { type: string, enum: [active, inactive, offboarded] }
         reason: { type: [string, 'null'], maxLength: 500, example: "Left the company" }
 
+    PersonAccess:
+      type: object
+      required: [passwordLoginPossible, password, passwordExpiresAt, secondFactors, openSessions, roleAssignments, resetRestricted, element]
+      properties:
+        passwordLoginPossible: { type: boolean, description: "Password login of persons is permitted and switched on" }
+        password:
+          type: string
+          enum: [none, own, temporary]
+          description: "`own`: chosen by the person; `temporary`: set or reset by an administrator, to be changed at the next login"
+        passwordExpiresAt: { type: [string, 'null'], format: date-time, description: "Of a temporary password, else null" }
+        secondFactors:     { type: integer, minimum: 0, description: "Active passkeys and authenticator apps" }
+        openSessions:      { type: integer, minimum: 0, description: "Sessions that are valid now; a status change and a reset end them" }
+        roleAssignments:   { type: integer, minimum: 0, description: "Local role assignments that an offboarding ends" }
+        resetRestricted:   { type: boolean, description: "The person holds an administrative permission, and only the local system admin account may reset password and factors (REQ-173 AC3)" }
+        element:
+          oneOf:
+            - $ref: '#/components/schemas/LinkedPersonElement'
+            - type: 'null'
+          description: The effective linked element; null without a link
+
+    LinkedPersonElement:
+      type: object
+      required: [entityId, name, deleted]
+      properties:
+        entityId: { type: integer }
+        name:     { type: string }
+        deleted:  { type: boolean, description: "A link to a deleted element has no effect" }
+
     PersonIdentity:
       type: object
       required: [id, authProviderId, issuer, subject, linkMethod, linkedAt, version]
@@ -22507,6 +22535,60 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /admin/persons/{personId}/access:
+    get:
+      operationId: getPersonAccess
+      summary: What the access of a person consists of (US-191, SCR-076)
+      description: |
+        Whether the person has a password and second factors, how many sessions are open and how
+        many local role assignments an offboarding ends, whether the caller may reset the
+        password and the factors, and the linked element. Numbers only: the roles themselves
+        need `role:assign` (`listRoleAssignments`). Requires person:manage. Answers 404 for an
+        unknown person and for a service account. Not audited.
+      tags: [Access Control]
+      x-oea-authorization: {"access": "permission", "permissions": ["person:manage"]}
+      parameters:
+        - $ref: '#/components/parameters/PersonIdParam'
+      responses:
+        '200':
+          description: The access of the person
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PersonAccess' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /admin/person-link-candidates:
+    get:
+      operationId: listPersonLinkCandidates
+      summary: Search elements an account can be linked to (US-191, SCR-076)
+      description: |
+        The active elements of the person metatype and its subtypes that no account is linked
+        to, whose name contains `q`, ignoring case (`%`, `_` and `\` are taken literally),
+        ordered by name and ID, at most 50; for `setPersonEntityLink`. `q` has 2 to 100
+        characters after trimming, otherwise 400 naming `q`. Without a person metatype the list
+        is empty. Requires person:manage.
+      tags: [Access Control]
+      x-oea-authorization: {"access": "permission", "permissions": ["person:manage"]}
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 120 }
+      responses:
+        '200':
+          description: The elements found
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PersonElementList' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /admin/persons/{personId}/personal-data:
