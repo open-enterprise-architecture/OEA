@@ -82,7 +82,7 @@ Some information is a relation and not a value: every application should belong 
 
 - The rule also applies to the subtypes, where it shows *Inherited from*. A subtype of the connection type or of the type at the other end fulfils it.
 - Existing entities stay. One without the connection is **incomplete**: its details, its shape in a diagram and the [message log](../usage/interface#message-log) name the missing connection.
-- Changing an incomplete entity requires the connection, unless it is added in the same step. A batch reports `MANDATORY_CONNECTION_MISSING`, see [Writing entities in batch](../usage/entities-batch#mandatory-connections).
+- Changing an incomplete entity requires the connection, unless it is added in the same step. A batch reports `MANDATORY_CONNECTION_MISSING`, see [Writing entities in batch](../usage/entities-batch#mandatory-connections). Add the missing connection in the [properties panel](../usage/interface#edit-in-panel) or draw it on a diagram.
 - The last connection that fulfils a rule cannot be deleted, nor can the entity at its other end. Create another one first.
 - The connection type must keep allowing the entity type. Changing it otherwise, or deleting a type that a rule names, is refused until you remove the rule.
 - An entity type has at most 20 mandatory connections of its own.

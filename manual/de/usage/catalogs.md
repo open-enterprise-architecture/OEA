@@ -2,7 +2,7 @@
 title: Kataloge
 covers:
   screens: [SCR-020, SCR-028]
-  stories: [US-046, US-047, US-048, US-049, US-050, US-051, US-052, US-053, US-080, US-167, US-168, US-181, US-184]
+  stories: [US-046, US-047, US-048, US-049, US-050, US-051, US-052, US-053, US-069, US-080, US-167, US-168, US-181, US-184]
 ---
 
 # Kataloge
@@ -66,6 +66,25 @@ Ein Verbotszeichen neben *Historie* markiert eine Entität, die ein verbotenes P
 ### Details anzeigen {#show-details}
 
 Klicke mit der rechten Maustaste auf den Namen einer Entität in einer Zeile, oder fokussiere ihn und drücke Umschalt+F10, und wähle *Details anzeigen*, um ihre Werte, Verbindungen, Diagramme, Herkunft und Historie in einem Fenster zu lesen, ohne den Katalog zu verlassen (siehe [Entitätsdetails](./entity-details)). Auch die Namen verbundener Entitäten bieten es. Die Zeilen eines Verbindungskatalogs sind Verbindungen, die keine Herkunft haben. Das [Portal](./portal) zeigt schlichte Namen.
+
+## Entität hinzufügen {#add-entity}
+
+Mit `entity:write` legst du Entitäten direkt in der Tabelle an.
+
+<Screenshot name="catalog-new-row" alt="Katalog mit einer neuen Zeile oben und derselben neuen Entität im Eigenschaftenbereich" />
+
+1. Wähle das Plus oben im Katalog. Eine neue Zeile öffnet sich mit dem Fokus im Namen, und der Eigenschaftenbereich zeigt dieselbe neue Entität.
+2. Fülle die Zeile aus. Mit Tab und Umschalt+Tab wechselst du zwischen den Spalten; eine Spalte, die du hier nicht ausfüllen kannst, etwa *Externe ID*, zeigt einen Strich und wird übersprungen.
+3. Fülle im Bereich rechts aus, was keine Spalte hat. Pflichtfelder und Pflichtverbindungen tragen einen Stern. Bei einer Pflichtverbindung suchst du die Entität am anderen Ende, zum Beispiel die Domäne einer Anwendung.
+4. Drücke in der Zeile Enter, um zu speichern und mit der nächsten leeren Zeile weiterzumachen, oder wähle *Speichern*, um zu speichern und die Zeile zu schließen.
+
+- **Solange etwas fehlt, wird nichts gespeichert.** Die Zeile zählt es unter *Es fehlt noch* auf; ein Eintrag führt zu seinem Feld. Die Entität und ihre Verbindungen werden zusammen gespeichert oder gar nicht.
+- **Den Namen gibt es schon:** Die Zeile nennt die Entitäten des Typs mit demselben Namen. Nimm einen anderen Namen, oder wähle *Trotzdem anlegen*.
+- **Verwerfen:** Esc in der Zeile oder *Verwerfen* entfernt sie. Schließt du das Register, verlässt du die Seite oder meldest du dich mit einer ausgefüllten Zeile ab, kommt zuerst eine Frage.
+- Verbirgt ein Filter oder die Seite die neue Entität, sagt ein Hinweis, dass sie gespeichert ist.
+- Eine neue Entität bekommt den Entitätstyp des Katalogs. Ein [Verbindungskatalog](#connection-catalogs) hat kein Plus; Verbindungen zeichnest du in einem [Diagramm](./diagrams).
+
+Über die API legt `POST /entities` eine Entität mit ihren `properties` und bis zu 20 `connections` (`connectionMetatypeId`, `direction`, `entityId`) an. Die Antwort ist 201 mit der ID oder 422 mit `errors`; dann ist nichts geschrieben. Für viele Entitäten oder solche mit externer ID nimmst du [den Batch](./entities-batch).
 
 ## Änderungen anderer erscheinen live {#live}
 

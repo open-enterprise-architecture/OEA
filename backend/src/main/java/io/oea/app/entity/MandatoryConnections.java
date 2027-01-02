@@ -133,6 +133,11 @@ public class MandatoryConnections {
 		return gap.entityId() + "/" + gap.ruleId();
 	}
 
+	/** The IDs of the rules that the entity does not fulfil, in their order; none for a deleted entity. */
+	public List<UUID> missing(int entityId) {
+		return of(List.of(entityId)).stream().map(Gap::ruleId).toList();
+	}
+
 	/** The labels of the missing connections per entity. */
 	public Map<Integer, List<String>> labels(Collection<Integer> entityIds) {
 		Map<Integer, List<String>> labels = new HashMap<>();

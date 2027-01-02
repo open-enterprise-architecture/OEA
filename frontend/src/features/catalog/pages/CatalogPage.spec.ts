@@ -136,7 +136,7 @@ describe('CatalogPage', () => {
     const { wrapper } = await open(CATALOG_PATH, [])
     expect(wrapper.find('[data-testid="catalog-table"]').exists()).toBe(false)
     expect(wrapper.get('[data-testid="catalog-empty"]').text()).toContain(
-      'No entries found. Entities can be captured as a delta in a solution.',
+      'No entries found. Create an entity with the plus icon at the top, or capture it as a delta in a solution.',
     )
   })
 

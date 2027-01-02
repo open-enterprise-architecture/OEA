@@ -78,10 +78,13 @@ export function listEntityDiagramUsages(
   })
 }
 
-/** GET /views/entities: the active element entities whose name contains the term, for the start of a lineage. */
+/**
+ * GET /views/entities: the active element entities whose name contains the term, or equals it with `exact`; with a mandatory connection the
+ * entities that can fulfil it (US-069).
+ */
 export function searchEntities(
   term: string,
-  options: { metatypeId?: string; pageSize?: number; signal?: AbortSignal } = {},
+  options: { metatypeId?: string; mandatoryConnectionId?: string; exact?: boolean; pageSize?: number; signal?: AbortSignal } = {},
   fetchFn: typeof fetch = fetch,
 ): Promise<Outcome<EntitySearchPage>> {
   return api(fetchFn).get('/views/entities', {
@@ -90,6 +93,8 @@ export function searchEntities(
       pageSize: options.pageSize ?? ENTITY_VIEW_LIMITS.searchPageSize,
       q: term.trim().length > 0 ? term.trim() : undefined,
       metatypeId: options.metatypeId || undefined,
+      mandatoryConnectionId: options.mandatoryConnectionId || undefined,
+      match: options.exact ? 'exact' : undefined,
     },
   })
 }
@@ -115,4 +120,17 @@ export const ENTITY_PATCH_LIMITS = { name: 255, description: 2000, properties: 5
  */
 export function patchEntity(id: number, body: EntityPatch, version: number, fetchFn: typeof fetch = fetch): Promise<Outcome<EntityPatchResult>> {
   return api(fetchFn).patch('/entities/{id}', { path: { id }, body, version })
+}
+
+export type EntityCreate = components['schemas']['EntityCreate']
+export type EntityCreated = components['schemas']['EntityCreated']
+
+/** POST /entities: one entity with its values and connections, all or nothing (US-069); 422 with `errors[]` per field. */
+export function createEntity(body: EntityCreate, fetchFn: typeof fetch = fetch): Promise<Outcome<EntityCreated>> {
+  return api(fetchFn).post('/entities', { body })
+}
+
+/** POST /connections: one connection between two entities, written at once. */
+export function createConnection(connectionMetatypeId: string, sourceId: number, targetId: number, fetchFn: typeof fetch = fetch): Promise<Outcome<unknown>> {
+  return api(fetchFn).post('/connections', { body: { connectionMetatypeId, sourceId, targetId } })
 }

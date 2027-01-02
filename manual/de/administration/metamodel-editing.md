@@ -82,7 +82,7 @@ Manche Angaben sind eine Beziehung und kein Wert: Jede Anwendung soll zum Beispi
 
 - Die Regel gilt auch für die Untertypen und zeigt dort *Geerbt von*. Ein Untertyp des Verbindungstyps oder des Typs am anderen Ende erfüllt sie.
 - Bestehende Entitäten bleiben. Eine ohne die Verbindung ist **unvollständig**: Ihre Details, ihre Form im Diagramm und das [Meldungsprotokoll](../usage/interface#message-log) nennen die fehlende Verbindung.
-- Wer eine unvollständige Entität ändert, braucht die Verbindung, außer sie kommt im selben Schritt dazu. Ein Batch meldet `MANDATORY_CONNECTION_MISSING`, siehe [Entitäten im Batch schreiben](../usage/entities-batch#mandatory-connections).
+- Wer eine unvollständige Entität ändert, braucht die Verbindung, außer sie kommt im selben Schritt dazu. Ein Batch meldet `MANDATORY_CONNECTION_MISSING`, siehe [Entitäten im Batch schreiben](../usage/entities-batch#mandatory-connections). Füge die fehlende Verbindung im [Eigenschaftenbereich](../usage/interface#edit-in-panel) hinzu, oder zeichne sie in einem Diagramm.
 - Die letzte Verbindung, die eine Regel erfüllt, lässt sich nicht löschen, und auch nicht die Entität an ihrem anderen Ende. Lege zuerst eine andere an.
 - Der Verbindungstyp muss den Entitätstyp weiterhin erlauben. Ihn anders zu ändern oder einen Typ zu löschen, den eine Regel nennt, wird abgelehnt, bis du die Regel entfernst.
 - Ein Entitätstyp hat höchstens 20 eigene Pflichtverbindungen.

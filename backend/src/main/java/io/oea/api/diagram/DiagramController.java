@@ -294,7 +294,7 @@ public class DiagramController implements DiagramsApi {
 					.stream()
 					.map((field) -> new DiagramEntityField(field.propertyDefId(), field.readable(), field.writable()))
 					.toList(),
-				details.missingMandatory()).assignments(assignments(details.assignments())));
+				details.missingMandatory(), details.missingConnections()).assignments(assignments(details.assignments())));
 	}
 
 	@Override

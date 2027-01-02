@@ -73,6 +73,33 @@ public class MandatoryConnectionRules {
 
 	}
 
+	/**
+	 * The metatypes, subtypes included, that can stand at the other end of a rule: those of the rule that the connection
+	 * metatype allows there (design D2 of us-069-capture-entity-in-catalog); {@code metatypes} is {@code null} when the
+	 * rule and the connection metatype accept any.
+	 */
+	public record OtherEnd(Set<UUID> metatypes) {
+	}
+
+	/** What can stand at the other end of the rule; empty for an unknown rule. */
+	public Optional<OtherEnd> otherEnd(UUID ruleId) {
+		Map<UUID, UUID> bases = this.effects.bases();
+		return this.store.all().stream().filter((rule) -> rule.id().equals(ruleId)).findFirst().map((rule) -> {
+			Set<UUID> allowed = allowed().getOrDefault(rule.connectionMetatypeId(), Map.of())
+				.get(rule.outgoing() ? ConnectionConstraintStore.TARGET : ConnectionConstraintStore.SOURCE);
+			Set<UUID> types = (rule.otherMetatypeId() != null) ? new HashSet<>(MetamodelEffects.subtree(rule.otherMetatypeId(), bases)) : null;
+			if (allowed != null) {
+				Set<UUID> ends = new HashSet<>();
+				allowed.forEach((type) -> ends.addAll(MetamodelEffects.subtree(type, bases)));
+				if (types == null) {
+					return new OtherEnd(ends);
+				}
+				types.retainAll(ends);
+			}
+			return new OtherEnd(types);
+		});
+	}
+
 	/** The rules with their subtypes, in the order in which they are shown. */
 	public List<Active> active() {
 		List<RuleRow> rules = this.store.all();

@@ -53,6 +53,7 @@ export function sapDetails(overrides: Partial<EntityDetails> = {}): EntityDetail
       { propertyDefId: PROPERTY_COST, propertyName: 'Cost center', dataType: 'string', redacted: true },
     ],
     missingMandatory: [],
+    missingConnections: [],
     // nothing may be changed unless a test or story says so (US-174)
     nameWritable: false,
     fields: [],

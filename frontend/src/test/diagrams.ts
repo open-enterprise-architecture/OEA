@@ -841,6 +841,7 @@ export function diagramApi(options: DiagramApiOptions): DiagramApi {
             !(options.imported?.entityIds.includes(entity.id) && !options.imported.organizationProperties?.includes(entry.propertyDefinition.id)),
         })),
         missingMandatory: mandatoryMissing(entity),
+        missingConnections: [],
         sourcePackage: options.imported?.entityIds.includes(entity.id) ? { packageId: 'togaf-10-trm', version: '10.0.0', name: 'TOGAF 10 TRM' } : null,
         nameWritable: writer && !options.imported?.entityIds.includes(entity.id),
       }

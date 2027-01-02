@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import { DOMAIN_LABEL, withDomainRule } from '../test/mandatoryConnections'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 import NewParentDialog from '../features/diagram/components/NewParentDialog.vue'
 import DiagramPage from '../features/diagram/pages/DiagramPage.vue'
@@ -227,6 +228,23 @@ export const DetailsIncomplete: Story = {
 }
 
 /** A reader sees the values without input fields, and a value the reader may not read as "Restricted". */
+/** An entity without its mandatory connection (US-069): the panel offers the candidates, and "Add connection" removes the mark. */
+export const DetailsMissingConnection: Story = {
+  args: { id: ID, fetchFn: withDomainRule(diagramApi({ me: ME_DIAGRAM_WRITER, shapes: [{ ...SHAPES[0]!, missingMandatory: [DOMAIN_LABEL] }] }), { connected: false, posts: [] }) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(await canvas.findByText('SAP ERP'))
+    const connection = within(await canvas.findByTestId('missing-connection'))
+    await userEvent.click(connection.getByRole('button', { name: DOMAIN_LABEL }))
+    await userEvent.click(await body.findByRole('option', { name: 'Sales' }))
+    await waitFor(() => expect(body.queryByRole('listbox')).toBeNull())
+    await userEvent.click(connection.getByRole('button', { name: 'Add connection' }))
+    await waitFor(() => expect(canvas.queryByTestId('missing-connection')).toBeNull())
+    await expect(canvas.queryByText(/Required values missing/)).toBeNull()
+  },
+}
+
 export const DetailsReadOnly: Story = {
   args: { id: ID, fetchFn: diagramApi({ me: ME_DIAGRAM_READER, shapes: SHAPES, redactedProperties: [PROP_INVESTMENT] }) },
   play: async ({ canvasElement }) => {

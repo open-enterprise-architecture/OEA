@@ -5,7 +5,7 @@ status: draft
 priority: must
 target_release: v1.0
 complexity: large
-version: 0.7.0
+version: 0.8.0
 created: 2026-06-26
 last_updated: 2027-01-02
 primary_actor: SH-03
@@ -230,7 +230,8 @@ Every actor with read permission on the repository (`entity:read`) can create pe
 1. Kurt clicks the plus icon at the top of the catalog
 2. **System**: opens a new row and marks the mandatory information ([REQ-066](../req/REQ-066-entity-creation-workflow.md), [US-069](../user-stories/US-069-capture-entity-in-catalog.md))
 3. Kurt fills the columns with Tab, and mandatory values and connections without a column in the properties panel
-4. **System**: saves the entity with its connections as soon as all mandatory information is there
+4. Kurt saves with Enter or "Save"; while mandatory information is missing, the system names it and saves nothing
+5. **System**: names entities of the type with the same name, then saves the entity with its connections; after Enter the next empty row is open
 
 **A11 – Edit an entity in the table (`entity:write`)**:
 
@@ -379,3 +380,4 @@ The join logic (rows vs. aggregate) is the central differentiating feature compa
 | 0.5.0 | 2027-01-01 | Change us-184-delete-catalog | A9 implemented, with the dashboards that show the catalog; A4: sharing a personal catalog |
 | 0.6.0 | 2027-01-01 | Change us-186-portal-release | A8: release of the repository for the portal (REQ-242) |
 | 0.7.0 | 2027-01-02 | Change us-141-batch-dry-run | A10 (capture an entity in the catalog) and A11 (edit in the table) planned for S30 (owner decisions 2027-01-02) |
+| 0.8.0 | 2027-01-02 | Change us-069-capture-entity-in-catalog | A10 realized: saving by Enter or "Save", check of the name |

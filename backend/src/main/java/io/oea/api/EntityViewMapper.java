@@ -104,6 +104,7 @@ public final class EntityViewMapper {
 			.changedAt(details.changedAt().atOffset(ZoneOffset.UTC))
 			.properties(details.properties().stream().map(EntityViewMapper::value).toList())
 			.missingMandatory(details.missingMandatory())
+			.missingConnections(details.missingConnections())
 			.deleted(details.deleted())
 			.deletedAt((details.deletedAt() != null) ? details.deletedAt().atOffset(ZoneOffset.UTC) : null)
 			.source(end(details.source()))

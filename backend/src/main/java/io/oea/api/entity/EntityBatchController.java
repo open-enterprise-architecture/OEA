@@ -14,6 +14,9 @@ import io.oea.api.generated.model.ConnectionWrite;
 import io.oea.api.generated.model.DeletedEntity;
 import io.oea.api.generated.model.DeletedEntityPage;
 import io.oea.api.generated.model.DeletedEntityRef;
+import io.oea.api.generated.model.EntityCreate;
+import io.oea.api.generated.model.EntityCreateConnection;
+import io.oea.api.generated.model.EntityCreated;
 import io.oea.api.generated.model.EntityDeletionPreview;
 import io.oea.api.generated.model.EntityDeletionResult;
 import io.oea.api.generated.model.EntityDeletionSolution;
@@ -85,6 +88,39 @@ public class EntityBatchController implements EntitiesWriteApi {
 		this.visibility = visibility;
 		this.hierarchy = hierarchy;
 		this.deletions = deletions;
+	}
+
+	/** Creates one entity with its connections (US-069, design D1 of us-069-capture-entity-in-catalog). */
+	@Override
+	@ContractViolationResponse(shape = ContractViolationResponse.Shape.BATCH_ERRORS, status = 422,
+			title = "Entity not created", detail = "The request does not meet the contract; nothing was written.")
+	@ConditionsEnforcedByHandler(value = "PropertyVisibility.requireScopeAssignment: a connection of a scoping type "
+			+ "needs visibility-scope:assign; checked before anything is written", probeRole = "integration-writer",
+			probeBody = """
+					{"metatypeId": "00000000-0000-4000-8000-0000000c0de2", "name": "Probe", "connections": [
+					 {"connectionMetatypeId": "00000000-0000-4000-8000-0000000c0de1", "direction": "outgoing",
+					  "entityId": 1}]}""")
+	public ResponseEntity<EntityCreated> createEntity(EntityCreate request, String xAgentId, String xAgentRun) {
+		List<EntityCreateConnection> connections = (request.getConnections() != null) ? request.getConnections()
+				: List.of();
+		this.visibility.requireScopeAssignment(principal(),
+				connections.stream().map(EntityCreateConnection::getConnectionMetatypeId).toList());
+		List<EntityInput.PropertyInput> properties = (request.getProperties() != null) ? request.getProperties()
+			.stream()
+			.map((property) -> new EntityInput.PropertyInput(property.getPropertyDefId(), property.getValue()))
+			.toList() : List.of();
+		EntityBatch.Created created = this.batch.create(principal(),
+				new EntityInput(request.getName(), request.getMetatypeId(), null, request.getDescription(), null, null,
+						null, properties),
+				connections.stream()
+					.map((connection) -> new EntityBatch.EndConnection(connection.getConnectionMetatypeId(),
+							connection.getDirection() == EntityCreateConnection.DirectionEnum.OUTGOING,
+							connection.getEntityId()))
+					.toList(),
+				new AuditEvent.Agent(informational(xAgentId), informational(xAgentRun)));
+		return ResponseEntity.status(HttpStatus.CREATED)
+			.body(new EntityCreated(created.entityId(), created.version(),
+					created.warnings().stream().map(BatchValidationErrors::validationError).toList()));
 	}
 
 	/** Changes the sent fields of one entity (US-174, design D1 of us-174-edit-in-properties-panel). */

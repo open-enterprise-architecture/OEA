@@ -23,7 +23,7 @@ import { session } from '../../../shared/state/session'
 // A deleted row (query with includeDeleted, design D3 of s17-deleted-entities) is greyed and marked
 // "Deleted" with its deletion time as text; with `restorable` it has the action "Restore" instead
 // of the other row actions.
-const props = defineProps<{ result: CatalogQueryResult; loading?: boolean; primaryLabel?: string; readOnly?: boolean; placeable?: boolean; restorable?: boolean; highlighted?: ReadonlySet<string> }>()
+const props = defineProps<{ result: CatalogQueryResult; loading?: boolean; primaryLabel?: string; readOnly?: boolean; placeable?: boolean; restorable?: boolean; highlighted?: ReadonlySet<string>; /** a new row is open (US-069): the slot `new-row` shows it at the top, also without entries */ capturing?: boolean; /** what to do in an empty catalog */ emptyHint?: string }>()
 const emit = defineEmits<{ place: [entityId: number, name: string]; restore: [row: CatalogRow]; sort: [sort: CatalogSort | undefined]; page: [page: number]; mode: [joinId: string, mode: JoinMode] }>()
 const { t } = useI18n()
 const route = useRoute()
@@ -269,16 +269,19 @@ const columns = computed<TableColumn<CatalogRow>[]>(() => {
   ]
 })
 
+/** The number of columns of the table, for the cells of the new row. */
+const columnCount = computed(() => columns.value.reduce((count, column) => count + ('columns' in column && column.columns ? column.columns.length : 1), 0))
+
 const page = computed(() => props.result.page)
 </script>
 
 <template>
   <UEmpty
-    v-if="page.totalElements === 0"
+    v-if="page.totalElements === 0 && !capturing"
     data-testid="catalog-empty"
     icon="i-lucide-table-2"
     :title="t('catalog.noEntries')"
-    :description="t('catalog.noEntriesHint')"
+    :description="emptyHint ?? t('catalog.noEntriesHint')"
   />
   <div v-else class="flex flex-col gap-4">
     <UTable
@@ -290,9 +293,12 @@ const page = computed(() => props.result.page)
       :loading="props.loading"
       :meta="{ class: { tr: (row: { original: CatalogRow }) => (props.highlighted?.has(String(row.original.entityId)) ? 'oea-live-changed' : '') } }"
       :get-row-id="(row: CatalogRow, index: number) => `${row.entityId}-${index}`"
+      :empty="t('catalog.noEntries')"
       class="rounded-lg border border-default"
-    />
-    <div class="flex items-center justify-between gap-4">
+    >
+      <template v-if="capturing" #body-top><slot name="new-row" :column-count="columnCount" /></template>
+    </UTable>
+    <div v-if="page.totalElements > 0" class="flex items-center justify-between gap-4">
       <p data-testid="catalog-page-info" class="text-sm text-muted">
         {{ t('catalog.pageInfo', { page: page.page + 1, pages: page.totalPages, entries: page.totalElements }) }}
       </p>

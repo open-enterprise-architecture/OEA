@@ -30,7 +30,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Spec platform/api-contract, requirement "Answer of planned operations" (s2b-ci-and-contract
- * D2): {@code createEntity} is planned and has no own controller. The diagram view path is used for
+ * D2): {@code validateEntity} is planned and has no own controller. The diagram view path is used for
  * the authentication and authorization of a request; {@code getDiagramView} is implemented since
  * us-074-diagram-canvas.
  */
@@ -82,7 +82,7 @@ class PlannedOperationsTests {
 		TestSession architect = this.principals.personWithIdpRole("enterprise-architect");
 		int before = count();
 		MvcTestResult result = this.mvc.post()
-			.uri("/api/v1/entities")
+			.uri("/api/v1/entities/validate")
 			.cookie(new Cookie(SessionCookie.NAME, architect.token()))
 			.header(CsrfOriginFilter.HEADER, architect.csrfToken())
 			.contentType("application/json")

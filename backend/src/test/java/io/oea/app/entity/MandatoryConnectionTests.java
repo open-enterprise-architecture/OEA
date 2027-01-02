@@ -650,6 +650,222 @@ class MandatoryConnectionTests {
 
 	// ── helpers ───────────────────────────────────────────────────────────────
 
+	// ── Create one entity with its connections (US-069) ───────────────────────
+
+	@Test
+	void anEntityIsCreatedWithItsValueAndConnectionInOneBatch() {
+		rule(this.application, this.belongsTo, "outgoing", this.domain);
+		UUID owner = mandatoryProperty("string");
+		ObjectNode body = create("SAP ERP", to("outgoing", this.sales)).put("description", "Ledger");
+		body.putArray("properties").addObject().put("propertyDefId", owner.toString()).put("value", "Maria");
+
+		MvcTestResult result = create(body);
+		assertThat(status(result)).as(() -> content(result)).isEqualTo(201);
+		assertThat(body(result).path("version").asInt()).isOne();
+		int erp = body(result).path("id").asInt();
+		JsonNode details = details(erp);
+		assertThat(details.path("description").asString()).isEqualTo("Ledger");
+		assertThat(details.path("properties").get(0).path("valueText").asString()).isEqualTo("Maria");
+		assertThat(details.path("missingMandatory")).isEmpty();
+		assertThat(details.path("missingConnections")).isEmpty();
+		int link = this.jdbc.queryForObject(
+				"SELECT entity_id FROM entity_connections WHERE source_entity_id = ? AND target_entity_id = ?",
+				Integer.class, erp, this.sales);
+		assertThat(this.jdbc.queryForList("""
+				SELECT DISTINCT details ->> 'batchId' FROM audit.events
+				WHERE event_type = 'entity.created' AND target_id IN (?, ?)""", String.class, Integer.toString(erp),
+				Integer.toString(link)))
+			.hasSize(1)
+			.doesNotContainNull();
+	}
+
+	@Test
+	void aNewEntityCanBeTheTargetOfItsConnection() {
+		int erp = entity("SAP ERP", this.application);
+		rule(this.domain, this.belongsTo, "incoming", this.application);
+		ObjectNode body = create("Logistics", to("incoming", erp)).put("metatypeId", this.domain.toString());
+		MvcTestResult result = create(body);
+		assertThat(status(result)).as(() -> content(result)).isEqualTo(201);
+		assertThat(missing(body(result).path("id").asInt())).isEmpty();
+	}
+
+	@Test
+	void withoutItsMandatoryValueOrConnectionNothingIsCreated() {
+		rule(this.application, this.belongsTo, "outgoing", this.domain);
+		int before = entities();
+		assertIssue(create(create("SAP ERP")), "connections", MISSING);
+		mandatoryProperty("string");
+		assertIssue(create(create("SAP ERP", to("outgoing", this.sales))), "properties", "MANDATORY_MISSING");
+		assertThat(entities()).isEqualTo(before);
+	}
+
+	@Test
+	void aFaultyConnectionLeavesNoEntity() {
+		int crm = entity("CRM", this.application);
+		int gone = entity("Gone", this.domain);
+		this.jdbc.update("UPDATE entities SET deleted_at = now(), deleted_by = ? WHERE id = ?", this.kurtId, gone);
+		int before = entities();
+		assertIssue(create(create("SAP ERP", to("outgoing", crm))), "connections[0].entityId", "TARGET_NOT_ALLOWED");
+		assertIssue(create(create("SAP ERP", to("outgoing", this.sales), to("outgoing", gone))),
+				"connections[1].entityId", "TARGET_NOT_FOUND");
+		assertIssue(create(create("SAP ERP", to("incoming", this.sales))), "connections[0].entityId",
+				"SOURCE_NOT_ALLOWED");
+		ObjectNode noConnection = create("SAP ERP", to("outgoing", this.sales).put("connectionMetatypeId",
+				this.domain.toString()));
+		assertIssue(create(noConnection), "connections[0].connectionMetatypeId", "METATYPE_NOT_CONNECTION");
+		assertThat(entities()).isEqualTo(before);
+	}
+
+	@Test
+	void theLimitsOfTheNewEntity() {
+		assertThat(status(create(create("n".repeat(255))))).isEqualTo(201);
+		assertThat(status(create(create("n".repeat(256))))).isEqualTo(422);
+		assertIssue(create(create("   ")), "name", "REQUIRED");
+		assertThat(status(create(create("Text").put("description", "d".repeat(2000))))).isEqualTo(201);
+		assertThat(status(create(create("Text").put("description", "d".repeat(2001))))).isEqualTo(422);
+		ObjectNode[] links = new ObjectNode[20];
+		for (int i = 0; i < links.length; i++) {
+			links[i] = to("outgoing", entity("Domain " + i, this.domain));
+		}
+		assertThat(status(create(create("Twenty", links)))).isEqualTo(201);
+		ObjectNode[] more = java.util.Arrays.copyOf(links, 21);
+		more[20] = to("outgoing", this.sales);
+		assertThat(status(create(create("Twenty-one", more)))).isEqualTo(422);
+		assertThat(this.jdbc.queryForObject("SELECT count(*) FROM entities WHERE name = 'Twenty-one'", Integer.class))
+			.isZero();
+	}
+
+	@Test
+	void onlyWritersCreateAndOnlyElementTypes() {
+		int before = entities();
+		assertThat(status(call(HttpMethod.POST, "/api/v1/entities", create("SAP ERP"), this.franz, null))).isEqualTo(403);
+		assertIssue(create(create("Link").put("metatypeId", this.belongsTo.toString())), "metatypeId",
+				"METATYPE_IS_CONNECTION");
+		assertIssue(create(create("Aid").put("metatypeId", io.oea.core.metamodel.BuiltInMetatypes.STRUCTURING_AID.toString())),
+				"metatypeId", "METATYPE_NOT_ALLOWED");
+		assertIssue(create(create("Unknown").put("metatypeId", UUID.randomUUID().toString())), "metatypeId",
+				"METATYPE_NOT_FOUND");
+		assertThat(entities()).isEqualTo(before);
+	}
+
+	// ── Candidates and missing rules (US-069) ─────────────────────────────────
+
+	@Test
+	void theDetailsNameTheRulesThatAreNotFulfilled() {
+		rule(this.application, this.belongsTo, "outgoing", this.domain);
+		String id = this.jdbc.queryForObject("SELECT id::text FROM metatype_mandatory_connections", String.class);
+		int erp = entity("SAP ERP", this.application);
+		Diagram diagram = new Diagram(erp, this.sales);
+		ok(diagram.save(1, diagram.layout()));
+		for (JsonNode details : List.of(details(erp), diagramDetails(diagram, erp))) {
+			assertThat(details.path("missingConnections")).hasSize(1).first()
+				.satisfies((rule) -> assertThat(rule.asString()).isEqualTo(id));
+		}
+		belongs(erp, this.sales);
+		assertThat(diagramDetails(diagram, erp).path("missingConnections")).isEmpty();
+		assertThat(details(erp).path("missingConnections")).isEmpty();
+	}
+
+	@Test
+	void theCandidatesAreOfTheTypeOfTheRuleAndItsSubtypes() {
+		String word = suffix();
+		UUID subdomain = metatype("Subdomain " + suffix(), false, this.domain);
+		int parent = entity(word, this.domain);
+		int child = entity(word + " Europe", subdomain);
+		entity(word + " App", this.application);
+		int deleted = entity(word + " Old", this.domain);
+		this.jdbc.update("UPDATE entities SET deleted_at = now(), deleted_by = ? WHERE id = ?", this.kurtId, deleted);
+		rule(this.application, this.belongsTo, "outgoing", this.domain);
+		String rule = this.jdbc.queryForObject("SELECT id::text FROM metatype_mandatory_connections", String.class);
+
+		assertThat(found("q=" + word + "&mandatoryConnectionId=" + rule)).containsExactly(parent, child);
+		assertThat(found("q=" + word.toUpperCase(java.util.Locale.ROOT) + "&match=exact&mandatoryConnectionId=" + rule))
+			.containsExactly(parent);
+		assertThat(found("q=" + word + "&metatypeId=" + this.domain)).containsExactly(parent);
+	}
+
+	@Test
+	void aRuleForAnyTypeOffersWhatTheConnectionTypeAllows() {
+		String word = suffix();
+		int domain = entity(word, this.domain);
+		int app = entity(word + " App", this.application);
+		rule(this.application, this.belongsTo, "outgoing", null);
+		String allowed = this.jdbc.queryForObject("SELECT id::text FROM metatype_mandatory_connections", String.class);
+		assertThat(found("q=" + word + "&mandatoryConnectionId=" + allowed)).containsExactly(domain);
+
+		UUID free = metatype("Linked To " + suffix(), true, null);
+		rule(this.application, free, "incoming", null);
+		String any = this.jdbc.queryForObject(
+				"SELECT id::text FROM metatype_mandatory_connections WHERE connection_metatype_id = ?", String.class, free);
+		assertThat(found("q=" + word + "&mandatoryConnectionId=" + any)).containsExactly(domain, app);
+	}
+
+	@Test
+	void anUnknownRuleOrOneTogetherWithATypeIsRejected() {
+		rule(this.application, this.belongsTo, "outgoing", this.domain);
+		String rule = this.jdbc.queryForObject("SELECT id::text FROM metatype_mandatory_connections", String.class);
+		assertInvalid(call(HttpMethod.GET, "/api/v1/views/entities?mandatoryConnectionId=" + UUID.randomUUID(), null,
+				this.kurt, null), "mandatoryConnectionId");
+		assertInvalid(call(HttpMethod.GET, "/api/v1/views/entities?mandatoryConnectionId=" + rule + "&metatypeId="
+				+ this.domain, null, this.kurt, null), "mandatoryConnectionId");
+	}
+
+	private MvcTestResult create(ObjectNode body) {
+		return call(HttpMethod.POST, "/api/v1/entities", body, this.kurt, null);
+	}
+
+	private ObjectNode create(String name, ObjectNode... connections) {
+		ObjectNode body = object().put("metatypeId", this.application.toString()).put("name", name);
+		ArrayNode links = body.putArray("connections");
+		for (ObjectNode connection : connections) {
+			links.add(connection);
+		}
+		return body;
+	}
+
+	private ObjectNode to(String direction, int entity) {
+		return object().put("connectionMetatypeId", this.belongsTo.toString())
+			.put("direction", direction)
+			.put("entityId", entity);
+	}
+
+	private UUID mandatoryProperty(String type) {
+		String name = "Owner " + suffix();
+		UUID property = this.jdbc.queryForObject("""
+				INSERT INTO property_definitions (name, sql_column_name, data_type)
+				VALUES (?, 'p_' || substr(md5(?), 1, 12), ?) RETURNING id""", UUID.class, name, name, type);
+		this.jdbc.update("""
+				INSERT INTO metatype_property_mappings (metatype_id, property_def_id, necessity, valid_from, scope)
+				VALUES (?, ?, 'mandatory', DATE '2026-01-01', 'organization')""", this.application, property);
+		return property;
+	}
+
+	private JsonNode details(int entity) {
+		return ok(call(HttpMethod.GET, "/api/v1/entities/" + entity + "/details", null, this.kurt, null));
+	}
+
+	private JsonNode diagramDetails(Diagram diagram, int entity) {
+		return ok(call(HttpMethod.GET, VIEWS + diagram.id + "/entities/" + entity, null, this.kurt, null));
+	}
+
+	private List<Integer> found(String query) {
+		List<Integer> ids = new ArrayList<>();
+		ok(call(HttpMethod.GET, "/api/v1/views/entities?" + query, null, this.kurt, null)).path("items")
+			.forEach((item) -> ids.add(item.path("id").asInt()));
+		return ids;
+	}
+
+	private int entities() {
+		return this.jdbc.queryForObject("SELECT count(*) FROM entities", Integer.class);
+	}
+
+	private static void assertIssue(MvcTestResult result, String field, String code) {
+		assertThat(status(result)).as(() -> content(result)).isEqualTo(422);
+		JsonNode issue = body(result).path("errors").get(0);
+		assertThat(issue.path("field").asString()).as(() -> content(result)).isEqualTo(field);
+		assertThat(issue.path("code").asString()).isEqualTo(code);
+	}
+
 	/** A diagram that shows an application and a domain. */
 	private final class Diagram {
 

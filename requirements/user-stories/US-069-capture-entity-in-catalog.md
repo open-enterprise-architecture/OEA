@@ -2,7 +2,7 @@
 
 **ID**: US-069
 **Story Points**: 8
-**Status**: accepted
+**Status**: done
 **Sprint**: S30
 
 ## Story
@@ -36,7 +36,7 @@ As Kurt – lead enterprise architect, I want to add an entity directly in the t
 **AC4** (Saved only when complete):
 
 - When: a mandatory value or a mandatory connection is missing
-- Then: nothing is saved, and the row says what is missing; as soon as everything is there, entity and connections are saved together
+- Then: nothing is saved, and the row says what is missing; once everything is there, Enter or "Save" saves entity and connections together
 
 **AC5** (Discard):
 

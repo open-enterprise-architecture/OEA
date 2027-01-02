@@ -19,10 +19,12 @@ import { changedKeys as changedFingerprints } from '../../../shared/live/highlig
 import { emitLive } from '../../../shared/live/live'
 import { useLiveView } from '../../../shared/live/useLiveView'
 import { registerPanelInputs } from '../../../shared/workspace/unsaved'
+import { session } from '../../../shared/state/session'
 import { select, selectionKey, type EntitySelection } from '../../../shared/state/selection'
 import { fetchMetatype, type PropertyMapping } from '../../metamodel/api/metamodel'
 import { createSolutionDelta, fetchSolutionDelta, updateSolutionDelta, type SolutionDelta } from '../../solution/api/solutions'
 import { fieldsOf, inputOf, messagesOf, patchOf, shownOf, writableField, type Messages } from './panelFields'
+import type { MandatoryConnection } from './mandatoryConnections'
 import { captureUpdate, modifiedUpdate, proposedUpdate } from './solutionAdapter'
 import { cachedFetch } from '../../solution/offline/host'
 import { failedOffline, keepsOffline } from '../../solution/offline/detect'
@@ -48,6 +50,8 @@ export function useEntityPanel(options: EntityPanelOptions) {
   const details = ref<Loaded>()
   const state = ref<PanelState>('idle')
   const mappings = ref<PropertyMapping[]>([])
+  /** the mandatory connections of the type; the panel offers those the entity lacks (US-069) */
+  const rules = ref<MandatoryConnection[]>([])
   const own = ref<Values>({})
   const messages = ref<Messages>({ fields: {} })
   const saving = ref(false)
@@ -174,18 +178,36 @@ export function useEntityPanel(options: EntityPanelOptions) {
   /** The reads of a solution answer from the cache of this window when the connection is lost (US-169, design D3). */
   const readFn = () => (options.subject().solution ? cachedFetch(options.fetchFn()) : options.fetchFn())
 
+  /** The rules the person can fulfil here: none in a solution, which holds no connections, for a deleted entity or without `entity:write`. */
+  function lacking(read: Loaded): string[] {
+    if (solution.value || read.deleted || !session.me?.permissions.some((entry) => entry.permission === 'entity:write')) return []
+    return read.missingConnections ?? []
+  }
+  const missingRules = computed(() => {
+    const ids = details.value ? lacking(details.value) : []
+    return rules.value.filter((rule) => ids.includes(rule.id))
+  })
+
   async function loadMappings(read: Loaded) {
-    if (!read.nameWritable && !read.fields.some((field) => field.writable)) return
+    // a package locks the values of an entity, not its connections
+    const editable = read.nameWritable || read.fields.some((field) => field.writable)
+    if (!editable && lacking(read).length === 0) return
     try {
       const metatype = await fetchMetatype(read.metatype.id, readFn())
-      mappings.value = (metatype.propertyMappings ?? [])
+      mappings.value = (editable ? (metatype.propertyMappings ?? []) : [])
         .filter((mapping) => mapping.state === undefined || mapping.state === 'active')
         .sort((a, b) => a.sortOrder - b.sortOrder)
+      rules.value = metatype.mandatoryConnections ?? []
       mappingsStale = false
     } catch {
       // the inputs shown stay; without any the values show as text, and the next read tries again
       mappingsStale = true
     }
+  }
+
+  /** Reads the entity again after the panel added a connection: the inputs stay (US-069, design D6). */
+  async function refresh() {
+    await reloadInBackground().catch(() => undefined)
   }
 
   async function load() {
@@ -194,6 +216,7 @@ export function useEntityPanel(options: EntityPanelOptions) {
     // a new selection replaces the old content at once
     details.value = undefined
     mappings.value = []
+    rules.value = []
     state.value = 'loading'
     own.value = {}
     merge.forget()
@@ -584,6 +607,8 @@ export function useEntityPanel(options: EntityPanelOptions) {
     save,
     discard,
     load,
+    refresh,
+    missingRules,
     loadedKey: () => loadedKey,
   }
 }

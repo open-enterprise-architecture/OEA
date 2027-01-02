@@ -407,7 +407,8 @@ public class DiagramViews {
 	/** The details of an entity shown in the diagram. */
 	public record Details(int id, String name, String description, UUID metatypeId, String metatypeName,
 			String metatypeAbbreviation, int version, List<EntityValueRead.Value> properties, List<EntityFieldAccess.Field> fields,
-			List<String> missingMandatory, Assignments assignments, io.oea.app.entity.SourcePackage sourcePackage,
+			List<String> missingMandatory, List<UUID> missingConnections, Assignments assignments,
+			io.oea.app.entity.SourcePackage sourcePackage,
 			boolean nameWritable) {
 	}
 
@@ -537,7 +538,8 @@ public class DiagramViews {
 				.orElse(null);
 		}
 		return new Details(entity.id(), entity.name(), entity.description(), entity.metatypeId(), name.name(),
-				name.abbreviation(), entity.version(), read.values(), fieldAccess.fields(), missing, assignments, origin,
+				name.abbreviation(), entity.version(), read.values(), fieldAccess.fields(), missing, this.mandatory.missing(entityId),
+				assignments, origin,
 				fieldAccess.nameWritable());
 	}
 

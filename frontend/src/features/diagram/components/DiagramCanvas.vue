@@ -2910,6 +2910,8 @@ function accepted(next: DiagramViewWrite, key: string, sent: { shapes: CanvasSha
     requestRead()
   }
   if (Object.keys(created).length > 0 || cleared) reloadToken.value += 1
+  // a drawn connection can be the one an entity lacked (US-069, design D6 of us-069-capture-entity-in-catalog)
+  if ((next.newConnections ?? []).length > 0 && shapes.value.some((shape) => shape.missingMandatory.length > 0)) requestRead()
 }
 
 const REJECT_KEYS = new Set(['forbidden', 'deleted', 'duplicate', 'rate-limited', 'undo-superseded', 'not-undoable', 'entity-version-conflict', 'entity-blocked', 'diagram-conflicts', 'value-ref-invalid', 'limit', 'internal'])

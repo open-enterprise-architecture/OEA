@@ -84,6 +84,8 @@ export interface DetailsSubject {
   newEntity?: { key: string; metatypeId: string; description?: string; properties?: Record<string, string> }
   name: string
   metatypeId: string
+  /** what the canvas knows to be missing; a change makes the panel read the entity again */
+  missingMandatory?: string[]
 }
 
 /** The details panel's view of an edge: its connection is the entity. */
