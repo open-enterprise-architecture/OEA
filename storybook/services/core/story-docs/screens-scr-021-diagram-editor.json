@@ -71,10 +71,15 @@
           "description": "An incomplete entity: the required value is marked and named, and entering it removes the mark.",
           "warning": "No static snippet: `startSession: () => editingSession()`, `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES })`, `SHAPES` could not be resolved statically."
         },
+        "screens-scr-021-diagram-editor--details-missing-connection": {
+          "id": "screens-scr-021-diagram-editor--details-missing-connection",
+          "name": "Details Missing Connection",
+          "description": "A reader sees the values without input fields, and a value the reader may not read as \"Restricted\".\nAn entity without its mandatory connection (US-069): the panel offers the candidates, and \"Add connection\" removes the mark.",
+          "warning": "No static snippet: `startSession: () => editingSession()`, `id: diagram().id`, `fetchFn: withDomainRule(diagramApi({ me: ME_DIAGRAM_WRITER, shapes: [{ ...SHAPES[0]!, missingMandatory: [DOMAIN_LABEL] }] }), { connected: false, posts: [] })`, `SHAPES` could not be resolved statically."
+        },
         "screens-scr-021-diagram-editor--details-read-only": {
           "id": "screens-scr-021-diagram-editor--details-read-only",
           "name": "Details Read Only",
-          "description": "A reader sees the values without input fields, and a value the reader may not read as \"Restricted\".",
           "warning": "No static snippet: `startSession: () => editingSession()`, `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_READER, shapes: SHAPES, redactedProperties: [PROP_INVESTMENT] })`, `SHAPES` could not be resolved statically."
         },
         "screens-scr-021-diagram-editor--version-conflict": {

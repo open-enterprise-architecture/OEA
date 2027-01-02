@@ -67,6 +67,18 @@
           "name": "Column Configuration",
           "warning": "No static snippet: the `render` function could not be resolved statically."
         },
+        "screens-scr-020-catalog-browser--new-row": {
+          "id": "screens-scr-020-catalog-browser--new-row",
+          "name": "New Row",
+          "description": "The new row (US-069): Tab through the columns, the required fields in the panel, Enter saves and opens the next empty row.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-020-catalog-browser--new-row-existing-name": {
+          "id": "screens-scr-020-catalog-browser--new-row-existing-name",
+          "name": "New Row Existing Name",
+          "description": "A row with an existing name: it is saved only with \"Create anyway\".",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
         "screens-scr-020-catalog-browser--stale-version": {
           "id": "screens-scr-020-catalog-browser--stale-version",
           "name": "Stale Version",

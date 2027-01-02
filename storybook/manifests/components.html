@@ -620,7 +620,7 @@
 <header>
   <div class="wrap">
     <h1>Manifest Debugger</h1>
-    <div class="summary"><a class="filter-pill all" data-k="all" href="#filter-all">All</a><a class="filter-pill err" data-k="errors" href="#filter-errors">1/49 API error</a><a class="filter-pill info" data-k="infos" href="#filter-infos">49/49 infos</a><span class="filter-pill ok" aria-disabled="true">553 stories ok</span><a class="filter-pill info" data-k="story-warnings" href="#filter-story-warnings">518/553 incomplete snippets</a></div>
+    <div class="summary"><a class="filter-pill all" data-k="all" href="#filter-all">All</a><a class="filter-pill err" data-k="errors" href="#filter-errors">1/49 API error</a><a class="filter-pill info" data-k="infos" href="#filter-infos">49/49 infos</a><span class="filter-pill ok" aria-disabled="true">556 stories ok</span><a class="filter-pill info" data-k="story-warnings" href="#filter-story-warnings">521/556 incomplete snippets</a></div>
   </div>
 </header>
 <main>
@@ -1105,7 +1105,7 @@ export type AuthorizationRolesPageProps = {
       <div class="badges">
         <label for="c-3-screens-scr-020-catalog-browser-props" class="badge ok as-toggle">API description</label>
         <label for="c-3-screens-scr-020-catalog-browser-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-3-screens-scr-020-catalog-browser-stories" class="badge ok as-toggle">32 stories · 28 incomplete</label>
+        <label for="c-3-screens-scr-020-catalog-browser-stories" class="badge ok as-toggle">34 stories · 30 incomplete</label>
         
         
       </div>
@@ -1289,6 +1289,26 @@ export type CatalogsPageProps = {
               </div>
               
               
+              
+              <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">New Row</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">The new row (US-069): Tab through the columns, the required fields in the panel, Enter saves and opens the next empty row.</div>
+              
+              <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">New Row Existing Name</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">A row with an existing name: it is saved only with &quot;Create anyway&quot;.</div>
               
               <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
             </div>
@@ -3248,7 +3268,7 @@ import DiagramHistoryPanel from &#39;../features/diagram/components/DiagramHisto
       <div class="badges">
         <label for="c-14-screens-scr-021-diagram-editor-props" class="badge ok as-toggle">API description</label>
         <label for="c-14-screens-scr-021-diagram-editor-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-14-screens-scr-021-diagram-editor-stories" class="badge ok as-toggle">63 stories · 63 incomplete</label>
+        <label for="c-14-screens-scr-021-diagram-editor-stories" class="badge ok as-toggle">64 stories · 64 incomplete</label>
         
         
       </div>
@@ -3426,11 +3446,22 @@ description is underlined after a pause, the underline lies under its word, and 
             </div>
             <div class="note ok">
               <div class="row">
+                <span class="ex-name">Details Missing Connection</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">A reader sees the values without input fields, and a value the reader may not read as &quot;Restricted&quot;.
+An entity without its mandatory connection (US-069): the panel offers the candidates, and &quot;Add connection&quot; removes the mark.</div>
+              
+              <div class="snippet-warning">No static snippet: `startSession: () =&gt; editingSession()`, `id: diagram().id`, `fetchFn: withDomainRule(diagramApi({ me: ME_DIAGRAM_WRITER, shapes: [{ ...SHAPES[0]!, missingMandatory: [DOMAIN_LABEL] }] }), { connected: false, posts: [] })`, `SHAPES` could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
                 <span class="ex-name">Details Read Only</span>
                 <span class="badge info">incomplete example</span>
               </div>
               
-              <div class="hint">A reader sees the values without input fields, and a value the reader may not read as &quot;Restricted&quot;.</div>
+              
               
               <div class="snippet-warning">No static snippet: `startSession: () =&gt; editingSession()`, `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_READER, shapes: SHAPES, redactedProperties: [PROP_INVESTMENT] })`, `SHAPES` could not be resolved statically.</div>
             </div>
