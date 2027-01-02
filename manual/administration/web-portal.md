@@ -20,7 +20,7 @@ You decide whether the [portal](../usage/portal) shows the repository. You need 
 
 ## Without the release
 
-- The portal shows no catalog, no dashboard and no folder to anybody, and the address of a catalog, a dashboard, an entity or a diagram in the portal says that it was not found. This also holds for people who can work in the application.
+- The portal shows no catalog, no diagram, no dashboard and no folder to anybody, and the address of a catalog, a dashboard, an entity or a diagram in the portal says that it was not found. This also holds for people who can work in the application.
 - The application itself does not change: whoever holds `entity:read` sees everything there as before.
 
 A change takes effect at once. Pages of the portal that are open follow without a reload.

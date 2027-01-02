@@ -24,11 +24,11 @@ created: 2026-06-26
 - [x] The field "Required role" in the detail panel allows assignment via a "Performs Role" connection (also for the `bpmn-task` base type)
 - [x] Remove assignment: "×" in the detail panel deletes the connection; avatar icon disappears
 - [x] The catalog for `bpmn-user-task` can display a join column "Person" ("Responsible → Person name") (AC7 REQ-077)
-- [ ] Web portal: person avatar visible in the read-only canvas; tooltip shows the full name
+- [x] Web portal: person avatar visible in the read-only canvas; tooltip shows the full name
 
 ## Implementation
 
-OpenSpec change `us-075-lane-assignments` (S17, owner decisions 2026-11-27, SCR-021) – the details panel of a task has the fields "Required role" and, on a user task, "Responsible person" with "Add" (the search of the diagram, `searchDiagramReferenceTargets` with `part`) and "×" (a saved assignment needs `entity:delete`); the user task shows the first responsible person as an avatar with the initials and the full name as tooltip; a second person is accepted with the warning "More than one responsible person" (BR-05); a catalog of user tasks can join the person ("Responsible"). The web portal avatar follows with the portal diagram view (SCR-054).
+OpenSpec change `us-075-lane-assignments` (S17, owner decisions 2026-11-27, SCR-021) – the details panel of a task has the fields "Required role" and, on a user task, "Responsible person" with "Add" (the search of the diagram, `searchDiagramReferenceTargets` with `part`) and "×" (a saved assignment needs `entity:delete`); the user task shows the first responsible person as an avatar with the initials and the full name as tooltip; a second person is accepted with the warning "More than one responsible person" (BR-05); a catalog of user tasks can join the person ("Responsible"). The web portal shows the avatar since the change `us-187-portal-diagrams` (S29, SCR-052).
 
 ## Technical Notes
 

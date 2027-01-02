@@ -17,6 +17,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -44,6 +45,8 @@ class PortalEntityDiagramTests {
 	private static final String TOKEN_FILE = tempDirectory() + "/setup-token";
 
 	private static final String PORTAL = "/api/v1/portal/diagrams/";
+
+	private static final String LIST = "/api/v1/portal/diagrams";
 
 	private static final String COLLECTION = "6e7ce41f-90d4-5add-a06a-0df0161a4916";
 
@@ -160,6 +163,40 @@ class PortalEntityDiagramTests {
 			this.jdbc.update("DELETE FROM property_visibility_roles WHERE property_def_id = ?::uuid", COLLECTION);
 			this.jdbc.update("UPDATE property_definitions SET visibility_mode = 'public' WHERE id = ?::uuid", COLLECTION);
 		}
+	}
+
+	// spec portal/portal-diagrams, requirement "List the diagrams" (US-187)
+	@Test
+	void theListHoldsTheDiagramsByNameWithoutAPersonAndWithoutDeletedOnes() {
+		String mark = Api.id();
+		String second = diagram("zz b " + mark);
+		String first = diagram("ZZ A " + mark);
+		String gone = diagram("zz c " + mark);
+		this.jdbc.update("UPDATE diagrams SET deleted_at = now(), deleted_by = (SELECT min(id) FROM persons) WHERE id = ?::uuid",
+				gone);
+		MvcTestResult result = this.api.get(LIST + "?pageSize=200", this.petra);
+		JsonNode items = this.api.ok(result).path("items");
+		assertThat(items.valueStream()
+			.filter((item) -> item.path("name").asString().endsWith(mark))
+			.map((item) -> item.path("id").asString())).containsExactly(first, second);
+		assertThat(items.path(0).path("viewpointName").asString()).isEqualTo("Portal data");
+		assertThat(Api.content(result)).doesNotContain("createdBy");
+		JsonNode page = this.api.ok(this.api.get(LIST + "?page=1&pageSize=1", this.petra));
+		assertThat(page.path("items")).hasSize(1);
+		assertThat(page.path("items").path(0).path("id").asString()).isEqualTo(items.path(1).path("id").asString());
+		assertThat(page.path("page").path("totalElements").asInt()).isEqualTo(items.size());
+	}
+
+	@ParameterizedTest
+	@CsvSource({ "page=0&pageSize=1, 200", "page=0&pageSize=200, 200", "page=0&pageSize=0, 400", "page=0&pageSize=201, 400",
+			"page=-1&pageSize=50, 400" })
+	void theLimitsOfAPageOfTheList(String query, int status) {
+		assertThat(Api.status(this.api.get(LIST + "?" + query, this.petra))).isEqualTo(status);
+	}
+
+	@Test
+	void theListNeedsPortalRead() {
+		assertThat(Api.status(this.api.get(LIST, this.nobody))).isEqualTo(403);
 	}
 
 	@Test

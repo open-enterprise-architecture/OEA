@@ -4,9 +4,9 @@ title: Release of content for the web portal
 type: functional
 priority: must
 status: accepted
-version: 0.1.0
+version: 0.2.0
 created: 2027-01-01
-last_updated: 2027-01-01
+last_updated: 2027-01-02
 author: requirements-engineer
 references:
   use_cases:
@@ -101,7 +101,7 @@ Automated tests of the API, which cover every operation of the portal; component
 
 ## Traceability
 
-- User Stories: [US-186](../user-stories/US-186-release-repository-for-portal.md) (AC1, AC2, AC3 for the repository, AC5), [US-188](../user-stories/US-188-release-solution-plateau-for-portal.md) (AC3, AC4)
+- User Stories: [US-186](../user-stories/US-186-release-repository-for-portal.md) (AC1, AC2, AC3 for the repository, AC5), [US-187](../user-stories/US-187-view-diagram-in-portal.md) (diagrams of the repository), [US-188](../user-stories/US-188-release-solution-plateau-for-portal.md) (AC3, AC4)
 - Related: [REQ-229](REQ-229-portal-catalogs-and-entities.md), [REQ-056](REQ-056-dashboard-access-visibility.md), [REQ-200](REQ-200-sticky-notes-in-diagrams.md)
 
 ## Change History
@@ -109,3 +109,4 @@ Automated tests of the API, which cover every operation of the portal; component
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2027-01-01 | Change us-186-portal-release | Initial version (owner decisions 2027-01-01); the level "repository" implemented |
+| 0.2.0 | 2027-01-02 | Change us-187-portal-diagrams | Lists and page of the diagrams follow the release |

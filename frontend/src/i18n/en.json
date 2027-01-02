@@ -1642,7 +1642,7 @@
   },
   "portal": {
     "title": "Portal",
-    "intro": "The shared catalogs and dashboards of the architecture repository, read-only.",
+    "intro": "The shared catalogs, diagrams and dashboards of the architecture repository, read-only.",
     "catalogs": "Shared catalogs",
     "empty": "No shared catalogs yet",
     "emptyHint": "Shared catalogs appear here as soon as someone creates one and the repository is released for the portal.",
@@ -1687,18 +1687,27 @@
       "loadFailed": "The portal could not be loaded.",
       "entitiesFailed": "The entities could not be loaded.",
       "noEntities": "No entities.",
-      "treeEmpty": "There is nothing to show in the navigation tree yet."
+      "treeEmpty": "There is nothing to show in the navigation tree yet.",
+      "diagrams": "Diagrams"
     },
     "properties": {
-      "nothingHint": "Click an entity, a catalog or a dashboard to show its properties here. A double click on an entity opens it.",
+      "nothingHint": "Click an entity, a catalog, a diagram or a dashboard to show its properties here. A double click on an entity opens it.",
       "doubleClick": "Double click on an entity name opens it.",
       "primaryType": "Entity type",
       "kind": {
         "entity": "Entity",
         "catalog": "Catalog",
-        "dashboard": "Dashboard"
+        "dashboard": "Dashboard",
+        "diagram": "Diagram"
       }
-    }
+    },
+    "diagrams": "Diagrams",
+    "diagramsEmpty": "No diagrams yet.",
+    "diagramsEmptyHint": "The diagrams of the repository appear here while it is released for the portal.",
+    "diagramsLoadFailed": "The diagrams could not be loaded.",
+    "diagramNotFound": "Diagram not found",
+    "diagramNotFoundHint": "The diagram does not exist or is not released for the portal.",
+    "diagramLoadFailed": "The diagram could not be loaded."
   },
   "visibility": {
     "title": "Property visibility",
@@ -2596,7 +2605,8 @@
       "details": "Properties",
       "hintDelete": "Ctrl+Delete deletes the selected entity from the repository.",
       "showDetails": "Show details",
-      "showLineage": "Show lineage"
+      "showLineage": "Show lineage",
+      "hintReader": "You may view the diagram, pan and zoom, but not change it. A click or the focus selects a shape or a connection, a double click or Enter opens it."
     },
     "routing": {
       "group": "Course of the connection",
@@ -4696,7 +4706,8 @@
       "continuumAnalysis": "Continuum analysis",
       "continuumTrm": "Technical Reference Model",
       "continuumImport": "Continuum import",
-      "keptTexts": "Texts not applied"
+      "keptTexts": "Texts not applied",
+      "portalDiagram": "Portal diagram"
     },
     "title": {
       "history": "History: {name}",

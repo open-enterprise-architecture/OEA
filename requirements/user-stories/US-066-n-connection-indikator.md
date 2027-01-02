@@ -42,7 +42,7 @@ As a Data Architect, I want to see at a glance which connections in the diagram 
 
 ## Implementation Notes
 
-Realized by the change `us-066-lineage-view`: every edge of the view carries `nConnectionCount` and `nConnections` (the count per connection type), and the canvas shows one focusable indicator with `•••` and the count at the same size at every zoom (AC1 to AC3). **AC4 is open:** the web portal is not part of the change.
+Realized by the change `us-066-lineage-view`: every edge of the view carries `nConnectionCount` and `nConnections` (the count per connection type), and the canvas shows one focusable indicator with `•••` and the count at the same size at every zoom (AC1 to AC3). AC4 is realized by the change `us-187-portal-diagrams` (SCR-052).
 
 ## Technical Notes
 

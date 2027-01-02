@@ -2427,17 +2427,36 @@ components:
       type: object
       description: |
         A visible entry of a folder: a shared catalog (`catalogId`), an active entity that a shared
-        catalog lists (`entityId`) or a dashboard the reader sees (`dashboardId`: a shared one or the
-        reader's own personal one, never that of another person). `name` is the display label of the entry,
+        catalog lists (`entityId`), a diagram that is not deleted (`diagramId`) or a dashboard the reader
+        sees (`dashboardId`: a shared one or the reader's own personal one, never that of another person). `name` is the display label of the entry,
         else the current name of its target.
       required: [id, type, name]
       properties:
         id:        { type: string, format: uuid }
-        type:      { type: string, enum: [catalog, entity, dashboard] }
+        type:      { type: string, enum: [catalog, entity, diagram, dashboard] }
         catalogId: { type: string, format: uuid, description: "Set for the type `catalog`" }
+        diagramId: { type: string, format: uuid, description: "Set for the type `diagram`" }
         dashboardId: { type: string, format: uuid, description: "Set for the type `dashboard`" }
         entityId:  { type: integer, format: int32, minimum: 1, description: "Set for the type `entity`" }
         name:      { type: string }
+
+    PortalDiagramSummary:
+      type: object
+      required: [id, name, viewpointName]
+      properties:
+        id:            { type: string, format: uuid }
+        name:          { type: string }
+        description:   { type: [string, 'null'] }
+        viewpointName: { type: string }
+
+    PortalDiagramPage:
+      type: object
+      required: [items, page]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/PortalDiagramSummary' }
+        page: { $ref: '#/components/schemas/PageMeta' }
 
     PortalCatalogEntityPage:
       type: object
@@ -25382,19 +25401,44 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
+  /portal/diagrams:
+    get:
+      operationId: listPortalDiagrams
+      summary: Diagrams of the portal (SCR-050, US-187)
+      description: |
+        The diagrams of the repository that are not deleted, by name (case-insensitive), then by ID, in
+        pages of 1 to 200 (default 50), without a person. Empty while the repository is not released for the
+        portal (`getPortalReleaseSettings`). A `pageSize` outside 1-200 and a `page` below 0 answer 400. Read
+        only, not audited.
+      tags: [Portal]
+      x-oea-authorization: {"access": "permission", "permissions": ["portal:read"]}
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/PageSizeParam'
+      responses:
+        '200':
+          description: One page of diagrams
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PortalDiagramPage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
   /portal/diagrams/{id}:
     get:
       operationId: getPortalDiagramView
-      summary: Portal diagram view for embedded diagrams (SCR-051, change us-071-portal-entity-documentation)
+      summary: Portal view of a diagram (SCR-052, US-187; embedded in SCR-051, US-071)
       description: |
         The diagram of the repository as `getDiagramView` (name, version and viewpoint in
         `diagram` and `viewpoint`, shapes, edges, hierarchy lines) with the visibility of the
         reader: `collection` follows the property visibility, shapes of a deleted entity and edges
         of a deleted connection are left out, and `notes` is empty while the notes are not released
-        (`getPortalReleaseSettings`). Read only, without `ETag`, not audited. It serves the
-        OEA diagrams embedded in the chapters of the tab "Documentation" of SCR-051, which draws
-        them with pan and zoom only; a standalone viewer (SCR-052) is not part of it. An unknown or
-        deleted diagram answers 404, an ID that is no UUID 400.
+        (`getPortalReleaseSettings`). Read only, without `ETag`, not audited. It serves the page of
+        the diagram (SCR-052) and the OEA diagrams embedded in the chapters of the tab
+        "Documentation" of SCR-051. An unknown or deleted diagram answers 404, an ID that is no UUID
+        400.
       tags: [Portal]
       x-oea-authorization: {"access": "permission", "permissions": ["portal:read"]}
       parameters:

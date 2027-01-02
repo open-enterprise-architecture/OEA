@@ -2,7 +2,7 @@
 
 **ID**: US-187
 **Story Points**: 8
-**Status**: accepted
+**Status**: done
 **Sprint**: S29
 
 ## Story
@@ -56,3 +56,9 @@ As Anna – business analyst, I want to open the diagrams of the repository in t
 ## Owner Decisions
 
 - 2027-01-01: no release per diagram; a diagram is shown when its repository is released ([REQ-242](../req/REQ-242-release-for-web-portal.md))
+
+## Implementation
+
+- Implemented by: OpenSpec change `us-187-portal-diagrams`
+- Verification status: verified
+- AC4: the indicator belongs to a connection of the diagram that has further connections, as in US-066

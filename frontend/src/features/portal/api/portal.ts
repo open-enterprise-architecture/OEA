@@ -143,7 +143,16 @@ export function resolvePortalEntityNames(query: EntityNameQuery, fetchFn: typeof
   return api(fetchFn).post('/portal/entity-names', { body: { ids: query.ids, deltaIds: query.deltaIds } })
 }
 
-/** GET /portal/diagrams/{id}: the diagram of an embedded OEA diagram block; `undefined` for an unknown or deleted diagram (404). */
+/** A diagram of the portal and a page of them, without a person (US-187). */
+export type PortalDiagramSummary = components['schemas']['PortalDiagramSummary']
+export type PortalDiagramPage = components['schemas']['PortalDiagramPage']
+
+/** GET /portal/diagrams: one page of the diagrams, ordered by name; empty while the repository is not released. */
+export async function fetchPortalDiagrams(page: number, pageSize: number, fetchFn: typeof fetch = fetch): Promise<PortalDiagramPage> {
+  return orThrow(await api(fetchFn).get('/portal/diagrams', { query: { page, pageSize } }))
+}
+
+/** GET /portal/diagrams/{id}: the diagram of SCR-052 and of an embedded OEA diagram block; `undefined` for an unknown or deleted diagram (404). */
 export async function fetchPortalDiagramView(id: string, fetchFn: typeof fetch = fetch): Promise<DiagramView | undefined> {
   const outcome = await api(fetchFn).get('/portal/diagrams/{id}', { path: { id } })
   if (!outcome.ok && outcome.rejection.status === 404) {

@@ -9,7 +9,8 @@ import { chipsOf, clickChip, type AddedNConnection, type NConnectionEdits, type 
 // The panel of the n-connections of an edge (SCR-021, US-067, REQ-063; design D4 of us-066-lineage-view): the header
 // "Source → Target (type)", a chip per connection type with its count, the connections of the active chips with "Load
 // more", "Add" for holders of `entity:write` and "×" for holders of `entity:delete`. A new connection and a removal are
-// unsaved changes of the diagram; they are marked here and saved with the layout.
+// unsaved changes of the diagram; they are marked here and saved with the layout. In the web portal (US-187) `read` is the operation of
+// the portal: the panel then only reads, and a click on a name selects it for the properties panel beside.
 const props = withDefaults(defineProps<{
   diagramId: string
   /** the connection of the edge; `undefined` while the edge is not saved */
@@ -22,6 +23,7 @@ const props = withDefaults(defineProps<{
   canRemove: boolean
   edits: NConnectionEdits
   fetchFn?: typeof fetch
+  read?: typeof listEntityConnections
   /** `false` in the properties panel of the main window, which has no close button (US-170, design D7) */
   closable?: boolean
 }>(), { closable: true })
@@ -34,7 +36,7 @@ const emit = defineEmits<{
 }>()
 const { t } = useI18n()
 // a click on a name here keeps the content of the panel; a double click or Enter opens the history (US-170, design D4)
-provide(SELECT_ON_CLICK, false)
+provide(SELECT_ON_CLICK, props.read !== undefined)
 
 // ── the chips ──
 const all = computed(() => chipsOf(props.counts))
@@ -64,7 +66,7 @@ async function load(id: string) {
   const listing = listingOf(id)
   if (props.edgeConnectionId === undefined || listing.loading) return
   listing.loading = true
-  const outcome = await listEntityConnections(
+  const outcome = await (props.read ?? listEntityConnections)(
     props.edgeConnectionId,
     id,
     'outgoing',

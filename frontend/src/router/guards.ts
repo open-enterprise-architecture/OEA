@@ -25,6 +25,8 @@ const WORK_AREA = [/^\/$/, /^\/catalogs(\/[^/]+)?\/?$/]
 
 const DASHBOARDS = /^\/dashboards\/?$/
 const DASHBOARD = /^\/dashboards\/([^/]+)\/?$/
+const DIAGRAMS = /^\/diagrams\/?$/
+const DIAGRAM = /^\/diagrams\/([^/]+)\/?$/
 const ENTITY_DOCUMENTATION = /^\/entities\/([1-9]\d*)\/documentation\/([^/]+)\/?$/
 const ENTITY_HISTORY = /^\/entities\/([1-9]\d*)\/history\/?$/
 const LINEAGE = /^\/lineage\/?$/
@@ -40,8 +42,8 @@ function single(query: RouteQuery, key: string): string | undefined {
 
 /**
  * The portal for a session with portal:read and without entity:read that opens the start page,
- * the catalogs or the dashboards, or `true` to continue. A dashboard of the work area leads to the
- * same dashboard in the portal (design D4 of us-061-portal-dashboards); a documentation link of the work area (SCR-069) to the
+ * the catalogs, the dashboards or the diagrams, or `true` to continue. A dashboard or diagram of the work area leads to the
+ * same one in the portal (design D4 of us-061-portal-dashboards, US-187); a documentation link of the work area (SCR-069) to the
  * tab "Documentation" of the entity in the portal (design D5 of us-071-portal-entity-documentation); the history of an entity
  * (SCR-026) and the lineage from a start (SCR-023, query `start`) to the tabs "History" and "Lineage" of the entity in the portal
  * (design D5 of us-071-portal-entity-lineage-history). The other parameters of the work area, e.g. its back link `from`, the
@@ -53,12 +55,16 @@ export function portalTarget(path: string, me: Me | undefined, query: RouteQuery
     return '/portal'
   }
   if (permissions.has('portal:read') && !permissions.has('entity:read')) {
-    if (DASHBOARDS.test(path)) {
+    if (DASHBOARDS.test(path) || DIAGRAMS.test(path)) {
       return '/portal'
     }
     const dashboard = DASHBOARD.exec(path)
     if (dashboard) {
       return `/portal/dashboards/${dashboard[1]}`
+    }
+    const diagram = DIAGRAM.exec(path)
+    if (diagram) {
+      return `/portal/diagrams/${diagram[1]}`
     }
     const documentation = ENTITY_DOCUMENTATION.exec(path)
     if (documentation) {

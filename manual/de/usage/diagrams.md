@@ -130,7 +130,7 @@ Eine Aufgabe liest und ändert Daten; das Diagramm zeigt, welche Daten das sind 
 - **Daten verschachteln nicht:** Ein Datenobjekt oder Datenspeicher, das du in einen Pool, eine Bahn oder einen Teilprozess legst, liegt dort nur für das Layout. Seine Eltern-Entität bleibt, du wirst nicht nach *Neue Eltern?* gefragt, und ein neues wird ohne Eltern angelegt. *Kinder anzeigen* platziert keine Kinder, die als Datenobjekt gezeichnet werden, und nennt sie im Hinweis. Die API weist Eltern für eine solche Form mit `422` und `DATA_OBJECT_PARENT` ab. Ein Datenobjekt in einer Bahn einer Organisationseinheit oder Rolle erhält **keine Zuordnung**: Es ist kein Prozessschritt, sondern die Eingabe oder Ausgabe eines Schritts.
 - **Kataloge:** Datenassoziationen sind gewöhnliche Verbindungen. Ein [Katalog](./catalogs) von *BPMN-Datenobjekt* mit einem eingehenden Join über *Datenausgabeassoziation* zu *Aufgabe* zeigt die Aufgaben, die jedes Objekt ändern; ein Objekt ohne Ausgabeassoziation zeigt eine leere Zelle.
 
-Die Herkunft (Lineage) durch Prozesse und die Datenobjekte in der schreibgeschützten Portal-Zeichenfläche folgen mit späteren Änderungen.
+Das Webportal zeigt den Prozess mit seinen Datenobjekten schreibgeschützt (siehe [Diagramme im Portal](./portal#diagrams)).
 
 ## Details einer Entität {#details-of-an-entity}
 
@@ -172,7 +172,7 @@ Eine Verbindung kann selbst die Quelle weiterer Verbindungen sein, zum Beispiel 
 - **Entfernen:** Mit `entity:delete` löscht *×* die Verbindung eines Eintrags sofort (sie lässt sich wie jede gelöschte Entität wiederherstellen). Ohne diese Berechtigung hat der Bereich kein *×*, und ohne `entity:write` kein *Hinzufügen*.
 - **Grenzen:** Eine Geste fügt höchstens 500 n-Verbindungen hinzu und entfernt höchstens 500. Hat jemand eine n-Verbindung inzwischen geändert, nennt die Zeichenfläche die Person und nimmt deine Änderung zurück.
 
-Das Webportal zeigt den Kreis und den Bereich in diesem Release nicht.
+Das Webportal zeigt den Kreis und den Bereich ebenfalls, ohne *Hinzufügen* und *×* (siehe [Diagramme im Portal](./portal#diagrams)).
 
 ## Viewpoint ändern {#change-the-viewpoint}
 

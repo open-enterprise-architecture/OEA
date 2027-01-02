@@ -8,7 +8,7 @@ import { EMBEDDED_DIAGRAMS, WORK_AREA_DIAGRAMS, type EmbeddedDiagram } from '../
 // with the name of the diagram and the link "Open diagram" (design D7 of us-071-entity-documentation). The diagram is
 // loaded when the block scrolls into view; a diagram that is deleted or unknown shows "Diagram not available". The source of the
 // diagram is injected (design D4 of us-071-portal-entity-documentation): the web portal reads its own operation, draws the
-// canvas without interaction and has no "Open diagram".
+// canvas without interaction, with the released notes, and links to the page of the diagram in the portal.
 const props = defineProps<{ source: string; fetchFn?: typeof fetch }>()
 const { t } = useI18n()
 const root = ref<HTMLElement>()
@@ -62,10 +62,10 @@ onBeforeUnmount(() => observer?.disconnect())
     <template v-else-if="diagram">
       <figcaption class="flex flex-wrap items-center justify-between gap-2 border-b border-default px-3 py-2 text-sm">
         <span class="font-medium" data-testid="oea-diagram-name">{{ diagram.name }}</span>
-        <RouterLink v-if="source.openLink" :to="`/diagrams/${diagram.id}`" class="text-primary underline-offset-2 hover:underline" data-testid="oea-diagram-open">{{ t('documentation.diagram.open') }}</RouterLink>
+        <RouterLink :to="source.route(diagram.id)" class="text-primary underline-offset-2 hover:underline" data-testid="oea-diagram-open">{{ t('documentation.diagram.open') }}</RouterLink>
       </figcaption>
       <div class="h-[400px]" data-testid="oea-diagram-canvas">
-        <DiagramCanvas :view="diagram.view" :version="diagram.version" :editable="false" :interactive="source.interactive" :fetch-fn="fetchFn" />
+        <DiagramCanvas :view="diagram.view" :version="diagram.version" :editable="false" :interactive="source.interactive" show-notes :fetch-fn="fetchFn" />
       </div>
     </template>
   </figure>

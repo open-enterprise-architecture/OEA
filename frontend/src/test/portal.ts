@@ -5,6 +5,7 @@ import { entityViewApi, lineageChain, SAP, sapDetails, TYPE_SYSTEM, type EntityV
 import { historyApi } from './history'
 import type { LineageResult } from '../features/lineage/api/lineage'
 import { crmChapters, DOC_COLLECTION, type FakeChapter } from './documentation'
+import type { PortalDiagramPage, PortalDiagramSummary } from '../features/portal/api/portal'
 import type { DiagramView } from '../features/diagram/api/diagramView'
 import { BAR_WIDGET, BROKEN_WIDGET, dashboard, FILLED_DASHBOARD, INVALID_WIDGET, KPI_AND_CHARTS_DASHBOARD, KPI_WIDGET, PERSONAL_DASHBOARD, PIE_WIDGET, position, TABLE_WIDGET, widgetData } from './dashboards'
 
@@ -117,6 +118,16 @@ export function portalApi(
   }
 }
 
+/** One page of the list of diagrams, as `GET /portal/diagrams` answers it. */
+export function portalDiagramPage(diagrams: PortalDiagramSummary[], query: URLSearchParams): PortalDiagramPage {
+  const page = Number(query.get('page') ?? 0)
+  const pageSize = Number(query.get('pageSize') ?? 50)
+  return {
+    items: diagrams.slice(page * pageSize, (page + 1) * pageSize),
+    page: { page, pageSize, totalElements: diagrams.length, totalPages: Math.ceil(diagrams.length / pageSize) },
+  }
+}
+
 /** The dashboards the portal fake lists by default: two shared ones and the reader's own personal one. */
 export const PORTAL_DASHBOARDS: DashboardConfig[] = [
   FILLED_DASHBOARD,
@@ -160,6 +171,10 @@ export function portalDashboardApi(
     me?: unknown
     dashboards?: DashboardConfig[]
     recorded?: string[]
+    /** the diagrams of the list; default none */
+    diagrams?: PortalDiagramSummary[]
+    /** Answers the list of diagrams with 500 from the n-th read on (1-based). */
+    failingDiagramsFrom?: number
     /** Answers the list of dashboards with 500. */
     failingDashboards?: boolean
     /** Answers the list of catalogs with 500. */
@@ -177,9 +192,14 @@ export function portalDashboardApi(
     new Response(JSON.stringify(body), { status, headers: { 'Content-Type': status >= 400 ? 'application/problem+json' : 'application/json' } })
   const problem = (status: number, title: string) => json({ type: 'urn:oea:problem:not-found', title, status }, status)
   let reads = 0
+  let diagramReads = 0
   return async (input, init) => {
     const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://localhost')
     options.recorded?.push(url.pathname + url.search)
+    if (url.pathname === '/api/v1/portal/diagrams') {
+      diagramReads += 1
+      return options.failingDiagramsFrom !== undefined && diagramReads >= options.failingDiagramsFrom ? problem(500, 'Internal error') : json(portalDiagramPage(options.diagrams ?? [], url.searchParams))
+    }
     if (url.pathname === '/api/v1/portal/dashboards') {
       return options.failingDashboards
         ? problem(500, 'Internal error')

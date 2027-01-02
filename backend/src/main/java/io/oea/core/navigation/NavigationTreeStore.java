@@ -116,19 +116,21 @@ public class NavigationTreeStore {
 	/**
 	 * The entries the web portal shows (design D1 of us-175-portal-frame, D5 of
 	 * us-176-dashboards-in-explorer): entries of shared catalogs, of active entities whose metatype
-	 * is the primary metatype of a shared catalog, and of dashboards that are shared or owned by
-	 * {@code personId} (never those of other persons), in their manual order per folder.
-	 * Solutions, diagrams, personal catalogs and everything else are left out.
+	 * is the primary metatype of a shared catalog, of diagrams that are not deleted (US-187), and of
+	 * dashboards that are shared or owned by {@code personId} (never those of other persons), in their
+	 * manual order per folder. Solutions, personal catalogs and everything else are left out.
 	 */
 	public List<StoredVisibleItem> portalItems(long personId) {
 		return this.jdbc.query("""
 				SELECT i.id, i.tree_node_id, i.item_type, i.reference_id, i.entity_id, i.display_label, i.sort_order,
-				       coalesce(c.name, e.name, d.name), c.scope, false, i.version
+				       coalesce(c.name, e.name, d.name, g.name), c.scope, false, i.version
 				FROM tree_node_items i
 				LEFT JOIN catalogs c ON i.item_type = 'catalog' AND c.id = i.reference_id
 				LEFT JOIN entities e ON i.item_type = 'entity' AND e.id = i.entity_id
 				LEFT JOIN dashboards d ON i.item_type = 'dashboard' AND d.id = i.reference_id
+				LEFT JOIN diagrams g ON i.item_type = 'diagram' AND g.id = i.reference_id AND g.deleted_at IS NULL
 				WHERE (i.item_type = 'catalog' AND c.scope = 'instance')
+				   OR g.id IS NOT NULL
 				   OR (i.item_type = 'entity' AND e.deleted_at IS NULL
 				       AND EXISTS (SELECT 1 FROM catalogs s WHERE s.scope = 'instance' AND s.primary_metatype_id = e.metatype_id))
 				   OR (i.item_type = 'dashboard' AND (d.scope = 'instance' OR d.owner_id = ?))

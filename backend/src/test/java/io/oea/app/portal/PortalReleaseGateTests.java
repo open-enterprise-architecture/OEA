@@ -67,7 +67,8 @@ class PortalReleaseGateTests {
 		Throwable thrown = catchThrowable(() -> {
 			try {
 				Object answer = method.invoke(service, arguments);
-				assertThat(Set.of(List.of(), Optional.empty(), new EntityMentions.Names(List.of(), List.of())))
+				assertThat(Set.of(List.of(), Optional.empty(), new EntityMentions.Names(List.of(), List.of()),
+						new PortalDiagrams.Page(List.of(), 1, 1, 0, 0)))
 					.contains(answer);
 			}
 			catch (InvocationTargetException ex) {

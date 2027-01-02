@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import type { CatalogSummary } from '../../catalog/api/catalogs'
 import type { DashboardSummary } from '../../dashboard/api/dashboards'
 import { fetchPortalCatalogs, fetchPortalDashboards } from '../api/portal'
+import { appendDiagrams, DIAGRAM_PAGE_SIZE, readDiagrams, type DiagramList } from '../state/portalExplorer'
 import { rateLimitMessage, RequestRejected } from '../../../shared/api/problem'
 import { label, labelKeys } from '../../../i18n/labels'
 import { refreshSession, session } from '../../../shared/state/session'
@@ -11,11 +12,12 @@ import { useIds } from '../../../shared/workspace/ids'
 import { useRefreshWhenShown } from '../../../shared/workspace/refresh'
 import { RetryLater, useLiveView } from '../../../shared/live/useLiveView'
 
-const ids = useIds(['portal-catalogs', 'portal-dashboards'])
+const ids = useIds(['portal-catalogs', 'portal-diagrams', 'portal-dashboards'])
 // The portal home page (SCR-050; design D7 of s9-portal-catalogs): the shared catalogs for every
 // reader with portal:read. Personal catalogs never appear here. The section "Dashboards" lists the
 // shared dashboards and the reader's own personal ones (design D4 of us-061-portal-dashboards);
-// both lists load independently, so a failure of one does not hide the other.
+// the section "Diagrams" lists the diagrams in pages of 50 (US-187). The lists load independently, so a failure of one does not
+// hide the others.
 const props = defineProps<{ fetchFn?: typeof fetch }>()
 const { t } = useI18n()
 
@@ -25,6 +27,11 @@ const failure = ref<string>()
 const dashboards = ref<DashboardSummary[]>([])
 const dashboardsLoaded = ref(false)
 const dashboardsFailure = ref<string>()
+
+const diagrams = ref<DiagramList>()
+const diagramsLoaded = ref(false)
+const diagramsFailure = ref<string>()
+const diagramsMore = ref(false)
 
 const canRead = computed(() => session.me?.permissions.some((entry) => entry.permission === 'portal:read') ?? false)
 
@@ -36,6 +43,33 @@ async function loadCatalogs() {
       rateLimitMessage(error instanceof RequestRejected ? error.rejection : undefined) ?? t('portal.loadFailed')
   } finally {
     loaded.value = true
+  }
+}
+
+const diagramsMessage = (error: unknown) => rateLimitMessage(error instanceof RequestRejected ? error.rejection : undefined) ?? t('portal.diagramsLoadFailed')
+
+async function loadDiagrams() {
+  try {
+    diagrams.value = await readDiagrams(1, props.fetchFn)
+  } catch (error) {
+    diagramsFailure.value = diagramsMessage(error)
+  } finally {
+    diagramsLoaded.value = true
+  }
+}
+
+/** "Load more": a failure keeps what is shown and shows the message below it. */
+async function moreDiagrams() {
+  const list = diagrams.value
+  if (!list || diagramsMore.value) return
+  diagramsMore.value = true
+  diagramsFailure.value = undefined
+  try {
+    await appendDiagrams(list, props.fetchFn)
+  } catch (error) {
+    diagramsFailure.value = diagramsMessage(error)
+  } finally {
+    diagramsMore.value = false
   }
 }
 
@@ -52,21 +86,22 @@ async function loadDashboards() {
 
 /** The refresh: a failure keeps what is shown and shows no message (design D8). */
 async function readAgain(current: () => boolean) {
-  const [nextCatalogs, nextDashboards] = await Promise.all([fetchPortalCatalogs(props.fetchFn), fetchPortalDashboards(props.fetchFn)])
+  const [nextCatalogs, nextDiagrams, nextDashboards] = await Promise.all([fetchPortalCatalogs(props.fetchFn), readDiagrams(diagrams.value?.page ?? 1, props.fetchFn), fetchPortalDashboards(props.fetchFn)])
   if (!current()) return
   catalogs.value = nextCatalogs
+  diagrams.value = nextDiagrams
   dashboards.value = nextDashboards
 }
 useRefreshWhenShown(readAgain)
-// the release of the repository for the portal changes what both lists show (us-186-portal-release)
+// the release of the repository for the portal changes what the lists show (us-186-portal-release)
 useLiveView({
   concerns: (event) => event.type === 'access_changed',
-  busy: () => !loaded.value || !dashboardsLoaded.value,
+  busy: () => !loaded.value || !diagramsLoaded.value || diagramsMore.value || !dashboardsLoaded.value,
   async reload() {
     if (!canRead.value) return 0
     try {
       await readAgain(() => true)
-      return 2
+      return 2 + (diagrams.value?.page ?? 1)
     } catch (error) {
       if (error instanceof RequestRejected && error.rejection.status === 429) throw new RetryLater((error.rejection.retryAfterSeconds ?? 30) * 1000)
       throw error
@@ -78,10 +113,11 @@ onMounted(async () => {
   await refreshSession(props.fetchFn)
   if (!canRead.value) {
     loaded.value = true
+    diagramsLoaded.value = true
     dashboardsLoaded.value = true
     return
   }
-  await Promise.all([loadCatalogs(), loadDashboards()])
+  await Promise.all([loadCatalogs(), loadDiagrams(), loadDashboards()])
 })
 </script>
 
@@ -133,6 +169,32 @@ onMounted(async () => {
           :description="t('portal.emptyHint')"
         />
       </template>
+    </section>
+
+    <section v-if="canRead && diagramsLoaded" class="flex flex-col gap-3" :aria-labelledby="ids['portal-diagrams']">
+      <h2 :id="ids['portal-diagrams']" class="text-lg font-semibold text-highlighted">{{ t('portal.diagrams') }}</h2>
+      <ul v-if="diagrams && diagrams.items.length > 0" data-testid="portal-diagram-list" class="divide-y divide-default rounded-lg border border-default">
+        <li v-for="diagram in diagrams.items" :key="diagram.id">
+          <RouterLink :to="`/portal/diagrams/${diagram.id}`" data-testid="portal-diagram-item" class="flex flex-col px-4 py-3 hover:bg-elevated">
+            <span class="font-medium text-highlighted">{{ diagram.name }}</span>
+            <span v-if="diagram.description" class="text-sm text-muted">{{ diagram.description }}</span>
+            <span class="text-sm text-muted">{{ diagram.viewpointName }}</span>
+          </RouterLink>
+        </li>
+      </ul>
+      <UEmpty v-else-if="!diagramsFailure" data-testid="portal-diagrams-empty" icon="i-lucide-workflow" :title="t('portal.diagramsEmpty')" :description="t('portal.diagramsEmptyHint')" />
+      <UAlert v-if="diagramsFailure" data-testid="portal-diagrams-failure" color="error" variant="subtle" :description="diagramsFailure" />
+      <UButton
+        v-if="diagrams && diagrams.page * DIAGRAM_PAGE_SIZE < diagrams.total"
+        data-testid="portal-diagrams-load-more"
+        class="self-start"
+        size="sm"
+        color="neutral"
+        variant="outline"
+        :loading="diagramsMore"
+        :label="t('browser.loadMore')"
+        @click="moreDiagrams"
+      />
     </section>
 
     <section v-if="canRead && dashboardsLoaded" class="flex flex-col gap-3" :aria-labelledby="ids['portal-dashboards']">

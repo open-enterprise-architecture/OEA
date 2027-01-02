@@ -158,4 +158,13 @@ describe('PortalTree', () => {
     expect(router.currentRoute.value.path).toBe(`/portal/dashboards/${DASHBOARD_ID}`)
     expect(link.attributes('aria-current')).toBe('true')
   })
+
+  it('selects and opens a diagram with one click', async () => {
+    const root = { ...FRAME_TREE, items: [{ id: 'f2000000-0000-4000-8000-00000000000a', type: 'diagram' as const, diagramId: 'e5', name: 'Order Process' }] }
+    const { wrapper, router } = await mountTree(portalFrameApi({ root }))
+    await wrapper.get('[data-item-type="diagram"] [data-testid="portal-tree-item-link"]').trigger('click')
+    await flushPromises()
+    expect(selectionState.current).toMatchObject({ kind: 'diagram', id: 'e5', name: 'Order Process' })
+    expect(router.currentRoute.value.path).toBe('/portal/diagrams/e5')
+  })
 })

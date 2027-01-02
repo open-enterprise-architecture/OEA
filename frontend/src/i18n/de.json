@@ -1642,7 +1642,7 @@
   },
   "portal": {
     "title": "Portal",
-    "intro": "Die geteilten Kataloge und Dashboards des Architektur-Repositorys, schreibgeschützt.",
+    "intro": "Die geteilten Kataloge, Diagramme und Dashboards des Architektur-Repositorys, schreibgeschützt.",
     "catalogs": "Geteilte Kataloge",
     "empty": "Noch keine geteilten Kataloge",
     "emptyHint": "Geteilte Kataloge erscheinen hier, sobald jemand einen anlegt und das Repository für das Portal freigegeben ist.",
@@ -1687,18 +1687,27 @@
       "loadFailed": "Das Portal konnte nicht geladen werden.",
       "entitiesFailed": "Die Entitäten konnten nicht geladen werden.",
       "noEntities": "Keine Entitäten.",
-      "treeEmpty": "Im Navigationsbaum gibt es noch nichts anzuzeigen."
+      "treeEmpty": "Im Navigationsbaum gibt es noch nichts anzuzeigen.",
+      "diagrams": "Diagramme"
     },
     "properties": {
-      "nothingHint": "Klicke auf eine Entität, einen Katalog oder ein Dashboard, um die Eigenschaften hier zu sehen. Ein Doppelklick auf eine Entität öffnet sie.",
+      "nothingHint": "Klicke auf eine Entität, einen Katalog, ein Diagramm oder ein Dashboard, um die Eigenschaften hier zu sehen. Ein Doppelklick auf eine Entität öffnet sie.",
       "doubleClick": "Ein Doppelklick auf den Namen einer Entität öffnet sie.",
       "primaryType": "Entitätstyp",
       "kind": {
         "entity": "Entität",
         "catalog": "Katalog",
-        "dashboard": "Dashboard"
+        "dashboard": "Dashboard",
+        "diagram": "Diagramm"
       }
-    }
+    },
+    "diagrams": "Diagramme",
+    "diagramsEmpty": "Noch keine Diagramme.",
+    "diagramsEmptyHint": "Die Diagramme des Repositorys erscheinen hier, solange es für das Portal freigegeben ist.",
+    "diagramsLoadFailed": "Die Diagramme konnten nicht geladen werden.",
+    "diagramNotFound": "Diagramm nicht gefunden",
+    "diagramNotFoundHint": "Das Diagramm existiert nicht oder ist nicht für das Portal freigegeben.",
+    "diagramLoadFailed": "Das Diagramm konnte nicht geladen werden."
   },
   "visibility": {
     "title": "Sichtbarkeit von Eigenschaften",
@@ -2596,7 +2605,8 @@
       "details": "Eigenschaften",
       "hintDelete": "Strg+Entf löscht die gewählte Entität aus dem Repository.",
       "showDetails": "Details anzeigen",
-      "showLineage": "Herkunft anzeigen"
+      "showLineage": "Herkunft anzeigen",
+      "hintReader": "Du kannst das Diagramm ansehen, verschieben und zoomen, aber nicht ändern. Ein Klick oder der Fokus wählt eine Form oder eine Verbindung aus, ein Doppelklick oder Enter öffnet sie."
     },
     "routing": {
       "group": "Verlauf der Verbindung",
@@ -4696,7 +4706,8 @@
       "continuumAnalysis": "Continuum-Analyse",
       "continuumTrm": "Technisches Referenzmodell",
       "continuumImport": "Continuum-Import",
-      "keptTexts": "Nicht übernommene Texte"
+      "keptTexts": "Nicht übernommene Texte",
+      "portalDiagram": "Portal-Diagramm"
     },
     "title": {
       "history": "Historie: {name}",

@@ -12,7 +12,7 @@ import PropertyValueText from '../../../shared/components/PropertyValueText.vue'
 import { backgroundFetch } from '../../../shared/live/backgroundFetch'
 import { RetryLater, useLiveView } from '../../../shared/live/useLiveView'
 import type { EntitySelection, ObjectSelection } from '../../../shared/state/selection'
-import { fetchPortalCatalogs, fetchPortalDashboards, fetchPortalEntity } from '../api/portal'
+import { fetchPortalCatalogs, fetchPortalDashboards, fetchPortalDiagramView, fetchPortalEntity, type PortalDiagramSummary } from '../api/portal'
 
 // The properties panel of the portal (US-175, design D6 of us-175-portal-frame): the selected entity, catalog or dashboard as the portal
 // returns it, with "Open", and without an input or an action that changes data. A value the reader may not read shows as "Restricted";
@@ -27,22 +27,24 @@ provide(SELECT_ON_CLICK, false)
 provide(ENTITY_DETAILS_ENABLED, false)
 provide(PORTAL_ENTITY_LINK, true)
 
-type Kind = 'entity' | 'catalog' | 'dashboard' | 'unknown'
+type Kind = 'entity' | 'catalog' | 'diagram' | 'dashboard' | 'unknown'
 const kind = computed<Kind>(() => {
   const subject = props.subject
   if (subject.kind === 'entity') return subject.entityId !== undefined && subject.deltaId === undefined ? 'entity' : 'unknown'
-  return subject.kind === 'catalog' || subject.kind === 'dashboard' ? subject.kind : 'unknown'
+  return ['catalog', 'diagram', 'dashboard'].includes(subject.kind) ? subject.kind : 'unknown'
 })
 const objectId = computed(() => (props.subject.kind === 'entity' ? String(props.subject.entityId) : (props.subject as ObjectSelection).id))
 const route = computed(() => {
   if (kind.value === 'entity') return `/portal/entities/${objectId.value}`
   if (kind.value === 'catalog') return `/portal/catalogs/${encodeURIComponent(objectId.value)}`
+  if (kind.value === 'diagram') return `/portal/diagrams/${encodeURIComponent(objectId.value)}`
   return `/portal/dashboards/${encodeURIComponent(objectId.value)}`
 })
 
 const state = ref<'idle' | 'loading' | 'ready' | 'failed' | 'gone'>('idle')
 const entity = ref<EntityDetails>()
 const catalog = ref<CatalogSummary>()
+const diagram = ref<PortalDiagramSummary>()
 const dashboard = ref<DashboardSummary>()
 let generation = 0
 
@@ -62,13 +64,18 @@ async function read(fetchFn?: typeof fetch): Promise<'found' | 'gone'> {
     catalog.value = (await fetchPortalCatalogs(fetchFn)).find((entry) => entry.id === id)
     return catalog.value ? 'found' : 'gone'
   }
+  if (kind.value === 'diagram') {
+    const view = await fetchPortalDiagramView(id, fetchFn)
+    diagram.value = view && { id: view.diagram.id, name: view.diagram.name, description: view.diagram.description, viewpointName: view.viewpoint.name }
+    return diagram.value ? 'found' : 'gone'
+  }
   dashboard.value = (await fetchPortalDashboards(fetchFn)).find((entry) => entry.id === id)
   return dashboard.value ? 'found' : 'gone'
 }
 
 async function load() {
   const current = ++generation
-  entity.value = catalog.value = dashboard.value = undefined
+  entity.value = catalog.value = diagram.value = dashboard.value = undefined
   if (kind.value === 'unknown') {
     state.value = 'gone'
     return
@@ -91,7 +98,7 @@ watch(
     if (!visible) {
       generation += 1
       loaded = false
-      entity.value = catalog.value = dashboard.value = undefined
+      entity.value = catalog.value = diagram.value = dashboard.value = undefined
       state.value = 'idle'
       return
     }
@@ -110,7 +117,8 @@ useLiveView({
       if (event.all) return true
       if (kind.value === 'entity') return event.entities.some((entry) => String(entry.id) === objectId.value)
       if (kind.value === 'catalog') return event.catalogs.includes(objectId.value)
-      return event.dashboards.includes(objectId.value)
+      // a changed diagram names no ID here; its page reads it again
+      return kind.value === 'dashboard' && event.dashboards.includes(objectId.value)
     }
     return event.type === 'metamodel_updated' || event.type === 'access_changed'
   },
@@ -129,8 +137,8 @@ useLiveView({
   },
 })
 
-const name = computed(() => entity.value?.name ?? catalog.value?.name ?? dashboard.value?.name ?? props.subject.name)
-const description = computed(() => (kind.value === 'entity' ? entity.value?.description : dashboard.value?.description) ?? '')
+const name = computed(() => entity.value?.name ?? catalog.value?.name ?? diagram.value?.name ?? dashboard.value?.name ?? props.subject.name)
+const description = computed(() => (kind.value === 'entity' ? entity.value?.description : (diagram.value ?? dashboard.value)?.description) ?? '')
 
 function open() {
   void router.push(route.value)
@@ -172,6 +180,12 @@ function open() {
       <dl v-else-if="catalog" class="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-2" data-testid="portal-properties-catalog">
         <dt class="text-muted">{{ t('portal.properties.primaryType') }}</dt>
         <dd data-testid="portal-properties-primary">{{ label(labelKeys.metatype(catalog.primaryMetatypeId), catalog.primaryMetatypeName) }}</dd>
+      </dl>
+      <dl v-else-if="diagram" class="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-2" data-testid="portal-properties-diagram">
+        <dt class="text-muted">{{ t('mainWindow.properties.description') }}</dt>
+        <dd data-testid="portal-properties-description">{{ description || t('mainWindow.properties.noDescription') }}</dd>
+        <dt class="text-muted">{{ t('mainWindow.properties.viewpoint') }}</dt>
+        <dd data-testid="portal-properties-viewpoint">{{ diagram.viewpointName }}</dd>
       </dl>
       <dl v-else-if="dashboard" class="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-2" data-testid="portal-properties-dashboard">
         <dt class="text-muted">{{ t('mainWindow.properties.description') }}</dt>

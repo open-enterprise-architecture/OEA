@@ -9,6 +9,7 @@ import { clearSelection, selectionState } from '../../../shared/state/selection'
 import { session } from '../../../shared/state/session'
 import { INVENTORY_ID, ME_PORTAL_READER, PORTAL_DASHBOARDS, SHARED_CATALOGS } from '../../../test/portal'
 import { FRAME_ENTITIES, portalFrameApi } from '../../../test/portalFrame'
+import { manyDiagrams } from '../../../test/portalDiagram'
 import { testRouter } from '../../../test/router'
 import PortalBrowser from './PortalBrowser.vue'
 
@@ -35,8 +36,8 @@ async function mountBrowser(fetchFn: typeof fetch = portalFrameApi()) {
   return { wrapper, router }
 }
 
-const label = (wrapper: VueWrapper, category: 'catalogs' | 'dashboards') => wrapper.get(`[data-category="${category}"] [data-testid="portal-category-label"]`)
-const toggle = (wrapper: VueWrapper, category: 'catalogs' | 'dashboards') => wrapper.get(`[data-category="${category}"] [data-testid="portal-toggle"]`)
+const label = (wrapper: VueWrapper, category: 'catalogs' | 'diagrams' | 'dashboards') => wrapper.get(`[data-category="${category}"] [data-testid="portal-category-label"]`)
+const toggle = (wrapper: VueWrapper, category: 'catalogs' | 'diagrams' | 'dashboards') => wrapper.get(`[data-category="${category}"] [data-testid="portal-toggle"]`)
 const entityNames = (wrapper: VueWrapper) => wrapper.findAll('[data-testid="portal-entity-link"]').map((entity) => entity.text())
 const hint = (overrides: Partial<Extract<LiveEvent, { type: 'changes' }>>): LiveEvent => ({ type: 'changes', entities: [], catalogs: [], dashboards: [], solutions: [], all: false, ...overrides })
 const reads = (part: string) => calls.filter((call) => call.path.includes(part))
@@ -140,6 +141,29 @@ describe('PortalBrowser', () => {
     await flushPromises()
     expect(selectionState.current).toMatchObject({ kind: 'dashboard', id: PORTAL_DASHBOARDS[0]!.id })
     expect(router.currentRoute.value.path).toBe(`/portal/dashboards/${PORTAL_DASHBOARDS[0]!.id}`)
+  })
+
+  it.each([
+    [50, 50, false],
+    [51, 50, true],
+  ])('lists %i diagrams in pages of 50 and opens one with a click', async (count, shown, more) => {
+    const { wrapper, router } = await mountBrowser(portalFrameApi({ diagrams: manyDiagrams(count) }))
+    expect(label(wrapper, 'diagrams').text()).toBe(`Diagrams (${count})`)
+    await toggle(wrapper, 'diagrams').trigger('click')
+    const links = () => wrapper.findAll('[data-testid="portal-diagram-link"]')
+    expect(links()).toHaveLength(shown)
+    expect(wrapper.find('[data-testid="portal-diagrams-more"]').exists()).toBe(more)
+    if (more) {
+      await wrapper.get('[data-testid="portal-diagrams-more"]').trigger('click')
+      await flushPromises()
+      expect(links()).toHaveLength(count)
+      expect(wrapper.find('[data-testid="portal-diagrams-more"]').exists()).toBe(false)
+    }
+    await links()[0]!.trigger('click')
+    await flushPromises()
+    const first = manyDiagrams(1)[0]!
+    expect(selectionState.current).toMatchObject({ kind: 'diagram', id: first.id })
+    expect(router.currentRoute.value.path).toBe(`/portal/diagrams/${first.id}`)
   })
 
   it('selects an entity with a click and Space, and opens its portal view with a double click and Enter', async () => {

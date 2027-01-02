@@ -9,6 +9,7 @@ import { clearBrowser, clearTree, sidebarTab } from '../shared/state/navigation'
 import { session } from '../shared/state/session'
 import { ME_PORTAL_READER, INVENTORY_ID, portalApi, portalDashboardApi } from '../test/portal'
 import { expectMenuEntry } from '../test/menuEntry'
+import { PROCESS_SUMMARY } from '../test/portalDiagram'
 import { withPortalFrame } from '../test/portalFrame'
 
 // SCR-050 Portal home page (UC-06, UC-07; s9-portal-catalogs, us-061-portal-dashboards): the shared
@@ -48,10 +49,11 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const Overview: Story = {
-  ...screen('home', portalDashboardApi()),
+  ...screen('home', portalDashboardApi({ diagrams: [PROCESS_SUMMARY] })),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(await canvas.findByRole('link', { name: /Application Inventory/ })).toBeInTheDocument()
+    await expect(canvas.getByRole('link', { name: /Order Process/ })).toBeInTheDocument()
     await expect(canvas.getByRole('heading', { name: 'Dashboards' })).toBeInTheDocument()
     await expect(canvas.getByRole('link', { name: /IT Investment Planning/ })).toBeInTheDocument()
     await expect(canvas.getByText('Personal')).toBeInTheDocument()

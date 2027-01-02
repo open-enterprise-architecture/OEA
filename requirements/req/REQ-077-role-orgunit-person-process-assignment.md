@@ -4,9 +4,9 @@ title: Assign roles, organizational units and persons to process elements
 type: functional
 priority: must
 status: accepted
-version: 0.4.0
+version: 0.5.0
 created: 2026-06-26
-last_updated: 2026-12-31
+last_updated: 2027-01-02
 author: requirements-engineer
 references:
   use_cases:
@@ -39,7 +39,7 @@ The system MUST make it possible, directly in the process diagram, to:
 
 All assignments are stored as `ArchitectureEntity` connections in the shared ID space and are analyzable via catalog queries. The connection types and the entity types "Organizational Unit", "Role" and "Person" come with the starter package `oea-starter-organization`; the instance setting "organization model" says which metatypes play these parts. Each connection type allows any element as its source, so that any object, a TOGAF object for example, can name its responsible persons ("Responsible" names persons only). Responsibilities are connections to entities, never to accounts.
 
-Realized by the change `us-075-lane-assignments` (owner decisions 2026-11-27), except AC9, which follows with the portal diagram view (SCR-054).
+Realized by the change `us-075-lane-assignments` (owner decisions 2026-11-27), except AC9, which the change `us-187-portal-diagrams` realizes (SCR-052).
 
 ## Rationale
 
@@ -167,9 +167,9 @@ An assignment is a connection without an edge: it is saved with "Save" in the la
 ## Implementation
 
 - ADR(s): –
-- Implemented by: change `us-075-lane-assignments` (S17); AC9 follows with the portal diagram view (SCR-054)
+- Implemented by: change `us-075-lane-assignments` (S17); AC9: change `us-187-portal-diagrams` (S29)
 - Tests: `bpmn-assignments.feature`, `DiagramAssignmentTests`, `OrganizationStarterPackageTests`, `OrganizationModelTests`, `PersonLinkMappingTests`, `DiagramAssignments.spec.ts`, `assignments.spec.ts`, the stories `LaneAssignments`, `UserTaskPerson` and `RoleLanes` of SCR-021
-- Verification status: verified (AC1–AC8)
+- Verification status: verified (AC1–AC9)
 
 ## Change History
 
@@ -178,3 +178,4 @@ An assignment is a connection without an edge: it is saved with "Save" in the la
 | 0.1.0 | 2026-06-26 | requirements-engineer | Initial draft |
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `metamodel` added |
 | 0.4.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `diagram` added |
+| 0.5.0 | 2027-01-02 | Change us-187-portal-diagrams | AC9: units, roles and persons in the web portal (SCR-052) |

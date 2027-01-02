@@ -185,8 +185,8 @@ class PortalTreeTests {
 	}
 
 	@Test
-	void solutionAndDiagramAreMissing() {
-		UUID folder = folder("Only Hidden " + suffix(), this.root);
+	void aSolutionIsMissingAndADiagramIsShownUntilItIsDeleted() {
+		UUID folder = folder("Target State " + suffix(), this.root);
 		String solution = solution("Hidden Solution " + suffix());
 		this.jdbc.update("""
 				INSERT INTO tree_node_items (tree_node_id, item_type, reference_id, created_by)
@@ -197,14 +197,20 @@ class PortalTreeTests {
 		String diagram = this.jdbc.queryForObject("""
 				INSERT INTO diagrams (id, name, viewpoint_id, created_by, updated_by)
 				VALUES (gen_random_uuid(), ?, ?::uuid, ?, ?) RETURNING id::text""", String.class,
-				"Hidden Diagram " + suffix(), viewpoint, this.kurtId, this.kurtId);
+				"Context View " + suffix(), viewpoint, this.kurtId, this.kurtId);
 		this.jdbc.update("""
 				INSERT INTO tree_node_items (tree_node_id, item_type, reference_id, created_by)
 				VALUES (?, 'diagram', ?::uuid, ?)""", folder, diagram, this.kurtId);
 		MvcTestResult result = get(TREE, this.petra);
-		assertThat(content(result)).doesNotContain("Only Hidden").doesNotContain("Hidden Solution")
-			.doesNotContain("Hidden Diagram");
-		assertThat(body(result).path("root").isNull()).isTrue();
+		assertThat(content(result)).doesNotContain("Hidden Solution");
+		JsonNode items = ok(result).path("root").path("folders").path(0).path("items");
+		assertThat(items).hasSize(1);
+		assertThat(items.path(0).path("type").asString()).isEqualTo("diagram");
+		assertThat(items.path(0).path("diagramId").asString()).isEqualTo(diagram);
+		assertThat(items.path(0).path("name").asString()).startsWith("Context View");
+		this.jdbc.update("UPDATE diagrams SET deleted_at = now(), deleted_by = ? WHERE id = ?::uuid", this.kurtId,
+				diagram);
+		assertThat(ok(get(TREE, this.petra)).path("root").isNull()).isTrue();
 	}
 
 	@Test

@@ -17,7 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * The navigation tree as the web portal shows it (design D1 of us-175-portal-frame, REQ-220):
- * entries of shared catalogs, of active entities that a shared catalog lists and of the dashboards
+ * entries of shared catalogs, of active entities that a shared catalog lists, of diagrams (US-187) and of the dashboards
  * the reader sees (US-176, D5), in the manual order. A folder without such an entry in it or below
  * is left out, the root included. The answer holds no position, version or count, because a gap or
  * a number would tell that something is missing. The rule is applied before the answer is built; the tree of the client stays unchanged.
@@ -30,6 +30,9 @@ public class PortalTree {
 
 	/** Item type of an entity entry. */
 	public static final String ENTITY = NavigationTreeStore.ENTITY;
+
+	/** Item type of a diagram entry. */
+	public static final String DIAGRAM = NavigationTreeStore.DIAGRAM;
 
 	/** Item type of a dashboard entry. */
 	public static final String DASHBOARD = NavigationTreeStore.DASHBOARD;
@@ -59,9 +62,10 @@ public class PortalTree {
 
 	/**
 	 * A visible entry: {@code catalogId} for a catalog, {@code entityId} for an entity,
-	 * {@code dashboardId} for a dashboard, else {@code null}.
+	 * {@code diagramId} for a diagram, {@code dashboardId} for a dashboard, else {@code null}.
 	 */
-	public record Item(UUID id, String type, UUID catalogId, Integer entityId, UUID dashboardId, String name) {
+	public record Item(UUID id, String type, UUID catalogId, Integer entityId, UUID diagramId, UUID dashboardId,
+			String name) {
 	}
 
 	/** A folder with a visible entry in it or below. */
@@ -119,9 +123,11 @@ public class PortalTree {
 
 	private static Item entry(StoredVisibleItem item) {
 		return switch (item.itemType()) {
-			case CATALOG -> new Item(item.id(), item.itemType(), item.referenceId(), null, null, shown(item));
-			case DASHBOARD -> new Item(item.id(), item.itemType(), null, null, item.referenceId(), shown(item));
-			default -> new Item(item.id(), item.itemType(), null, item.entityId(), null, shown(item));
+			case CATALOG -> new Item(item.id(), item.itemType(), item.referenceId(), null, null, null,
+					shown(item));
+			case DIAGRAM -> new Item(item.id(), item.itemType(), null, null, item.referenceId(), null, shown(item));
+			case DASHBOARD -> new Item(item.id(), item.itemType(), null, null, null, item.referenceId(), shown(item));
+			default -> new Item(item.id(), item.itemType(), null, item.entityId(), null, null, shown(item));
 		};
 	}
 

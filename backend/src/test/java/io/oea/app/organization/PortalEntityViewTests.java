@@ -151,6 +151,21 @@ class PortalEntityViewTests {
 			.isEqualTo(Instant.parse("2026-02-03T11:30:00Z"));
 	}
 
+	// US-187 AC4: the connections that start at a connection, for the panel of SCR-052
+	@Test
+	void theConnectionsOfAConnectionAreListed() {
+		int flow = connection("Data Flow", entity("Application Component", "CRM System"),
+				entity("Application Component", "Sales Portal"));
+		int carries = connection("Data Flow", flow, entity("Application Component", "Customer Master"));
+		JsonNode items = this.api
+			.ok(this.api.get(PORTAL + flow + "/connections?metatypeId=" + type("Data Flow") + "&direction=outgoing",
+					this.petra))
+			.path("items");
+		assertThat(items).hasSize(1);
+		assertThat(items.path(0).path("id").asInt()).isEqualTo(carries);
+		assertThat(items.path(0).path("otherEnd").path("name").asString()).isEqualTo("Customer Master");
+	}
+
 	@Test
 	@Order(4)
 	void aConnectionEntityHasItsEnds() {

@@ -20,7 +20,7 @@ Du entscheidest, ob das [Portal](../usage/portal) das Repository zeigt. Dafür b
 
 ## Ohne Freigabe
 
-- Das Portal zeigt niemandem einen Katalog, ein Dashboard oder einen Ordner, und die Adresse eines Katalogs, eines Dashboards, einer Entität oder eines Diagramms im Portal meldet, dass nichts gefunden wurde. Das gilt auch für Leute, die in der Anwendung arbeiten können.
+- Das Portal zeigt niemandem einen Katalog, ein Diagramm, ein Dashboard oder einen Ordner, und die Adresse eines Katalogs, eines Dashboards, einer Entität oder eines Diagramms im Portal meldet, dass nichts gefunden wurde. Das gilt auch für Leute, die in der Anwendung arbeiten können.
 - Die Anwendung selbst ändert sich nicht: Wer `entity:read` hat, sieht dort alles wie bisher.
 
 Eine Änderung wirkt sofort. Offene Seiten des Portals folgen ohne Neuladen.

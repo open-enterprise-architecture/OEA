@@ -35,13 +35,13 @@ Trace: US-175 AC1, AC4, REQ-219, design D3
 
 ### Requirement: Navigation tree of the portal
 
-With `portal:read`, the system SHALL answer the navigation tree with the entries of shared catalogs, shared and own dashboards and active entities that a shared catalog lists, in manual order. A folder without such an entry in it or below SHALL be left out, the root included. The answer SHALL NOT contain any other entry, its name, a count, a position or a version.
+With `portal:read`, the system SHALL answer the navigation tree with the entries of shared catalogs, diagrams, shared and own dashboards and active entities that a shared catalog lists, in manual order. A folder without such an entry in it or below SHALL be left out, the root included. The answer SHALL NOT contain any other entry, its name, a count, a position or a version.
 
-Trace: US-175 AC2, AC5, US-176 AC4, REQ-220, REQ-221, owner decisions 2026-12-25, D1 of us-175-portal-frame
+Trace: US-175 AC2, AC5, US-176 AC4, US-187 AC1, REQ-220, REQ-221, owner decisions 2026-12-25, D1 of us-175-portal-frame
 
 #### Scenario: Folder without visible content
 
-- **GIVEN** the folder "Project Falcon" holds a solution, a diagram and Kurt's personal catalog
+- **GIVEN** the folder "Project Falcon" holds a solution, a deleted diagram and Kurt's personal catalog
 - **WHEN** Petra reads the tree of the portal
 - **THEN** the answer contains neither "Project Falcon" nor one of its entries
 
@@ -69,7 +69,7 @@ Trace: US-175 AC2, AC5, US-176 AC4, REQ-220, REQ-221, owner decisions 2026-12-25
 
 #### Scenario: Nothing visible
 
-- **GIVEN** the tree holds no shared catalog, no entity of one and no dashboard Petra may see
+- **GIVEN** the tree holds no shared catalog, no entity of one, no diagram and no dashboard Petra may see
 - **WHEN** Petra reads the tree of the portal
 - **THEN** the answer has no root and no folder name
 
@@ -95,6 +95,12 @@ Trace: US-175 AC2, AC5, US-176 AC4, REQ-220, REQ-221, owner decisions 2026-12-25
 - **WHEN** Petra clicks "IT Costs" in the navigation tree
 - **THEN** the portal view of the dashboard opens, and the properties panel shows it
 
+#### Scenario: Diagram in the tree
+
+- **GIVEN** "Target State" holds only the diagram "Order Process"
+- **WHEN** Petra reads the tree of the portal, and again after the diagram is deleted
+- **THEN** it has "Target State" with "Order Process" first, and neither of them afterwards
+
 ### Requirement: Entities of a shared catalog
 
 With `portal:read`, the system SHALL answer ID and name of the active entities of a shared catalog, ordered by name ignoring case and then ID, page by page with 1 to 200 per page and 50 by default, and with their total. They SHALL be the entities the rows of the catalog show in the portal. A personal or unknown catalog SHALL answer 404.
@@ -119,9 +125,9 @@ Trace: US-175 AC2, AC5, REQ-220, owner decision 2026-12-25, design D2
 
 ### Requirement: Explorer of the portal
 
-The explorer of the portal SHALL have the tabs "Browser", with the shared catalogs and the shared and own dashboards, their numbers and the entities of each catalog in pages of 50, and "Navigation tree", without any action on folders or entries. A click on a catalog or dashboard SHALL select and open it. The explorer SHALL follow changes of others and keep what is expanded.
+The explorer of the portal SHALL have the tabs "Browser", with the shared catalogs, the diagrams and the shared and own dashboards, their numbers, and diagrams and the entities of a catalog in pages of 50, and "Navigation tree", without any action on folders or entries. A click on a catalog, diagram or dashboard SHALL select and open it. The explorer SHALL follow changes of others and keep what is expanded.
 
-Trace: US-175 AC2, REQ-220, REQ-130, REQ-198, design D4
+Trace: US-175 AC2, US-187 AC1, REQ-220, REQ-130, REQ-198, design D4
 
 #### Scenario: Expand a catalog
 
@@ -146,6 +152,12 @@ Trace: US-175 AC2, REQ-220, REQ-130, REQ-198, design D4
 - **WHEN** Petra opens the tab "Navigation tree" and the tree holds nothing for her
 - **THEN** it says so, without the name of a folder
 
+#### Scenario: Diagrams
+
+- **GIVEN** the repository has 51 diagrams
+- **WHEN** Petra expands "Diagrams", chooses "Load more" and clicks "Order Process"
+- **THEN** the category shows 51, then all of them, and the page of "Order Process" opens and the panel shows it
+
 ### Requirement: Select and open in the portal
 
 On a portal page and in the explorer of the portal, a click or Space on the name of an entity SHALL select it and keep the page; a double click or Enter SHALL open its portal view with the tab "Overview" in a tab of the work area. Names in the properties panel SHALL NOT select. Mentions in documentation SHALL stay links to the portal view.
@@ -169,9 +181,9 @@ Trace: US-175 AC3, AC4, REQ-219, REQ-210, owner decision 2026-12-25, design D5
 
 ### Requirement: Properties panel of the portal
 
-The properties panel of the portal SHALL show the selected entity, catalog or dashboard as the portal returns it, with "Open", and without an input or an action that changes data. A value the reader may not read SHALL show as "Restricted". An object no longer available SHALL say so. The panel SHALL follow changes of others and read nothing while collapsed.
+The properties panel of the portal SHALL show the selected entity, catalog, diagram or dashboard as the portal returns it, with "Open", and without an input or an action that changes data. A value the reader may not read SHALL show as "Restricted". An object no longer available SHALL say so. The panel SHALL follow changes of others and read nothing while collapsed.
 
-Trace: US-175 AC3, REQ-219 AC2, REQ-160, REQ-198, design D6
+Trace: US-175 AC3, US-187 AC3, REQ-219 AC2, REQ-160, REQ-198, design D6
 
 #### Scenario: Restricted value
 
@@ -189,6 +201,11 @@ Trace: US-175 AC3, REQ-219 AC2, REQ-160, REQ-198, design D6
 - **GIVEN** the panel shows "SAP ERP"
 - **WHEN** Kurt deletes "SAP ERP"
 - **THEN** the panel says that it is not available
+
+#### Scenario: Diagram
+
+- **WHEN** Petra clicks the empty canvas of "Order Process"
+- **THEN** the panel shows its name, description and viewpoint with "Open"
 
 ### Requirement: The frame of the portal reads portal operations only
 

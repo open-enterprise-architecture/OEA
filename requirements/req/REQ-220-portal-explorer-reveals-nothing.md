@@ -4,9 +4,9 @@ title: The explorer of the portal reveals nothing hidden
 type: compliance
 priority: must
 status: realized
-version: 0.2.1
+version: 0.3.0
 created: 2026-12-23
-last_updated: 2027-01-01
+last_updated: 2027-01-02
 author: requirements-engineer
 references:
   use_cases:
@@ -93,6 +93,12 @@ Folder names and counts can reveal a project as well as an entity can. The explo
 - When: the reader uses the explorer, the menus, the tabs and the properties panel
 - Then: the frame calls only operations they may call, so that no request is answered with 403
 
+**AC8** (Diagrams):
+
+- Given: a folder holds a diagram and another one only a deleted diagram
+- When: the reader reads the explorer while the repository is released
+- Then: the first folder is shown with the diagram, the second one is left out, and no answer names the person who created a diagram
+
 ## Verification Method
 
 - [ ] Method: test (automated)
@@ -103,7 +109,7 @@ Folder names and counts can reveal a project as well as an entity can. The explo
 ## Dependencies
 
 - **Prerequisites**: REQ-160, REQ-219
-- **Downstream effects**: US-175
+- **Downstream effects**: US-175, US-187
 
 ## Risks of Non-Fulfillment
 
@@ -124,3 +130,4 @@ Owner decision of 2026-12-23.
 | 0.1.0 | 2026-12-23 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-12-31 | Comparison with the specifications | AC4 to AC7 from the specification `portal/portal-main-window` |
 | 0.2.1 | 2027-01-01 | requirements-engineer | Status raised to `realized` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |
+| 0.3.0 | 2027-01-02 | Change us-187-portal-diagrams | AC8: diagrams in the explorer |

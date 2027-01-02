@@ -183,6 +183,7 @@ class PortalReleaseTests {
 			}
 			assertThat(this.api.ok(this.api.get(PORTAL + "catalogs", session))).isEmpty();
 			assertThat(this.api.ok(this.api.get(PORTAL + "dashboards", session))).isEmpty();
+			assertThat(this.api.ok(this.api.get(PORTAL + "diagrams", session)).path("items")).isEmpty();
 			assertThat(this.api.ok(this.api.get(PORTAL + "tree", session)).path("root").isNull()).isTrue();
 		}
 		// the client is not concerned

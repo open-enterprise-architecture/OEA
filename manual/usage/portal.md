@@ -1,13 +1,13 @@
 ---
 title: Portal
 covers:
-  screens: [SCR-050, SCR-051, SCR-053]
-  stories: [US-060, US-061, US-065, US-071, US-072, US-098, US-127, US-128, US-167, US-168, US-175, US-176, US-181]
+  screens: [SCR-050, SCR-051, SCR-052, SCR-053]
+  stories: [US-060, US-061, US-065, US-071, US-072, US-098, US-127, US-128, US-167, US-168, US-175, US-176, US-181, US-187]
 ---
 
 # Portal
 
-The portal shows the shared catalogs and the dashboards of the repository read-only. It is meant for people who read the architecture but do not work on it, for example with the role `portal-reader`. Everybody with the permission `portal:read` can open it; the roles `viewer`, `analyst` and `enterprise-architect` have it too.
+The portal shows the shared catalogs, the diagrams and the dashboards of the repository read-only. It is meant for people who read the architecture but do not work on it, for example with the role `portal-reader`. Everybody with the permission `portal:read` can open it; the roles `viewer`, `analyst` and `enterprise-architect` have it too.
 
 ## Open the portal
 
@@ -16,18 +16,18 @@ The portal shows the shared catalogs and the dashboards of the repository read-o
 
 If the portal is empty, the repository may not be [released for the portal](../administration/web-portal); ask an administrator.
 
-The page *Portal* has two sections. *Shared catalogs* lists the **shared catalogs** by name, each with its entity type; personal catalogs never appear in the portal, not even your own. *Dashboards* lists the **dashboards** (see [Dashboards in the portal](#dashboards)). If one list cannot be loaded, the page shows the error in its section and the other section stays usable.
+The page *Portal* has three sections. *Shared catalogs* lists the **shared catalogs** by name, each with its entity type; personal catalogs never appear in the portal, not even your own. *Diagrams* lists the **diagrams** (see [Diagrams in the portal](#diagrams)). *Dashboards* lists the **dashboards** (see [Dashboards in the portal](#dashboards)). If one list cannot be loaded, the page shows the error in its section and the other sections stay usable.
 
 ## The frame of the portal {#frame}
 
 The portal stands in the same frame as the rest of the application (see [the main window](./interface#the-main-window)): the menu bar on top, the explorer on the left, the pages in the [tabs](./interface#tabs) of the work area and the properties panel on the right.
 
-- **Explorer:** with only `portal:read` it shows the portal's own explorer. The tab *Browser* lists the categories *Catalogs* and *Dashboards* with their numbers; a catalog expands to its entities, 50 at a time with **Load more**, and your own personal dashboards carry the badge *Personal*. The tab *Navigation tree* shows the folders of the [navigation tree](./navigation) with the catalogs, entities and dashboards you may see: shared dashboards and your own personal ones, never the personal dashboard of another person. A click on a dashboard opens it and selects it. The tree follows the changes of others without collapsing the folders you have open. A category without objects is greyed out. The explorer offers no action that changes data.
-- **Select and open:** a click on an entity selects it, and the properties panel shows it; the page in the work area stays. A double click, or Enter on the focused name, opens its [entity view](#entity-view) with the tab *Overview* in a new tab beside the page. A catalog and a dashboard open with one click and are selected. The same holds for every entity name in the portal: in a catalog, a dashboard, a connection list and the lineage. A right click opens no menu in the portal.
-- **Properties panel:** it shows the selected entity with its type, description and the values you may read, or the selected catalog or dashboard, read-only. It has no input and no action beyond *Open*. A value you may not read is marked, as in the entity view. A selected diagram or change of a solution is not available in the portal.
+- **Explorer:** with only `portal:read` it shows the portal's own explorer. The tab *Browser* lists the categories *Catalogs*, *Diagrams* and *Dashboards* with their numbers; a catalog expands to its entities, and both diagrams and entities load 50 at a time with **Load more**; and your own personal dashboards carry the badge *Personal*. The tab *Navigation tree* shows the folders of the [navigation tree](./navigation) with the catalogs, diagrams, entities and dashboards you may see: shared dashboards and your own personal ones, never the personal dashboard of another person. A click on a diagram or a dashboard opens it and selects it. The tree follows the changes of others without collapsing the folders you have open. A category without objects is greyed out. The explorer offers no action that changes data.
+- **Select and open:** a click on an entity selects it, and the properties panel shows it; the page in the work area stays. A double click, or Enter on the focused name, opens its [entity view](#entity-view) with the tab *Overview* in a new tab beside the page. A catalog, a diagram and a dashboard open with one click and are selected. The same holds for every entity name in the portal: in a catalog, a dashboard, a connection list and the lineage. A right click opens no menu in the portal.
+- **Properties panel:** it shows the selected entity with its type, description and the values you may read, or the selected catalog, diagram or dashboard, read-only. It has no input and no action beyond *Open*. A value you may not read is marked, as in the entity view. A selected change of a solution is not available in the portal.
 - **Not shown:** the message log needs `entity:read` and does not appear. With `entity:read` you keep the explorer and the panels of the application on the portal pages too.
 
-What the explorer lists is decided by the server for your permissions: the entities of shared catalogs only, never those of a personal catalog, a solution or a diagram. A folder shows only if you may see something in it or below it, with the folder name and the display labels of its entries; a folder name is therefore visible to every reader of the portal who may see an entry in that folder, so do not put confidential wording in a folder name.
+What the explorer lists is decided by the server for your permissions: the entities of shared catalogs only, never those of a personal catalog or a solution. An entity that only a diagram shows is found in the diagram. A folder shows only if you may see something in it or below it, with the folder name and the display labels of its entries; a folder name is therefore visible to every reader of the portal who may see an entry in that folder, so do not put confidential wording in a folder name.
 
 ## Read a catalog
 
@@ -44,7 +44,7 @@ The portal applies the [property visibility](../administration/property-visibili
 
 ## Live updates {#live}
 
-The pages of the portal follow the changes of other people without a reload, like the corresponding pages in the application: an open catalog reads its current page again and tints new and changed rows for 3 seconds, an open dashboard updates its figures, and an open entity view updates its fields, its connections and its documents, so the tab *Documentation* appears when someone starts a document for the entity. If the connection for live updates is lost for more than 10 seconds, the page shows *Live updates are interrupted*. See [Catalogs](./catalogs#live), [Dashboards](./dashboards#live) and [Entity details](./entity-details#live).
+The pages of the portal follow the changes of other people without a reload, like the corresponding pages in the application: an open catalog reads its current page again and tints new and changed rows for 3 seconds, an open diagram redraws when an entity or connection in it changes, an open dashboard updates its figures, and an open entity view updates its fields, its connections and its documents, so the tab *Documentation* appears when someone starts a document for the entity. If the connection for live updates is lost for more than 10 seconds, the page shows *Live updates are interrupted*. See [Catalogs](./catalogs#live), [Dashboards](./dashboards#live) and [Entity details](./entity-details#live).
 
 The pages of an entity, a shared catalog and a shared dashboard also show the avatars of the other people who have the same object open, those in the application and those in the portal. The portal shows names; a person in the portal sees the same names as a person in the application.
 
@@ -70,11 +70,11 @@ The tab *Documentation* appears when the entity has at least one document, for e
 
 - **Documents:** with several documents of the entity, a button per document switches between them. Each shows its chapters as a tree on the left and the selected chapter on the right.
 - **Chapter:** the text is rendered with its headings, lists and tables. Mermaid and PlantUML diagrams and the preview of a Draw.io diagram are drawn as in the work area, without an editor and without *Open in Draw.io*; entity names chosen in the labels of a Draw.io diagram show the current names. If the administrator has not configured a PlantUML server, a PlantUML block shows its source with the notice that rendering is not configured.
-- **OEA diagrams:** a diagram of the repository that a chapter embeds is drawn read-only in a frame. You can pan and zoom it and fit it to the frame; a click selects nothing and opens no details. A diagram that was deleted, does not exist or is not visible to you shows *Diagram not available*. The portal has no page of its own for a diagram yet, so the block has no *Open diagram* link.
+- **OEA diagrams:** a diagram of the repository that a chapter embeds is drawn read-only in a frame. You can pan and zoom it and fit it to the frame; a click selects nothing and opens no details. A diagram that was deleted, does not exist or is not visible to you shows *Diagram not available*. [Sticky notes](./diagrams#notes) appear when an administrator has [released them](../administration/web-portal). **Open diagram** opens the [page of the diagram](#diagrams) in the portal.
 - **References and mentions:** a reference to another chapter selects that chapter. The mention of an entity shows its current name as a link to the [entity view](#entity-view) of that entity in the portal; a mention of a deleted entity shows *[deleted]* without a link.
 - **Address:** the tab, the document and the chapter are part of the address (`?tab=documentation&document=…&chapter=…`), so you can bookmark a chapter or send it to someone. If you hold only `portal:read` and open the address of a documentation page of the work area (`/entities/{id}/documentation/{collectionId}`), you are taken to this tab with that document.
 
-The portal shows the current state of the repository only. Documentation that a solution is still revising is not shown, and the portal does not name the solutions that revise a document. The [property visibility](../administration/property-visibility) applies to the values on the shapes of an embedded diagram: a value you may not read is not drawn.
+The portal shows the current state of the repository only. Documentation that a solution is still revising is not shown, and the portal does not name the solutions that revise a document. The [property visibility](../administration/property-visibility) applies to the values on the shapes of a diagram: a value you may not read is not drawn.
 
 ## History in the portal {#history}
 
@@ -101,6 +101,23 @@ The tab *Lineage* exists for an element, not for a connection. It draws the data
 
 The direction and the depth are part of the address (`?tab=lineage&direction=…&depth=…`). With only `portal:read`, the lineage page of the work area with a start (`/lineage?start={id}`) takes you to this tab with its direction and depth. The "Transformation type" of a data output association follows the property visibility; a value read through an override role is recorded in the audit log.
 
+## Diagrams
+
+The section *Diagrams* lists the diagrams of the repository by name, each with its description and viewpoint, 50 at a time with **Load more**. Without any diagram it says *No diagrams yet.*
+
+Choose a diagram to open its read-only view:
+
+- **Look around:** drag the empty canvas to pan, and use the buttons to zoom and to fit the diagram to the page. Nothing can be moved, changed or removed.
+- **Select:** a click on a shape or a connection shows it in the properties panel, for example the *Transformation type* of a data output association. A click on the empty canvas shows the diagram itself.
+- **Open:** a double click, or Enter on the focused shape or connection, opens its [entity view](#entity-view) in a new tab.
+- **People and roles:** lanes and tasks show their organizational unit, roles and responsible person as in the application; the full name appears as a tooltip.
+- **More connections:** a circle with a number on a connection says that it has further connections of its own. A double click on the circle, or Enter, lists them beside the diagram; choose the types with the buttons above the list.
+- **Notes:** sticky notes appear only when an administrator has [released them](../administration/web-portal). Comments never appear in the portal.
+
+If the diagram does not exist, was deleted or the repository is not released, the page says *Diagram not found*.
+
+If you hold only `portal:read` and open the address of a diagram of the work area (`/diagrams` or `/diagrams/{id}`), you are taken to the portal, or to the same diagram in the portal.
+
 ## Dashboards
 
 The section *Dashboards* lists, ordered by name, the **shared dashboards** and your **own personal dashboards**, each with its number of widgets; personal ones carry the badge *Personal*. A personal dashboard of another person never appears, not even for administrators; they read it in the work area (see [Dashboards](./dashboards)). Without any dashboard the section says *No dashboards yet.*
@@ -123,7 +140,7 @@ If you hold only `portal:read` and open the address of a dashboard of the work a
 
 Both need `portal:read`. A personal catalog answers 404, an invalid parameter 400 with the parameter in `invalidFields`.
 
-- `GET /portal/tree` returns the navigation tree as the portal shows it: `root` is the root folder with its `folders` and the `items` of each folder (`type` `catalog`, `entity` or `dashboard`, with `catalogId`, `entityId` or `dashboardId` and the `name`, the display label if there is one), or `null` when you may see nothing. Only catalogs that are shared, entities listed by a shared catalog, and shared dashboards and the caller's own personal ones appear (the personal dashboard of another person never does, also for an administrator); a folder without visible content is left out. The answer has no `sortOrder`, no `version` and no counts.
+- `GET /portal/tree` returns the navigation tree as the portal shows it: `root` is the root folder with its `folders` and the `items` of each folder (`type` `catalog`, `entity`, `diagram` or `dashboard`, with `catalogId`, `entityId`, `diagramId` or `dashboardId` and the `name`, the display label if there is one), or `null` when you may see nothing. Only catalogs that are shared, entities listed by a shared catalog, diagrams that are not deleted, and shared dashboards and the caller's own personal ones appear (the personal dashboard of another person never does, also for an administrator); a folder without visible content is left out. The answer has no `sortOrder`, no `version` and no counts.
 - `GET /portal/catalogs/{id}/entities` returns one page of the entities of a shared catalog (`id` and `name`, ordered by name ignoring case, then by ID) with `page` (from 0) and `pageSize` (1 to 200, default 50). A personal or unknown catalog answers 404, an ID that is no UUID or an invalid page 400.
 
 Both need `portal:read` and record no audit event.
@@ -140,6 +157,7 @@ The entity view reads these operations, all with `portal:read` only:
 - `GET /portal/entities/{id}/connections` returns one page of the connections of one connection type (`metatypeId`) and direction (`direction`: `outgoing` or `incoming`), both required, with `page`, `pageSize` (1 to 200, default 50) and `cursor`, as `GET /entities/{id}/connections` does. A type that is no connection type answers 422, a missing parameter or an invalid page 400.
 - `GET /portal/entities/{id}/documentation` lists the documents of the entity (`locale` is one of `de`, `en`, `fr`, `it`, else 400); `offered` is always empty. `GET /portal/entities/{id}/documentation/{collectionId}` returns the document with its chapters as a flat list, `availableTemplates` and `revisedIn` always empty, and `GET /portal/entities/{id}/documentation/{collectionId}/chapters/{chapterId}` returns a chapter with its Markdown. None of the answers has an `ETag`; an unknown or deleted entity, an unknown document and a chapter of another document answer 404.
 - `POST /portal/entity-names` resolves the names of mentioned entities in the repository (1 to 200 entity and delta IDs together, an entity ID from 1 to 2147483647, else 400), as `POST /views/entities/names` without `solutionId`. Only active entities and deltas that have gone live are answered.
+- `GET /portal/diagrams` lists the diagrams by name with `id`, `name`, `description` and `viewpointName`, in pages (`page` from 0, `pageSize` 1 to 200, default 50; another value answers 400).
 - `GET /portal/diagrams/{id}` returns the view of a diagram of the repository, as `GET /views/diagrams/{id}` with your property visibility (the shape's `collection` is `false` for a value you may not read) and without an `ETag`; an unknown or deleted diagram answers 404, an ID that is no UUID 400.
 - `GET /rendering/capabilities` and `POST /rendering/plantuml` accept `portal:read` as well as `entity:read`; their limits (a PlantUML source of 1 to 100,000 characters) and outbound controls are the same.
 - `GET /portal/entities/{id}/history` returns the versions as `GET /entities/{id}/history` does, with the same filters (`from`, `to`, `actorId`), paging (`pageSize` 1 to 200) and cursor, and with `openIssues` always empty. `GET /portal/entities/{id}/versions/{version}` returns the complete state of a version and `GET /portal/entities/{id}/diff?from=&to=` the net difference of two versions (`from` from 1 and before `to`, else 400 naming `from`; a version that does not exist answers 404). A value that you can read only through an override role is recorded as `property-override-access` with the channel `portal-history`.

@@ -6,10 +6,10 @@ import { panelVisible } from '../../../shared/layout/panelLayout'
 import { RetryLater, useLiveView } from '../../../shared/live/useLiveView'
 import { selectionKey, selectionState, type EntitySelection, type ObjectSelection } from '../../../shared/state/selection'
 import { useExplorerSelection } from '../../navigation/state/explorerSelection'
-import { loadEntities, loadLists, ownExplorer, portalExplorer, reloadEntities } from '../state/portalExplorer'
+import { DIAGRAM_PAGE_SIZE, loadEntities, loadLists, moreDiagrams, ownExplorer, portalExplorer, reloadEntities } from '../state/portalExplorer'
 
-// The browser tab of the explorer of the portal (US-175, design D4 of us-175-portal-frame): the shared catalogs and the dashboards the
-// reader may see, with their numbers; a catalog expands to its entities in pages of 50. One click on a catalog or dashboard selects and
+// The browser tab of the explorer of the portal (US-175, design D4 of us-175-portal-frame): the shared catalogs, the diagrams (US-187, in pages of 50) and the
+// dashboards the reader may see, with their numbers; a catalog expands to its entities in pages of 50. One click on a catalog, diagram or dashboard selects and
 // opens it, one click on an entity selects it and a double click or Enter opens its portal view. It follows the changes of others and
 // keeps what is expanded; a collapsed explorer reads nothing. Names are shown as text only.
 
@@ -21,11 +21,13 @@ const { selectEntity, openEntity, selectObject } = useExplorerSelection(() => em
 const visible = computed(() => panelVisible('explorer'))
 const catalogs = computed(() => portalExplorer.catalogs ?? [])
 const dashboards = computed(() => portalExplorer.dashboards ?? [])
+const diagrams = computed(() => portalExplorer.diagrams)
 const types = computed(() => new Set(catalogs.value.map((catalog) => catalog.primaryMetatypeId)))
 
-const CATEGORIES = ['catalogs', 'dashboards'] as const
+const CATEGORIES = ['catalogs', 'diagrams', 'dashboards'] as const
 type Category = (typeof CATEGORIES)[number]
-const count = (category: Category) => (category === 'catalogs' ? catalogs.value.length : dashboards.value.length)
+const ICONS: Record<Category, string> = { catalogs: 'i-lucide-table-2', diagrams: 'i-lucide-workflow', dashboards: 'i-lucide-layout-dashboard' }
+const count = (category: Category) => (category === 'catalogs' ? catalogs.value.length : category === 'diagrams' ? (diagrams.value?.total ?? 0) : dashboards.value.length)
 
 const open = (key: string) => portalExplorer.expanded.has(key)
 
@@ -116,7 +118,7 @@ const live = useLiveView({
             :tabindex="count(category) > 0 ? undefined : -1"
             @click="toggle(category)"
           />
-          <UIcon :name="category === 'catalogs' ? 'i-lucide-table-2' : 'i-lucide-layout-dashboard'" class="size-4 shrink-0" :class="count(category) === 0 ? 'text-dimmed' : 'text-muted'" aria-hidden="true" />
+          <UIcon :name="ICONS[category]" class="size-4 shrink-0" :class="count(category) === 0 ? 'text-dimmed' : 'text-muted'" aria-hidden="true" />
           <button
             type="button"
             data-testid="portal-category-label"
@@ -192,6 +194,27 @@ const live = useLiveView({
                   <UButton data-testid="portal-load-more" size="xs" color="neutral" variant="link" :label="t('browser.loadMore')" @click="more(catalog.id)" />
                 </li>
               </ul>
+            </li>
+          </template>
+          <template v-else-if="category === 'diagrams'">
+            <li v-for="diagram in diagrams?.items ?? []" :key="diagram.id" data-testid="portal-diagram" :data-diagram-id="diagram.id" role="treeitem" :aria-level="2">
+              <div class="flex items-center gap-1 rounded-md pe-1 hover:bg-elevated" :style="{ paddingInlineStart: '2.25rem' }">
+                <UIcon name="i-lucide-workflow" class="size-4 shrink-0 text-muted" aria-hidden="true" />
+                <RouterLink
+                  data-testid="portal-diagram-link"
+                  :to="`/portal/diagrams/${encodeURIComponent(diagram.id)}`"
+                  class="min-w-0 flex-1 truncate py-1 text-sm text-default hover:underline"
+                  :class="selected(subjectOf('diagram', diagram.id, diagram.name)) ? 'font-semibold text-highlighted' : ''"
+                  :aria-current="selected(subjectOf('diagram', diagram.id, diagram.name)) ? 'true' : undefined"
+                  @click="selectObject(subjectOf('diagram', diagram.id, diagram.name))"
+                >
+                  {{ diagram.name }}
+                </RouterLink>
+              </div>
+            </li>
+            <li v-if="portalExplorer.diagramsFailed" data-testid="portal-diagrams-more-failed" class="py-1 text-sm text-error" :style="{ paddingInlineStart: '2.25rem' }">{{ t('portal.diagramsLoadFailed') }}</li>
+            <li v-if="diagrams && diagrams.page * DIAGRAM_PAGE_SIZE < diagrams.total" :style="{ paddingInlineStart: '2.25rem' }">
+              <UButton data-testid="portal-diagrams-more" size="xs" color="neutral" variant="link" :loading="portalExplorer.diagramsLoading" :label="t('browser.loadMore')" @click="moreDiagrams(fetchFn)" />
             </li>
           </template>
           <template v-else>

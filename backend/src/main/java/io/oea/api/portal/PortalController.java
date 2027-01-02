@@ -29,6 +29,8 @@ import io.oea.api.generated.model.WidgetData;
 import io.oea.app.dashboard.DashboardData;
 import io.oea.api.generated.model.PageMeta;
 import io.oea.api.generated.model.PortalCatalogEntityPage;
+import io.oea.api.generated.model.PortalDiagramPage;
+import io.oea.api.generated.model.PortalDiagramSummary;
 import io.oea.api.generated.model.PortalTreeFolder;
 import io.oea.api.generated.model.PortalTreeItem;
 import io.oea.app.portal.PortalCatalogs;
@@ -149,6 +151,18 @@ public class PortalController implements PortalApi {
 	}
 
 	@Override
+	public ResponseEntity<PortalDiagramPage> listPortalDiagrams(Integer page, Integer pageSize) {
+		PortalDiagrams.Page result = this.diagrams.list((page != null) ? page : 0, (pageSize != null) ? pageSize : 50);
+		return ResponseEntity.ok(new PortalDiagramPage(result.items()
+			.stream()
+			.map((diagram) -> new PortalDiagramSummary(diagram.id(), diagram.name(), diagram.viewpointName())
+				.description(diagram.description()))
+			.toList(),
+				new PageMeta(result.page(), result.pageSize(), Math.toIntExact(result.totalElements()),
+						result.totalPages())));
+	}
+
+	@Override
 	public ResponseEntity<List<DashboardSummary>> listPortalDashboards() {
 		return ResponseEntity.ok(this.dashboards.list(principal()).stream().map(DashboardMapping::summary).toList());
 	}
@@ -256,6 +270,8 @@ public class PortalController implements PortalApi {
 		return switch (item.type()) {
 			case PortalTree.CATALOG -> new PortalTreeItem(item.id(), PortalTreeItem.TypeEnum.CATALOG, item.name())
 				.catalogId(item.catalogId());
+			case PortalTree.DIAGRAM -> new PortalTreeItem(item.id(), PortalTreeItem.TypeEnum.DIAGRAM, item.name())
+				.diagramId(item.diagramId());
 			case PortalTree.DASHBOARD -> new PortalTreeItem(item.id(), PortalTreeItem.TypeEnum.DASHBOARD,
 					item.name())
 				.dashboardId(item.dashboardId());
