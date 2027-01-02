@@ -1,0 +1,35 @@
+{
+  "components": {
+    "screens-scr-052-portal-diagram": {
+      "id": "screens-scr-052-portal-diagram",
+      "name": "PortalDiagramPage",
+      "path": "./src/screens/SCR-052-portal-diagram.stories.ts",
+      "stories": {
+        "screens-scr-052-portal-diagram--overview": {
+          "id": "screens-scr-052-portal-diagram--overview",
+          "name": "Overview",
+          "description": "The process with the responsible person and a released note; a click on the task shows it on the right.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-052-portal-diagram--n-connections": {
+          "id": "screens-scr-052-portal-diagram--n-connections",
+          "name": "N Connections",
+          "description": "A double click on the circle of a connection lists its n-connections, without \"Add\" and \"×\".",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-052-portal-diagram--transformation": {
+          "id": "screens-scr-052-portal-diagram--transformation",
+          "name": "Transformation",
+          "description": "A click on the data output shows its ends and its transformation type on the right (REQ-081 AC8).",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-052-portal-diagram--not-found": {
+          "id": "screens-scr-052-portal-diagram--not-found",
+          "name": "Not Found",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}
