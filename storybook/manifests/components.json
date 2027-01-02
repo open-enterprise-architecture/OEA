@@ -490,6 +490,16 @@
       "stories": {
         "$ref": "../services/core/story-docs/screens-scr-075-persons.json#/components/screens-scr-075-persons"
       }
+    },
+    "screens-scr-076-person": {
+      "id": "screens-scr-076-person",
+      "name": "PersonPage",
+      "docgen": {
+        "$ref": "../services/core/docgen/screens-scr-076-person.json#/components/screens-scr-076-person"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/screens-scr-076-person.json#/components/screens-scr-076-person"
+      }
     }
   },
   "meta": {

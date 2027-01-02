@@ -10,6 +10,11 @@
           "name": "List",
           "warning": "No static snippet: the `render` function could not be resolved statically."
         },
+        "screens-scr-075-persons--new-person": {
+          "id": "screens-scr-075-persons--new-person",
+          "name": "New Person",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
         "screens-scr-075-persons--without-audit-permission": {
           "id": "screens-scr-075-persons--without-audit-permission",
           "name": "Without Audit Permission",

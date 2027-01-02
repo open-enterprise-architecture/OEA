@@ -1,0 +1,37 @@
+{
+  "components": {
+    "screens-scr-076-person": {
+      "id": "screens-scr-076-person",
+      "name": "PersonPage",
+      "path": "./src/screens/SCR-076-person.stories.ts",
+      "stories": {
+        "screens-scr-076-person--person": {
+          "id": "screens-scr-076-person--person",
+          "name": "Person",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-076-person--offboard": {
+          "id": "screens-scr-076-person--offboard",
+          "name": "Offboard",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-076-person--bind-identity": {
+          "id": "screens-scr-076-person--bind-identity",
+          "name": "Bind Identity",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-076-person--initial-password": {
+          "id": "screens-scr-076-person--initial-password",
+          "name": "Initial Password",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-076-person--own-account": {
+          "id": "screens-scr-076-person--own-account",
+          "name": "Own Account",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}
