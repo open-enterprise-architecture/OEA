@@ -4,10 +4,10 @@ import type { EmbeddedDiagramSource } from '../../documentation/state/embeddedDi
 /**
  * The source of the OEA diagrams embedded in the documentation of the portal (design D4 of us-071-portal-entity-documentation):
  * `GET /portal/diagrams/{id}` is the only read, name and version come from the view, the canvas has pan and zoom only and the block
- * has no link to the diagram page of the work area.
+ * links to the page of the diagram in the portal (US-187).
  */
 export const PORTAL_DIAGRAMS: EmbeddedDiagramSource = {
-  openLink: false,
+  route: (id) => `/portal/diagrams/${id}`,
   interactive: false,
   async load(id, fetchFn) {
     const view = await fetchPortalDiagramView(id, fetchFn)

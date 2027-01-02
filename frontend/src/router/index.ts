@@ -34,6 +34,7 @@ import PlateausPage from '../features/solution/pages/PlateausPage.vue'
 import PortalCatalogPage from '../features/portal/pages/PortalCatalogPage.vue'
 import PortalEntityPage from '../features/portal/pages/PortalEntityPage.vue'
 import PortalDashboardPage from '../features/portal/pages/PortalDashboardPage.vue'
+import PortalDiagramPage from '../features/portal/pages/PortalDiagramPage.vue'
 import PortalPage from '../features/portal/pages/PortalPage.vue'
 import ProfilePage from '../features/identity/pages/ProfilePage.vue'
 import SecondFactorPage from '../features/identity/pages/SecondFactorPage.vue'
@@ -61,6 +62,7 @@ export const ROUTE_TITLES: Record<string, string> = {
   'portal': 'portal.title',
   'portal-catalog': 'tabs.route.portalCatalog',
   'portal-dashboard': 'tabs.route.portalDashboard',
+  'portal-diagram': 'tabs.route.portalDiagram',
   'portal-entity': 'tabs.route.portalEntity',
   'metamodel': 'metamodel.title',
   'property-visibility': 'visibility.title',
@@ -113,6 +115,8 @@ export const router = createRouter({
     { path: '/portal/catalogs/:id', name: 'portal-catalog', component: PortalCatalogPage, props: true },
     // a dashboard read-only (SCR-053, us-061-portal-dashboards)
     { path: '/portal/dashboards/:id', name: 'portal-dashboard', component: PortalDashboardPage, props: true },
+    // a diagram read-only (SCR-052, us-187-portal-diagrams)
+    { path: '/portal/diagrams/:id', name: 'portal-diagram', component: PortalDiagramPage, props: true },
     // one entity read-only (SCR-051, us-071-portal-entity-view)
     { path: '/portal/entities/:id', name: 'portal-entity', component: PortalEntityPage, props: true },
     // one record, so that switching sections and metatypes keeps the page (design D3 of scr-030)

@@ -64,15 +64,15 @@ Trace: REQ-229, US-072 AC5, REQ-068, REQ-070, REQ-178
 
 ### Requirement: Embedded OEA diagrams in the portal
 
-A holder of `portal:read` SHALL read a diagram through `getPortalDiagramView` with the reader's visibility, without shapes of deleted entities, and with sticky notes only while they are released; an unknown or deleted diagram SHALL answer 404, an ID that is no UUID 400. A diagram block in the portal SHALL be read-only with pan and zoom, and SHALL call no work-area operation.
+A holder of `portal:read` SHALL read a diagram through `getPortalDiagramView` with the reader's visibility, without shapes of deleted entities; notes SHALL be drawn only while they are released. An unknown or deleted diagram SHALL answer 404, an ID that is no UUID 400. A diagram block SHALL be read-only with pan and zoom, link to SCR-052, and call no work-area operation.
 
-Trace: REQ-229, REQ-242 AC2, US-072 AC5, US-186 AC4, REQ-160, owner decision 2026-12-10
+Trace: REQ-229, REQ-242 AC2, US-072 AC5, US-186 AC4, US-187, REQ-160, owner decision 2026-12-10
 
 #### Scenario: Diagram in a chapter
 
 - **GIVEN** a chapter of "CRM System" embeds the diagram "Context View"
 - **WHEN** Petra opens the chapter in the portal
-- **THEN** "Context View" is drawn with its name, she can pan and zoom, and a click on a shape selects nothing and opens no details
+- **THEN** "Context View" is drawn with its name, she can pan and zoom, and a click on a shape selects nothing and opens no details; "Open diagram" opens its page in the portal
 
 #### Scenario: Restricted value on a shape
 

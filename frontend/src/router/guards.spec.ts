@@ -64,6 +64,18 @@ describe('portalTarget', () => {
     expect(portalTarget(`/dashboards/${id}`, petra)).toBe(`/portal/dashboards/${id}`)
   })
 
+  // spec portal/portal-diagrams "Diagrams on the portal pages" (US-187)
+  it('sends a reader without entity:read from the diagrams to the portal and from a diagram to its portal view, and nobody else', () => {
+    const petra = reader(['portal:read'])
+    expect(portalTarget('/diagrams', petra)).toBe('/portal')
+    expect(portalTarget('/diagrams/d1', petra)).toBe('/portal/diagrams/d1')
+    expect(portalTarget('/portal/diagrams/d1', petra)).toBe(true)
+    for (const permissions of [['portal:read', 'entity:read'], [], ['entity:read']]) {
+      expect(portalTarget('/diagrams', reader(permissions))).toBe(true)
+      expect(portalTarget('/diagrams/d1', reader(permissions))).toBe(true)
+    }
+  })
+
   it('leaves the dashboards to readers with entity:read and to sessions without portal:read', () => {
     const id = 'd0000000-0000-4000-8000-000000000001'
     for (const permissions of [['portal:read', 'entity:read'], [], ['entity:read']]) {

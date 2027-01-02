@@ -170,10 +170,10 @@ describe('PortalEntityPage, tab "Documentation"', () => {
     // the mention of a living entity is a link, that of a deleted one "[deleted]" without an action
     expect(wrapper.get('[data-testid="entity-mention"]').text()).toBe('PostgreSQL')
     expect(wrapper.get('[data-testid="entity-mention-deleted"]').text()).toBe('[deleted]')
-    // the Draw.io preview offers no editor, the OEA diagram no link to the work area
+    // the Draw.io preview offers no editor, the OEA diagram links to its page in the portal
     expect(wrapper.text()).not.toContain('Open in Draw.io')
     expect(wrapper.find('[data-testid="drawio-edit"], [data-testid="drawio-add"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="oea-diagram-open"]').exists()).toBe(false)
+    expect(wrapper.get('[data-testid="oea-diagram-open"]').attributes('href')).toBe(`/portal/diagrams/${DIAGRAM_ID}`)
     // the session and the translated labels are no repository data and no operation of the work area
     const outside = recorded.filter((path) => !/^\/api\/v1\/(portal|rendering)\//.test(path) && path !== '/api/v1/me' && !path.startsWith('/api/v1/i18n/'))
     expect(outside).toEqual([])

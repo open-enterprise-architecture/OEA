@@ -126,7 +126,7 @@ describe('refresh when shown (D8)', () => {
   const pages = files.filter(([path]) => /\/pages\/[A-Za-z]+Page\.vue$/.test(path))
 
   it('knows every page', () => {
-    expect(pages.length).toBe(40)
+    expect(pages.length).toBe(41)
   })
   it('names every page that neither reads again when shown nor has a reason', () => {
     const missing = pages.filter(([, text]) => !/useLiveView|useRefreshWhenShown/.test(text)).map(([path]) => path.split('/').pop()!).filter((name) => !(name in EXCEPTIONS))
@@ -150,6 +150,7 @@ describe('the title of the tab of every route with a parameter (design D3)', () 
     diagram: ['features/diagram/pages/DiagramPage.spec.ts', 'names its tab after the diagram'],
     'portal-catalog': ['features/portal/pages/PortalCatalogPage.spec.ts', 'PortalCatalogPage names its tab'],
     'portal-dashboard': ['features/portal/pages/PortalDashboardPage.spec.ts', 'PortalDashboardPage names its tab'],
+    'portal-diagram': ['features/portal/pages/PortalDiagramPage.spec.ts', 'PortalDiagramPage names its tab'],
     'portal-entity': ['features/portal/pages/PortalEntityPage.spec.ts', 'PortalEntityPage names its tab'],
     solution: ['features/solution/pages/SolutionPage.spec.ts', 'SolutionPage names its tab'],
     'solution-diff': ['features/solution/pages/SolutionDiffPage.spec.ts', 'SolutionDiffPage names its tab'],

@@ -41,7 +41,7 @@ export interface EdgeDraw {
 const props = withDefaults(defineProps<{
   edges: EdgeDraw[]
   editable: boolean
-  /** `false` draws the lines only: no hit area, focus, selection, menu or n-connection indicator (the embedded diagrams of the portal) */
+  /** `false` draws the lines only: no hit area, focus, selection, menu or n-connection indicator (the embedded diagrams of the portal); a reader selects (US-187) */
   interactive?: boolean
   /** screen position to the position in the viewport of the canvas, in px */
   toFlow: (x: number, y: number) => Point
@@ -69,6 +69,8 @@ const emit = defineEmits<{
   bendMenu: [id: string, index: number, x: number, y: number]
   contextMenu: [id: string, event: MouseEvent]
   indicator: [id: string]
+  /** a double click on the line; only the canvas of a reader opens something (US-187) */
+  open: [id: string]
 }>()
 const { t } = useI18n()
 
@@ -344,6 +346,7 @@ onBeforeUnmount(() => stop?.())
         :data-testid="`edge-hit-${edge.id}`"
         @pointerdown="pressLine($event, edge)"
         @click.stop="clickLine($event, edge)"
+        @dblclick="emit('open', edge.id)"
         @focus="emit('select', edge.id)"
         @keydown="keydown($event, edge.id)"
         @contextmenu.prevent.stop="emit('contextMenu', edge.id, $event)"

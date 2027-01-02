@@ -6,7 +6,7 @@ import { useExplorerSelection } from '../../navigation/state/explorerSelection'
 import type { PortalTreeFolder, PortalTreeItem } from '../api/portal'
 
 // One folder of the tree of the portal (US-175, design D4 of us-175-portal-frame): the expand toggle, the entries and the subfolders,
-// without any action. A catalog or dashboard opens and selects with one click; an entity selects with one click and opens its portal view with a
+// without any action. A catalog, diagram or dashboard opens and selects with one click; an entity selects with one click and opens its portal view with a
 // double click or Enter. Names are shown as text only.
 
 const props = defineProps<{ node: PortalTreeFolder; expanded: ReadonlySet<string>; depth: number }>()
@@ -18,11 +18,14 @@ const open = computed(() => props.expanded.has(props.node.id))
 
 const catalogSubject = (item: PortalTreeItem): ObjectSelection => ({ kind: 'catalog', id: item.catalogId ?? '', name: item.name })
 const dashboardSubject = (item: PortalTreeItem): ObjectSelection => ({ kind: 'dashboard', id: item.dashboardId ?? '', name: item.name })
+const diagramSubject = (item: PortalTreeItem): ObjectSelection => ({ kind: 'diagram', id: item.diagramId ?? '', name: item.name })
 const entitySubject = (item: PortalTreeItem): EntitySelection => ({ kind: 'entity', entityId: item.entityId, name: item.name })
-const objectSubject = (item: PortalTreeItem): ObjectSelection => (item.type === 'dashboard' ? dashboardSubject(item) : catalogSubject(item))
-const objectRoute = (item: PortalTreeItem): string =>
-  item.type === 'dashboard' ? `/portal/dashboards/${encodeURIComponent(item.dashboardId ?? '')}` : `/portal/catalogs/${encodeURIComponent(item.catalogId ?? '')}`
-const ICONS = { catalog: 'i-lucide-table-2', dashboard: 'i-lucide-layout-dashboard', entity: 'i-lucide-box' } as const
+const objectSubject = (item: PortalTreeItem): ObjectSelection => (item.type === 'dashboard' ? dashboardSubject(item) : item.type === 'diagram' ? diagramSubject(item) : catalogSubject(item))
+const objectRoute = (item: PortalTreeItem): string => {
+  const subject = objectSubject(item)
+  return `/portal/${subject.kind}s/${encodeURIComponent(subject.id)}`
+}
+const ICONS = { catalog: 'i-lucide-table-2', dashboard: 'i-lucide-layout-dashboard', diagram: 'i-lucide-workflow', entity: 'i-lucide-box' } as const
 const selected = (item: PortalTreeItem) => selectionKey(selectionState.current) === selectionKey(item.type === 'entity' ? entitySubject(item) : objectSubject(item))
 </script>
 

@@ -130,7 +130,7 @@ A task reads and changes data; the diagram shows which data and what the task do
 - **Data does not nest:** a data object or data store that you place in a pool, lane or sub-process lies there for the layout only. Its parent entity stays, you are not asked *New parent?*, and a new one is created without a parent. *Show children* does not place children that are drawn as data objects and names them in the notice. The API refuses a parent for such a shape with `422` and `DATA_OBJECT_PARENT`. A data object in a lane of an organizational unit or role gets **no assignment**: it is no process step but the input or output of one.
 - **Catalogs:** data associations are ordinary connections. A [catalog](./catalogs) of *BPMN Data Object* with an inbound join over *Data Output Association* to *Task* shows the tasks that change each object; an object without an output association shows an empty cell.
 
-The lineage through processes and the data objects in the read-only portal canvas follow with later changes.
+The web portal shows the process with its data objects read-only (see [Diagrams in the portal](./portal#diagrams)).
 
 ## Details of an entity
 
@@ -172,7 +172,7 @@ A connection can itself be the source of further connections, for example a data
 - **Remove:** with `entity:delete`, *×* deletes the connection of an entry at once (it can be restored like any deleted entity). Without this permission the panel has no *×*, and without `entity:write` no *Add*.
 - **Limits:** one gesture adds at most 500 and removes at most 500 n-connections. If someone changed an n-connection meanwhile, the canvas names the person and takes your change back.
 
-The web portal does not show the circle or the panel in this release.
+The web portal shows the circle and the panel too, without *Add* and *×* (see [Diagrams in the portal](./portal#diagrams)).
 
 ## Change the viewpoint {#change-the-viewpoint}
 

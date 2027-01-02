@@ -58,7 +58,7 @@ afterEach(() => {
 
 describe('PortalPage live update', () => {
   it('empties its lists when the release of the repository ends, and ignores changed rows', async () => {
-    const withDashboards = (api: typeof fetch): typeof fetch => async (input, init) => (String(input).includes('/portal/dashboards') ? new Response('[]', { headers: { 'Content-Type': 'application/json' } }) : api(input, init))
+    const withDashboards = (api: typeof fetch): typeof fetch => async (input, init) => (String(input).includes('/portal/diagrams') ? new Response('{"items":[],"page":{"page":0,"pageSize":50,"totalElements":0,"totalPages":0}}', { headers: { 'Content-Type': 'application/json' } }) : String(input).includes('/portal/dashboards') ? new Response('[]', { headers: { 'Content-Type': 'application/json' } }) : api(input, init))
     current = withDashboards(portalApi())
     const router = testRouter()
     await router.push('/portal')

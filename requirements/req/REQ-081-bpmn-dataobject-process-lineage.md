@@ -4,10 +4,10 @@ title: BPMN DataObject integration and process data lineage
 type: functional
 priority: should
 status: accepted
-version: 0.4.0
+version: 0.5.0
 use_case: UC-10
 created: 2026-06-26
-last_updated: 2026-12-31
+last_updated: 2027-01-02
 author: requirements-engineer
 ---
 
@@ -17,7 +17,7 @@ author: requirements-engineer
 
 BPMN processes can contain DataObjects and DataStores. Via input and output associations, tasks describe which data they read, create or enrich (`transformationType`). A data object and a data store are **symbols**: a viewpoint decides which entity type is drawn as one, for example the TOGAF "Data Object", so the same entity appears both in the process diagram and, later, in the lineage query (UC-08). The package `oea-starter-bpmn` 1.1.0 brings the default types "BPMN Data Object" and "BPMN Data Store".
 
-Realized by the change `us-083-bpmn-data-objects` (owner decisions 2026-11-28), except **AC8** (portal canvas, with SCR-054) and the `[[` mention of AC4 (REQ-070).
+Realized by the change `us-083-bpmn-data-objects` (owner decisions 2026-11-28), except **AC8** (web portal, change `us-187-portal-diagrams`, SCR-052) and the `[[` mention of AC4 (REQ-070).
 
 ## Acceptance Criteria
 
@@ -56,7 +56,7 @@ Realized by the change `us-083-bpmn-data-objects` (owner decisions 2026-11-28), 
 
 - A catalog with `data-object` as primaryEntityType can show via a join on `bpmn-data-output-association` which process tasks create or enrich each DataObject
 
-**AC8** (Web portal read-only; **open**, with SCR-054):
+**AC8** (Web portal read-only):
 
 - BPMN diagram with DataObjects is readable in the web portal; DataObject names and transformationType annotations visible
 
@@ -68,7 +68,8 @@ Realized by the change `us-083-bpmn-data-objects` (owner decisions 2026-11-28), 
 - Lineage API (REQ-062): must know `bpmn-data-input-association` and `bpmn-data-output-association` as traversable edges
 - BR-07 from process.md applies (arrow direction); BR-08 is retired (owner decision 2026-11-28)
 | 0.3.0 | 2026-11-28 | Change us-065-lineage-model-and-query | AC6 realigned (writers upstream as producers, readers downstream as consumers) and realized by the lineage query |
+| 0.5.0 | 2027-01-02 | Change us-187-portal-diagrams | AC8: data objects in the web portal (SCR-052) |
 
 - A data object or data store cannot have a parent through the diagram: a save that sets one is rejected with 422 `DATA_OBJECT_PARENT`, and "Show children" does not place it.
 - "Collection" is drawn as a marker only for readers who may read the property.
-- AC8 is planned with the diagrams in the web portal (S29 of the sprint plan).
+- AC8: names are drawn in the diagram; the transformation type shows in the properties panel when its connection is selected, as in the application (change `us-187-portal-diagrams`).

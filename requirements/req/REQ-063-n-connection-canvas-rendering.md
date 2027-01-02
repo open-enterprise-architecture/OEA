@@ -4,9 +4,9 @@ title: n-Connection canvas rendering (3-dot indicator + connection panel)
 type: functional
 priority: should
 status: proposed
-version: 0.4.0
+version: 0.5.0
 created: 2026-06-26
-last_updated: 2027-01-01
+last_updated: 2027-01-02
 author: requirements-engineer
 references:
   use_cases:
@@ -153,14 +153,14 @@ The indicator is precalculated server-side when a diagram is loaded: for each co
 - The indicator is a focusable circle with `•••` and the count, drawn at the same size at every zoom; a double click, Enter or Space opens the panel and adds no bend point. The panel lists the connections through `listEntityConnections` (`GET /entities/{id}/connections`), not through `GET /entities/{id}/n-connections`.
 - Chips: while all are active a click keeps only that chip; otherwise a click toggles it, and turning off the last active chip makes all active again.
 - "Create new n-connection" is "Add" in the panel: the connection types come from `getAllowedConnections` without a target, the targets from `searchDiagramReferenceTargets` with `part=n-connection`; the save creates the connection from `sourceEdgeConnectionId`, and "×" puts it into `removedConnections`.
-- The properties of an entry are shown by "Show details" (the entity details modal, SCR-012) instead of expanded in the panel. The web portal is not part of the change (AC5).
+- The properties of an entry are shown by "Show details" (the entity details modal, SCR-012) instead of expanded in the panel. The web portal follows with the change `us-187-portal-diagrams` (AC5): the panel reads `GET /portal/entities/{id}/connections` and has neither "Add" nor "×".
 
 ## Implementation
 
 - ADR(s): [ADR-010](../../adrs/ADR-010-n-connection-data-lineage.md) (accepted), [ADR-007](../../adrs/ADR-007-canvas-library.md), [ADR-054](../../adrs/ADR-054-installable-web-app.md)
-- Implemented by: –
-- Tests: –
-- Verification status: not-verified
+- Implemented by: changes `us-066-lineage-view` and `us-187-portal-diagrams` (AC5)
+- Tests: AC5: `PortalDiagramPage.spec.ts`, story SCR-052
+- Verification status: AC5 verified; the other criteria were not checked again with this change
 
 ## Change History
 
@@ -170,3 +170,4 @@ The indicator is precalculated server-side when a diagram is loaded: for each co
 | 0.2.0 | 2026-11-28 | Change us-066-lineage-view | Implementation note: indicator, panel and n-connections in the save |
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `diagram` added |
 | 0.4.0 | 2027-01-01 | Lukas Mathis | ADR-054: no Electron client; texts name the client |
+| 0.5.0 | 2027-01-02 | Change us-187-portal-diagrams | AC5: indicator and panel in the web portal (SCR-052) |

@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { DiagramEdge, DiagramShape, DiagramView } from '../api/diagramView'
 import { assignment, bpmnShape, bpmnView, withAssignments } from '../../../test/bpmn'
 import { diagramView, edge, METATYPE_COMPONENT, shape } from '../../../test/diagrams'
+import { PROCESS_NOTE, withNotes } from '../../../test/portalDiagram'
 import { testRouter } from '../../../test/router'
 import { editingSession } from '../../../test/collaboration'
 import { session } from '../../../shared/state/session'
@@ -139,6 +140,17 @@ describe('DiagramCanvas, interactive false', () => {
       expect(wrapper.find(`[data-testid="${testid}"]`).exists(), testid).toBe(false)
     }
     expect(requests).toEqual([])
+  })
+
+  // US-186 AC4: the notes of a diagram embedded in the documentation of the portal are drawn once they are released
+  it('draws the notes read-only with `showNotes`, and none without it or without notes', async () => {
+    const { wrapper } = await mountCanvas(withNotes(view()), false)
+    expect(wrapper.find('[data-testid="note-layer"]').exists()).toBe(false)
+    await wrapper.setProps({ showNotes: true })
+    expect(wrapper.get(`[data-testid="note-text-${PROCESS_NOTE.id}"]`).text()).toBe('The limit changes in March.')
+    expect(wrapper.find(`[data-testid="note-actions-${PROCESS_NOTE.id}"]`).exists()).toBe(false)
+    await wrapper.setProps({ view: view() })
+    expect(wrapper.find('[data-testid="note-layer"]').exists()).toBe(false)
   })
 
   it('does not ask for the children of a container', async () => {

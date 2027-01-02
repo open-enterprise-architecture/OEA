@@ -1,13 +1,13 @@
 ---
 title: Portal
 covers:
-  screens: [SCR-050, SCR-051, SCR-053]
-  stories: [US-060, US-061, US-065, US-071, US-072, US-098, US-127, US-128, US-167, US-168, US-175, US-176, US-181]
+  screens: [SCR-050, SCR-051, SCR-052, SCR-053]
+  stories: [US-060, US-061, US-065, US-071, US-072, US-098, US-127, US-128, US-167, US-168, US-175, US-176, US-181, US-187]
 ---
 
 # Portal
 
-Das Portal zeigt die geteilten Kataloge und die Dashboards des Repositorys nur zum Lesen. Es ist für Leute gedacht, die die Architektur lesen, aber nicht daran arbeiten, zum Beispiel mit der Rolle `portal-reader`. Alle mit der Berechtigung `portal:read` können es öffnen; die Rollen `viewer`, `analyst` und `enterprise-architect` haben sie auch.
+Das Portal zeigt die geteilten Kataloge, die Diagramme und die Dashboards des Repositorys nur zum Lesen. Es ist für Leute gedacht, die die Architektur lesen, aber nicht daran arbeiten, zum Beispiel mit der Rolle `portal-reader`. Alle mit der Berechtigung `portal:read` können es öffnen; die Rollen `viewer`, `analyst` und `enterprise-architect` haben sie auch.
 
 ## Das Portal öffnen
 
@@ -16,18 +16,18 @@ Das Portal zeigt die geteilten Kataloge und die Dashboards des Repositorys nur z
 
 Ist das Portal leer, ist das Repository vielleicht nicht [für das Portal freigegeben](../administration/web-portal); frag in der Administration nach.
 
-Die Seite *Portal* hat zwei Bereiche. *Geteilte Kataloge* listet die **geteilten Kataloge** nach Name, jeweils mit ihrem Entitätstyp; persönliche Kataloge erscheinen nie im Portal, auch deine eigenen nicht. *Dashboards* listet die **Dashboards** (siehe [Dashboards im Portal](#dashboards)). Lässt sich eine Liste nicht laden, zeigt die Seite den Fehler in ihrem Bereich, und der andere Bereich bleibt benutzbar.
+Die Seite *Portal* hat drei Bereiche. *Geteilte Kataloge* listet die **geteilten Kataloge** nach Name, jeweils mit ihrem Entitätstyp; persönliche Kataloge erscheinen nie im Portal, auch deine eigenen nicht. *Diagramme* listet die **Diagramme** (siehe [Diagramme im Portal](#diagrams)). *Dashboards* listet die **Dashboards** (siehe [Dashboards im Portal](#dashboards)). Lässt sich eine Liste nicht laden, zeigt die Seite den Fehler in ihrem Bereich, und die anderen Bereiche bleiben benutzbar.
 
 ## Der Rahmen des Portals {#frame}
 
 Das Portal steht im selben Rahmen wie der Rest der Anwendung (siehe [das Hauptfenster](./interface#the-main-window)): die Menüleiste oben, der Explorer links, die Seiten in den [Tabs](./interface#tabs) des Arbeitsbereichs und der Eigenschaftenbereich rechts.
 
-- **Explorer:** Mit nur `portal:read` zeigt er den eigenen Explorer des Portals. Der Tab *Browser* listet die Kategorien *Kataloge* und *Dashboards* mit ihren Anzahlen; ein Katalog klappt zu seinen Entitäten auf, jeweils 50 mit **Mehr laden**, und deine eigenen persönlichen Dashboards tragen das Abzeichen *Persönlich*. Der Tab *Navigationsbaum* zeigt die Ordner des [Navigationsbaums](./navigation) mit den Katalogen, Entitäten und Dashboards, die du sehen darfst: geteilte Dashboards und deine eigenen persönlichen, nie das persönliche Dashboard einer anderen Person. Ein Klick auf ein Dashboard öffnet es und wählt es aus. Der Baum folgt den Änderungen anderer, ohne dass die Ordner zuklappen, die du offen hast. Eine Kategorie ohne Objekte ist ausgegraut. Der Explorer bietet keine Aktion, die Daten ändert.
-- **Auswählen und öffnen:** Ein Klick auf eine Entität wählt sie aus, und der Eigenschaftenbereich zeigt sie; die Seite im Arbeitsbereich bleibt. Ein Doppelklick oder Enter auf dem fokussierten Namen öffnet ihre [Entitätsansicht](#entity-view) mit dem Tab *Übersicht* in einem neuen Tab neben der Seite. Ein Katalog und ein Dashboard öffnen sich mit einem Klick und werden ausgewählt. Dasselbe gilt für jeden Entitätsnamen im Portal: in einem Katalog, einem Dashboard, einer Verbindungsliste und in der Herkunft. Ein Rechtsklick öffnet im Portal kein Menü.
-- **Eigenschaftenbereich:** Er zeigt die ausgewählte Entität mit Typ, Beschreibung und den Werten, die du lesen darfst, oder den ausgewählten Katalog oder das ausgewählte Dashboard, nur lesend. Er hat kein Eingabefeld und keine Aktion ausser *Öffnen*. Ein Wert, den du nicht lesen darfst, ist markiert, wie in der Entitätsansicht. Ein ausgewähltes Diagramm oder eine ausgewählte Änderung einer Lösung ist im Portal nicht verfügbar.
+- **Explorer:** Mit nur `portal:read` zeigt er den eigenen Explorer des Portals. Der Tab *Browser* listet die Kategorien *Kataloge*, *Diagramme* und *Dashboards* mit ihren Anzahlen; ein Katalog klappt zu seinen Entitäten auf, und Diagramme wie Entitäten laden jeweils 50 mit **Mehr laden**; deine eigenen persönlichen Dashboards tragen das Abzeichen *Persönlich*. Der Tab *Navigationsbaum* zeigt die Ordner des [Navigationsbaums](./navigation) mit den Katalogen, Diagrammen, Entitäten und Dashboards, die du sehen darfst: geteilte Dashboards und deine eigenen persönlichen, nie das persönliche Dashboard einer anderen Person. Ein Klick auf ein Diagramm oder ein Dashboard öffnet es und wählt es aus. Der Baum folgt den Änderungen anderer, ohne dass die Ordner zuklappen, die du offen hast. Eine Kategorie ohne Objekte ist ausgegraut. Der Explorer bietet keine Aktion, die Daten ändert.
+- **Auswählen und öffnen:** Ein Klick auf eine Entität wählt sie aus, und der Eigenschaftenbereich zeigt sie; die Seite im Arbeitsbereich bleibt. Ein Doppelklick oder Enter auf dem fokussierten Namen öffnet ihre [Entitätsansicht](#entity-view) mit dem Tab *Übersicht* in einem neuen Tab neben der Seite. Ein Katalog, ein Diagramm und ein Dashboard öffnen sich mit einem Klick und werden ausgewählt. Dasselbe gilt für jeden Entitätsnamen im Portal: in einem Katalog, einem Dashboard, einer Verbindungsliste und in der Herkunft. Ein Rechtsklick öffnet im Portal kein Menü.
+- **Eigenschaftenbereich:** Er zeigt die ausgewählte Entität mit Typ, Beschreibung und den Werten, die du lesen darfst, oder den ausgewählten Katalog, das ausgewählte Diagramm oder das ausgewählte Dashboard, nur lesend. Er hat kein Eingabefeld und keine Aktion ausser *Öffnen*. Ein Wert, den du nicht lesen darfst, ist markiert, wie in der Entitätsansicht. Eine ausgewählte Änderung einer Lösung ist im Portal nicht verfügbar.
 - **Nicht gezeigt:** Das Meldungslog braucht `entity:read` und erscheint nicht. Mit `entity:read` behältst du auch auf den Portalseiten den Explorer und die Bereiche der Anwendung.
 
-Was der Explorer auflistet, entscheidet der Server für deine Berechtigungen: nur Entitäten geteilter Kataloge, nie die eines persönlichen Katalogs, einer Lösung oder eines Diagramms. Ein Ordner erscheint nur, wenn du in ihm oder darunter etwas sehen darfst, mit dem Namen des Ordners und den Anzeigenamen seiner Einträge; ein Ordnername ist daher für jede Person sichtbar, die im Portal einen Eintrag in diesem Ordner sehen darf. Schreibe darum nichts Vertrauliches in einen Ordnernamen.
+Was der Explorer auflistet, entscheidet der Server für deine Berechtigungen: nur Entitäten geteilter Kataloge, nie die eines persönlichen Katalogs oder einer Lösung. Eine Entität, die nur ein Diagramm zeigt, findest du im Diagramm. Ein Ordner erscheint nur, wenn du in ihm oder darunter etwas sehen darfst, mit dem Namen des Ordners und den Anzeigenamen seiner Einträge; ein Ordnername ist daher für jede Person sichtbar, die im Portal einen Eintrag in diesem Ordner sehen darf. Schreibe darum nichts Vertrauliches in einen Ordnernamen.
 
 ## Einen Katalog lesen
 
@@ -44,7 +44,7 @@ Das Portal wendet wie jeder Katalog die [Sichtbarkeit von Eigenschaften](../admi
 
 ## Live-Aktualisierung {#live}
 
-Die Seiten des Portals folgen den Änderungen anderer Personen ohne Neuladen, wie die entsprechenden Seiten der Anwendung: Ein geöffneter Katalog liest seine aktuelle Seite neu und färbt neue und geänderte Zeilen 3 Sekunden lang ein, ein geöffnetes Dashboard aktualisiert seine Zahlen, und eine geöffnete Entitätsansicht aktualisiert ihre Felder, Verbindungen und Dokumente; der Reiter *Dokumentation* erscheint also, wenn jemand ein Dokument für die Entität beginnt. Ist die Verbindung für Live-Aktualisierungen länger als 10 Sekunden unterbrochen, zeigt die Seite *Live-Aktualisierungen sind unterbrochen*. Siehe [Kataloge](./catalogs#live), [Dashboards](./dashboards#live) und [Entitätsdetails](./entity-details#live).
+Die Seiten des Portals folgen den Änderungen anderer Personen ohne Neuladen, wie die entsprechenden Seiten der Anwendung: Ein geöffneter Katalog liest seine aktuelle Seite neu und färbt neue und geänderte Zeilen 3 Sekunden lang ein, ein geöffnetes Diagramm wird neu gezeichnet, wenn sich eine Entität oder Verbindung darin ändert, ein geöffnetes Dashboard aktualisiert seine Zahlen, und eine geöffnete Entitätsansicht aktualisiert ihre Felder, Verbindungen und Dokumente; der Reiter *Dokumentation* erscheint also, wenn jemand ein Dokument für die Entität beginnt. Ist die Verbindung für Live-Aktualisierungen länger als 10 Sekunden unterbrochen, zeigt die Seite *Live-Aktualisierungen sind unterbrochen*. Siehe [Kataloge](./catalogs#live), [Dashboards](./dashboards#live) und [Entitätsdetails](./entity-details#live).
 
 Die Seiten einer Entität, eines geteilten Katalogs und eines geteilten Dashboards zeigen auch die Avatare der anderen Personen, die dasselbe Objekt geöffnet haben, in der Anwendung wie im Portal. Das Portal zeigt Namen; wer im Portal ist, sieht dieselben Namen wie in der Anwendung.
 
@@ -70,11 +70,11 @@ Der Reiter *Dokumentation* erscheint, wenn die Entität mindestens ein Dokument 
 
 - **Dokumente:** hat die Entität mehrere Dokumente, wechselt je Dokument ein Knopf zwischen ihnen. Jedes zeigt links seine Kapitel als Baum und rechts das gewählte Kapitel.
 - **Kapitel:** der Text wird mit Überschriften, Listen und Tabellen dargestellt. Mermaid- und PlantUML-Diagramme und die Vorschau eines Draw.io-Diagramms werden wie im Arbeitsbereich gezeichnet, ohne Editor und ohne *In Draw.io öffnen*; Entitätsnamen, die in den Beschriftungen eines Draw.io-Diagramms gewählt wurden, zeigen die aktuellen Namen. Hat die Administration keinen PlantUML-Server konfiguriert, zeigt ein PlantUML-Block seinen Quelltext mit dem Hinweis, dass das Rendern nicht konfiguriert ist.
-- **OEA-Diagramme:** ein Diagramm des Repositorys, das ein Kapitel einbettet, wird schreibgeschützt in einem Rahmen gezeichnet. Du kannst es verschieben, zoomen und in den Rahmen einpassen; ein Klick wählt nichts aus und öffnet keine Details. Ein Diagramm, das gelöscht wurde, nicht existiert oder für dich nicht sichtbar ist, zeigt *Diagramm nicht verfügbar*. Das Portal hat noch keine eigene Seite für ein Diagramm, der Block hat deshalb keinen Link *Diagramm öffnen*.
+- **OEA-Diagramme:** ein Diagramm des Repositorys, das ein Kapitel einbettet, wird schreibgeschützt in einem Rahmen gezeichnet. Du kannst es verschieben, zoomen und in den Rahmen einpassen; ein Klick wählt nichts aus und öffnet keine Details. Ein Diagramm, das gelöscht wurde, nicht existiert oder für dich nicht sichtbar ist, zeigt *Diagramm nicht verfügbar*. [Haftnotizen](./diagrams#notes) erscheinen, wenn die Administration sie [freigegeben hat](../administration/web-portal). **Diagramm öffnen** öffnet die [Seite des Diagramms](#diagrams) im Portal.
 - **Verweise und Erwähnungen:** ein Verweis auf ein anderes Kapitel wählt dieses Kapitel aus. Die Erwähnung einer Entität zeigt ihren aktuellen Namen als Link auf die [Entitätsansicht](#entity-view) dieser Entität im Portal; die Erwähnung einer gelöschten Entität zeigt *[gelöscht]* ohne Link.
 - **Adresse:** Reiter, Dokument und Kapitel stehen in der Adresse (`?tab=documentation&document=…&chapter=…`), du kannst ein Kapitel also als Lesezeichen speichern oder weitergeben. Hast du nur `portal:read` und öffnest die Adresse einer Dokumentationsseite des Arbeitsbereichs (`/entities/{id}/documentation/{collectionId}`), landest du auf diesem Reiter mit diesem Dokument.
 
-Das Portal zeigt nur den aktuellen Stand des Repositorys. Dokumentation, die eine Lösung noch überarbeitet, wird nicht gezeigt, und das Portal nennt die Lösungen nicht, die ein Dokument überarbeiten. Die [Sichtbarkeit von Eigenschaften](../administration/property-visibility) gilt für die Werte an den Formen eines eingebetteten Diagramms: Ein Wert, den du nicht lesen darfst, wird nicht gezeichnet.
+Das Portal zeigt nur den aktuellen Stand des Repositorys. Dokumentation, die eine Lösung noch überarbeitet, wird nicht gezeigt, und das Portal nennt die Lösungen nicht, die ein Dokument überarbeiten. Die [Sichtbarkeit von Eigenschaften](../administration/property-visibility) gilt für die Werte an den Formen eines Diagramms: Ein Wert, den du nicht lesen darfst, wird nicht gezeichnet.
 
 ## Verlauf im Portal {#history}
 
@@ -101,6 +101,23 @@ Der Reiter *Herkunft* gibt es für ein Element, nicht für eine Verbindung. Er z
 
 Richtung und Tiefe stehen in der Adresse (`?tab=lineage&direction=…&depth=…`). Mit nur `portal:read` führt die Herkunftsseite des Arbeitsbereichs mit einem Start (`/lineage?start={id}`) auf diesen Reiter mit ihrer Richtung und Tiefe. Der „Transformation type“ einer Datenausgabe-Zuordnung folgt der Sichtbarkeit von Eigenschaften; ein Wert, der über eine Override-Rolle gelesen wird, wird im Audit-Log festgehalten.
 
+## Diagramme {#diagrams}
+
+Der Bereich *Diagramme* listet die Diagramme des Repositorys nach Name, jeweils mit Beschreibung und Sichtweise, immer 50 mit **Mehr laden**. Ohne Diagramme steht im Bereich *Noch keine Diagramme.*
+
+Wähle ein Diagramm, um seine schreibgeschützte Ansicht zu öffnen:
+
+- **Umsehen:** Ziehe die leere Zeichenfläche, um sie zu verschieben, und nutze die Knöpfe, um zu zoomen und das Diagramm einzupassen. Nichts lässt sich verschieben, ändern oder entfernen.
+- **Auswählen:** Ein Klick auf eine Form oder eine Verbindung zeigt sie im Eigenschaftenbereich, zum Beispiel den *Transformation type* einer Datenausgabe. Ein Klick auf die leere Zeichenfläche zeigt das Diagramm selbst.
+- **Öffnen:** Ein Doppelklick oder Enter auf der fokussierten Form oder Verbindung öffnet ihre [Entitätsansicht](#entity-view) in einem neuen Tab.
+- **Personen und Rollen:** Lanes und Aufgaben zeigen ihre Organisationseinheit, ihre Rollen und die verantwortliche Person wie in der Anwendung; der volle Name erscheint als Tooltip.
+- **Weitere Verbindungen:** Ein Kreis mit einer Zahl auf einer Verbindung sagt, dass sie selbst weitere Verbindungen hat. Ein Doppelklick auf den Kreis oder Enter listet sie neben dem Diagramm; die Typen wählst du mit den Knöpfen über der Liste.
+- **Notizen:** Haftnotizen erscheinen nur, wenn die Administration sie [freigegeben hat](../administration/web-portal). Kommentare erscheinen nie im Portal.
+
+Gibt es das Diagramm nicht, wurde es gelöscht oder ist das Repository nicht freigegeben, sagt die Seite *Diagramm nicht gefunden*.
+
+Hast du nur `portal:read` und öffnest die Adresse eines Diagramms des Arbeitsbereichs (`/diagrams` oder `/diagrams/{id}`), wirst du ins Portal geleitet, oder zu demselben Diagramm im Portal.
+
 ## Dashboards
 
 Der Bereich *Dashboards* listet nach Name die **geteilten Dashboards** und deine **eigenen persönlichen Dashboards**, jeweils mit der Anzahl ihrer Widgets; persönliche tragen das Kennzeichen *Persönlich*. Ein persönliches Dashboard einer anderen Person erscheint nie, auch nicht für Administratorinnen und Administratoren; sie lesen es im Arbeitsbereich (siehe [Dashboards](./dashboards)). Ohne Dashboards steht im Bereich *Noch keine Dashboards.*
@@ -123,7 +140,7 @@ Hast du nur `portal:read` und öffnest die Adresse eines Dashboards des Arbeitsb
 
 Beide brauchen `portal:read`. Ein persönlicher Katalog antwortet mit 404, ein ungültiger Parameter mit 400 und dem Parameter in `invalidFields`.
 
-- `GET /portal/tree` liefert den Navigationsbaum, wie ihn das Portal zeigt: `root` ist der Wurzelordner mit seinen `folders` und den `items` jedes Ordners (`type` `catalog`, `entity` oder `dashboard`, mit `catalogId`, `entityId` oder `dashboardId` und dem `name`, dem Anzeigenamen, falls es einen gibt), oder `null`, wenn du nichts sehen darfst. Es erscheinen nur geteilte Kataloge, Entitäten, die ein geteilter Katalog listet, sowie geteilte Dashboards und die eigenen persönlichen der aufrufenden Person (das persönliche Dashboard einer anderen Person nie, auch nicht für die Administration); ein Ordner ohne sichtbaren Inhalt fehlt. Die Antwort hat kein `sortOrder`, keine `version` und keine Anzahlen.
+- `GET /portal/tree` liefert den Navigationsbaum, wie ihn das Portal zeigt: `root` ist der Wurzelordner mit seinen `folders` und den `items` jedes Ordners (`type` `catalog`, `entity`, `diagram` oder `dashboard`, mit `catalogId`, `entityId`, `diagramId` oder `dashboardId` und dem `name`, dem Anzeigenamen, falls es einen gibt), oder `null`, wenn du nichts sehen darfst. Es erscheinen nur geteilte Kataloge, Entitäten, die ein geteilter Katalog listet, nicht gelöschte Diagramme sowie geteilte Dashboards und die eigenen persönlichen der aufrufenden Person (das persönliche Dashboard einer anderen Person nie, auch nicht für die Administration); ein Ordner ohne sichtbaren Inhalt fehlt. Die Antwort hat kein `sortOrder`, keine `version` und keine Anzahlen.
 - `GET /portal/catalogs/{id}/entities` liefert eine Seite der Entitäten eines geteilten Katalogs (`id` und `name`, nach Name ohne Beachtung der Gross-/Kleinschreibung, dann nach ID sortiert) mit `page` (ab 0) und `pageSize` (1 bis 200, Standard 50). Ein persönlicher oder unbekannter Katalog antwortet 404, eine ID, die keine UUID ist, oder eine ungültige Seite 400.
 
 Beide brauchen `portal:read` und schreiben kein Audit-Ereignis.
@@ -140,6 +157,7 @@ Die Entitätsansicht liest diese Operationen, alle nur mit `portal:read`:
 - `GET /portal/entities/{id}/connections` liefert eine Seite der Verbindungen eines Verbindungstyps (`metatypeId`) und einer Richtung (`direction`: `outgoing` oder `incoming`), beide Pflicht, mit `page`, `pageSize` (1 bis 200, Standard 50) und `cursor`, wie `GET /entities/{id}/connections`. Ein Typ, der kein Verbindungstyp ist, antwortet mit 422, ein fehlender Parameter oder eine ungültige Seite mit 400.
 - `GET /portal/entities/{id}/documentation` listet die Dokumente der Entität (`locale` ist `de`, `en`, `fr` oder `it`, sonst 400); `offered` ist immer leer. `GET /portal/entities/{id}/documentation/{collectionId}` liefert das Dokument mit seinen Kapiteln als flache Liste, `availableTemplates` und `revisedIn` immer leer, und `GET /portal/entities/{id}/documentation/{collectionId}/chapters/{chapterId}` ein Kapitel mit seinem Markdown. Keine Antwort hat einen `ETag`; eine unbekannte oder gelöschte Entität, ein unbekanntes Dokument und ein Kapitel eines anderen Dokuments antworten mit 404.
 - `POST /portal/entity-names` löst die Namen erwähnter Entitäten im Repository auf (1 bis 200 Entitäts- und Delta-IDs zusammen, eine Entitäts-ID von 1 bis 2147483647, sonst 400), wie `POST /views/entities/names` ohne `solutionId`. Beantwortet werden nur aktive Entitäten und Deltas, die live gegangen sind.
+- `GET /portal/diagrams` listet die Diagramme nach Name mit `id`, `name`, `description` und `viewpointName`, seitenweise (`page` ab 0, `pageSize` 1 bis 200, Standard 50; ein anderer Wert antwortet mit 400).
 - `GET /portal/diagrams/{id}` liefert die Ansicht eines Diagramms des Repositorys, wie `GET /views/diagrams/{id}` mit deiner Sichtbarkeit von Eigenschaften (das `collection` der Form ist `false` für einen Wert, den du nicht lesen darfst) und ohne `ETag`; ein unbekanntes oder gelöschtes Diagramm antwortet mit 404, eine ID, die keine UUID ist, mit 400.
 - `GET /rendering/capabilities` und `POST /rendering/plantuml` akzeptieren `portal:read` ebenso wie `entity:read`; ihre Grenzen (ein PlantUML-Quelltext von 1 bis 100.000 Zeichen) und die Kontrollen für ausgehende Anfragen sind dieselben.
 - `GET /portal/entities/{id}/history` liefert die Versionen wie `GET /entities/{id}/history`, mit denselben Filtern (`from`, `to`, `actorId`), derselben Seitenaufteilung (`pageSize` 1 bis 200) und demselben Cursor, und mit immer leerem `openIssues`. `GET /portal/entities/{id}/versions/{version}` liefert den vollständigen Stand einer Version und `GET /portal/entities/{id}/diff?from=&to=` den Netto-Unterschied zweier Versionen (`from` ab 1 und vor `to`, sonst 400 mit `from`; eine Version, die es nicht gibt, antwortet mit 404). Ein Wert, den du nur über eine Override-Rolle lesen kannst, wird als `property-override-access` mit dem Kanal `portal-history` festgehalten.

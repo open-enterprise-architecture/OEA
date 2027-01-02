@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { session } from '../../../shared/state/session'
 import { ME_WITHOUT_ROLE } from '../../../test/catalogs'
 import { ME_ARCHITECT, ME_PORTAL_READER, PORTAL_DASHBOARDS, portalApi, portalDashboardApi, SHARED_CATALOGS } from '../../../test/portal'
+import { manyDiagrams } from '../../../test/portalDiagram'
 import { testRouter } from '../../../test/router'
 import PortalPage from './PortalPage.vue'
 
@@ -102,6 +103,39 @@ describe('PortalPage', () => {
       expect(wrapper.find('[data-testid="no-portal-access"]').exists()).toBe(true)
       expect(wrapper.find('[data-testid="portal-dashboard-list"]').exists()).toBe(false)
       expect(recorded).not.toContain('/api/v1/portal/dashboards')
+    })
+  })
+
+  // spec portal/portal-diagrams "Diagrams on the portal pages" (US-187)
+  describe('section "Diagrams"', () => {
+    it('lists the diagrams with their viewpoint as links into the portal, and "Load more" from the 51st on', async () => {
+      const { wrapper } = await mountPage(portalDashboardApi({ diagrams: manyDiagrams(51) }))
+      const items = () => wrapper.findAll('[data-testid="portal-diagram-item"]')
+      expect(items()).toHaveLength(50)
+      expect(items()[0]!.text()).toBe('Diagram 001Landscape')
+      expect(items()[0]!.attributes('href')).toBe(`/portal/diagrams/${manyDiagrams(1)[0]!.id}`)
+      await wrapper.get('[data-testid="portal-diagrams-load-more"]').trigger('click')
+      await flushPromises()
+      expect(items()).toHaveLength(51)
+      expect(wrapper.find('[data-testid="portal-diagrams-load-more"]').exists()).toBe(false)
+    })
+
+    it('offers no "Load more" with exactly 50 and shows "No diagrams yet." with none', async () => {
+      const full = await mountPage(portalDashboardApi({ diagrams: manyDiagrams(50) }))
+      expect(full.wrapper.find('[data-testid="portal-diagrams-load-more"]').exists()).toBe(false)
+      const empty = await mountPage(portalDashboardApi())
+      expect(empty.wrapper.get('[data-testid="portal-diagrams-empty"]').text()).toContain('No diagrams yet.')
+    })
+
+    it('keeps what is shown when a read fails', async () => {
+      const first = await mountPage(portalDashboardApi({ failingDiagramsFrom: 1 }))
+      expect(first.wrapper.get('[data-testid="portal-diagrams-failure"]').text()).toBe('The diagrams could not be loaded.')
+      expect(first.wrapper.findAll('[data-testid="portal-catalog-item"]')).toHaveLength(2)
+      const more = await mountPage(portalDashboardApi({ diagrams: manyDiagrams(51), failingDiagramsFrom: 2 }))
+      await more.wrapper.get('[data-testid="portal-diagrams-load-more"]').trigger('click')
+      await flushPromises()
+      expect(more.wrapper.find('[data-testid="portal-diagrams-failure"]').exists()).toBe(true)
+      expect(more.wrapper.findAll('[data-testid="portal-diagram-item"]')).toHaveLength(50)
     })
   })
 })

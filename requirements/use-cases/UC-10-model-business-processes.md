@@ -1,7 +1,7 @@
 ---
 id: UC-10
 title: Model Business Processes According to BPMN 2.0
-version: 0.2.0
+version: 0.3.0
 status: draft
 priority: must
 created: 2026-06-26
@@ -194,6 +194,7 @@ Data (change `us-083-bpmn-data-objects`): between steps 6 and 7 Anna places **da
 - 2026-11-19, OpenSpec change `us-074-diagrams` (owner decisions 2026-11-19): step 1 creates a diagram as an object – a name (1–200 characters, unique ignoring case), an optional description and a viewpoint that is fixed afterwards – with `entity:write` (persons and service accounts); reading needs `entity:read`. Diagrams are found on the page "Diagrams" (SCR-067), in the category "Diagrams" of the browser and in the navigation tree. Deleting a diagram marks it as deleted and keeps it restorable with `entity:restore`; the entities stay. The canvas with the palette, the layout and saving ("Save" when working alone, immediately when collaborating) follow with `us-074-diagram-canvas`; the plateau of a diagram is not part of this change.
 - 2026-11-20, OpenSpec change `us-074-diagram-canvas` (owner decisions 2026-11-19 and 2026-11-20): steps 1, 2 and 9 get the canvas (SCR-021). With `entity:write` the analyst places new entities from the palette of the viewpoint – a name and a type only, with the default size of the type in the viewpoint (90 × 30 pt without a stored size) – and existing entities with "Add existing", moves, resizes and removes shapes ("Remove from diagram" leaves the entity; the same entity may appear several times) and saves with "Save"; leaving with unsaved changes asks first, and a diagram changed by someone else is reloaded. A new entity whose type has a mandatory property without default value is created and marked as incomplete until the value is written; every other write still requires it. A reader sees the canvas read-only. The details panel, connections, "Delete from repository", the change of the viewpoint and the BPMN shapes follow with later changes.
 - 2026-11-26, OpenSpec change `us-074-diagram-viewpoint-change` (owner decisions 2026-11-19 and 2026-11-26): step 1 allows changing the viewpoint of an existing diagram ("Change viewpoint", saved at once, with a preview of the shapes and edges that become conflicts); shapes and edges whose type the viewpoint does not allow stay as conflicts – also after a change of the viewpoint itself – and further changes can be saved only after every conflict is removed from the diagram or its type is allowed in the viewpoint.
+- 2027-01-02, OpenSpec change `us-187-portal-diagrams`: AC7 is realized with the page of a diagram in the web portal (SCR-052); the full name of a person, role or unit shows as tooltip.
 
 ## Change History
 
@@ -201,3 +202,4 @@ Data (change `us-083-bpmn-data-objects`): between steps 6 and 7 Anna places **da
 |---|---|---|---|
 | 0.1.0 | 2026-06-26 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `diagram` added; continuous saving, message flows between pools and the pop-up realigned, A4, A5 and exception flows added |
+| 0.3.0 | 2027-01-02 | Change us-187-portal-diagrams | AC7 realized: diagrams in the web portal |

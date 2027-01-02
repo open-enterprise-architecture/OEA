@@ -200,7 +200,7 @@ export const Documentation: Story = {
     await expect(await canvas.findByRole('link', { name: 'Context and Scope' })).toBeInTheDocument()
     await expect(await canvas.findByTestId('plantuml-svg')).toBeInTheDocument()
     await expect(await canvas.findByTestId('oea-diagram-name')).toHaveTextContent('CRM Context')
-    await expect(canvas.queryByRole('link', { name: 'Open diagram' })).toBeNull()
+    await expect(canvas.getByRole('link', { name: 'Open diagram' })).toHaveAttribute('href', expect.stringMatching(/^\/portal\/diagrams\//))
     await expect(canvas.queryByRole('button', { name: 'New chapter' })).toBeNull()
     await expect(canvas.queryByRole('button', { name: 'Save' })).toBeNull()
   },

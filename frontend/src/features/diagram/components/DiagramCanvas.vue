@@ -5,6 +5,7 @@ import '@vue-flow/node-resizer/dist/style.css'
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
+import type { listEntityConnections } from '../../../shared/api/entityDetails'
 import { useEntityDetails } from '../../../shared/state/entityDetails'
 import { revealProperties } from '../../../shared/layout/panelLayout'
 import { PROPERTIES_HOST } from '../../../shared/layout/propertiesHost'
@@ -222,13 +223,23 @@ import type { PresenceSource } from '../collab/session'
 // web portal (design D4 of us-071-portal-entity-documentation): the shapes, edges, containers, hierarchy lines and assignments are
 // drawn as stored, with pan, zoom and "Fit" only. There is no selection, focus ring, context menu, details panel, panel of the
 // n-connections, "Show children", keyboard move or marker for incomplete, conflicting or warned items, and the canvas reads nothing.
+// `reader` (only with `interactive` false) is the page of a diagram in the web portal (SCR-052, design D3 of us-187-portal-diagrams): a shape
+// or an edge is selected with a click or the focus and published as a plain entity for the panel of the portal, a double click or Enter
+// emits `open`, and the indicator of the n-connections opens their panel read-only; its list comes from `reader.connections`.
+// `showNotes` draws the sticky notes of the view read-only on a canvas without interaction (the notes of a released diagram, US-186).
 // `panelsInProperties` (set by the page of a diagram, US-170 design D7 of us-170-main-window) shows the details panel and the panel of the
 // n-connections in the properties panel of the main window, through the host element that the window provides: they stay in the
 // component tree of the canvas and are teleported. The canvas publishes its subject on every click. Without the host, and in a canvas
 // embedded in documentation, the panels stand beside the canvas.
 // `presence` is the collaboration session of the page (US-161, design D8 of us-161-collaboration-presence): the canvas shows the pointers and
 // selections of the others and tells the session about the own pointer and selection; without it the canvas works alone.
-const props = withDefaults(defineProps<{ view: DiagramView; version: number; editable: boolean; canDelete?: boolean; fetchFn?: typeof fetch; interactive?: boolean; presence?: EditingSource; threads?: ThreadState; openThreadId?: string; panelsInProperties?: boolean; stencils?: boolean }>(), { interactive: true, stencils: undefined })
+const props = withDefaults(defineProps<{ view: DiagramView; version: number; editable: boolean; canDelete?: boolean; fetchFn?: typeof fetch; interactive?: boolean; reader?: DiagramReader; showNotes?: boolean; presence?: EditingSource; threads?: ThreadState; openThreadId?: string; panelsInProperties?: boolean; stencils?: boolean }>(), { interactive: true, stencils: undefined })
+/** What a canvas of a reader calls: the connections of an edge, by the operation the reader may call. */
+interface DiagramReader {
+  connections: typeof listEntityConnections
+}
+/** Whether shapes and edges are selected by click and focus. */
+const selectable = computed(() => props.interactive || props.reader !== undefined)
 /** The session as the canvas uses it: presence, and the editing part (absent in a canvas without a live session). */
 type EditingSource = PresenceSource & {
   submit?: (ops: WireOperation[]) => Promise<SubmitResult>
@@ -236,7 +247,7 @@ type EditingSource = PresenceSource & {
   viewRead?: (operationSeq: number) => void
   handlers?: { applied?: (operation: AppliedOperation) => void; resync?: () => void; restored?: (message: RestoredMessage) => void }
 }
-const emit = defineEmits<{ saved: [view: DiagramView]; reload: []; pending: [count: number, entries: string[]]; 'comment-at': [anchor: ThreadAnchor]; 'open-thread': [threadId: string] }>()
+const emit = defineEmits<{ saved: [view: DiagramView]; reload: []; pending: [count: number, entries: string[]]; 'comment-at': [anchor: ThreadAnchor]; 'open-thread': [threadId: string]; open: [entityId: number, name: string] }>()
 const { t } = useI18n()
 const router = useRouter()
 const entityDetails = useEntityDetails()
@@ -567,7 +578,8 @@ function adopt(view: DiagramView) {
   parents.value = {}
   assignmentEdits.value = NO_ASSIGNMENT_EDITS
   nEdits.value = NO_N_EDITS
-  nPanel.value = undefined
+  // a reader keeps the open panel: the view changed through others, and the panel closes with its edge
+  if (!props.reader) nPanel.value = undefined
   descriptions.value = {}
   selectedId.value = shapes.value.some((shape) => shape.id === selectedId.value) ? selectedId.value : undefined
   selectedEdgeId.value = edges.value.some((edge) => edge.id === selectedEdgeId.value) ? selectedEdgeId.value : undefined
@@ -803,18 +815,15 @@ function pruneEdits() {
 
 /** Tells the main window what the canvas shows: the entity of the shape or edge, or the diagram when nothing is selected. */
 function publishSubject() {
-  if (!props.interactive || props.panelsInProperties !== true) return
+  if (!props.reader && (!props.interactive || props.panelsInProperties !== true)) return
   const shown = selectedShape.value ?? (selectedEdge.value ? edgeSubject(selectedEdge.value, shapes.value) : undefined)
   const diagram = { kind: 'diagram' as const, id: props.view.diagram.id, name: props.view.diagram.name }
   if (!shown) {
     selectSubject(diagram)
     return
   }
-  selectSubject({
-    kind: 'canvas',
-    owner: flowId,
-    fallback: shown.entityId !== undefined ? { kind: 'entity', entityId: shown.entityId, name: shown.name, ...(selectedEdgeId.value !== undefined ? { connection: true } : {}) } : diagram,
-  })
+  const entity = shown.entityId !== undefined ? { kind: 'entity' as const, entityId: shown.entityId, name: shown.name, ...(selectedEdgeId.value !== undefined ? { connection: true } : {}) } : diagram
+  selectSubject(props.reader ? entity : { kind: 'canvas', owner: flowId, fallback: entity })
 }
 
 // the subject changes without a click too: a new entity gets its ID, someone renames or removes it; the selection follows as long as
@@ -827,7 +836,7 @@ watch(
 )
 
 function selectShape(id: string | undefined) {
-  if (!props.interactive) return
+  if (!selectable.value) return
   // a hidden shape is reached by expanding the collapsed sub-process around it (design D3)
   if (id && hiddenIds.value.has(id)) {
     commit(expandAncestors(shapes.value, id))
@@ -838,8 +847,26 @@ function selectShape(id: string | undefined) {
   publishSubject()
 }
 
+/** A double click or Enter of a reader: the entity of the shape or the connection of the edge (never of a hierarchy line). */
+function openSelected() {
+  const shown = selectedShape.value ?? (selectedEdge.value ? edgeSubject(selectedEdge.value, shapes.value) : undefined)
+  if (props.reader && shown?.entityId !== undefined) emit('open', shown.entityId, shown.name)
+}
+
+function openShape(event: NodeMouseEvent) {
+  if (!props.reader) return
+  selectShape(event.node.id)
+  openSelected()
+}
+
+function openEdge(id: string) {
+  if (!props.reader) return
+  selectEdge(id)
+  openSelected()
+}
+
 function selectEdge(id: string | undefined) {
-  if (!props.interactive) return
+  if (!selectable.value) return
   if (commentMode.value && id) {
     const place = edgePlace(id)
     commentAt({ kind: 'edge', targetId: id, x: place?.x ?? 0, y: place?.y ?? 0 })
@@ -1116,7 +1143,7 @@ const edgeDraws = computed<EdgeDraw[]>(() => [
             incomplete: props.interactive ? edge.missingMandatory : [],
             error: props.interactive ? edge.error : undefined,
             conflict: props.interactive && isConflict(edge),
-            nCount: props.interactive ? shownCount(nEdits.value, edge.connectionId, nConnectionCountOf(edge)) : 0,
+            nCount: selectable.value ? shownCount(nEdits.value, edge.connectionId, nConnectionCountOf(edge)) : 0,
             nUnsaved: nEdits.value.added.some((entry) => entry.edgeConnectionId === edge.connectionId) || nEdits.value.removed.some((entry) => entry.edgeConnectionId === edge.connectionId),
             flow: flowStyle(notation.value, notationElementOf(props.view, edge.metatypeId)),
             ...(flowWarnings.value.has(edge.id) ? { warning: warningText(flowWarnings.value.get(edge.id)!) } : {}),
@@ -2351,7 +2378,7 @@ function edgeMenu(id: string, event: MouseEvent) {
 }
 
 function focusIn(event: FocusEvent) {
-  if (!props.interactive) return
+  if (!selectable.value) return
   const id = (event.target as HTMLElement | null)?.closest<HTMLElement>('.vue-flow__node')?.dataset.id
   if (id) {
     selectShape(id)
@@ -2392,7 +2419,7 @@ function closeNPanel() {
 }
 
 function openNPanel(id: string) {
-  if (!props.interactive) return
+  if (!selectable.value) return
   selectEdge(id)
   nPanel.value = id
   panelOpen.value = false
@@ -2435,6 +2462,11 @@ function typesText(target: EventTarget | null): boolean {
 }
 
 function keydown(event: KeyboardEvent) {
+  if (props.reader && event.key === 'Enter' && event.target instanceof Element && event.target.closest('.vue-flow__node, [data-testid^="edge-hit-"]')) {
+    event.preventDefault()
+    openSelected()
+    return
+  }
   if (!props.interactive) return
   if (event.key === 'Escape' && (linkingNote.value || commentMode.value)) {
     linkingNote.value = undefined
@@ -3704,7 +3736,7 @@ function showPanel() {
     <UAlert v-if="lostNames.length > 0" data-testid="canvas-lost" color="warning" variant="subtle" role="status" :description="t('diagrams.collab.lost', { count: lostNames.length, names: lostNames.join(', ') })" />
     <UAlert v-if="rejected" data-testid="canvas-rejected" color="error" variant="subtle" :description="t('diagrams.canvas.rejected')" />
     <p :id="`${flowId}-hint`" class="sr-only">
-      {{ canEdit ? `${t('diagrams.canvas.hint')} ${t('diagrams.canvas.hintEdges')}` : t('diagrams.canvas.hintReadOnly') }}
+      {{ canEdit ? `${t('diagrams.canvas.hint')} ${t('diagrams.canvas.hintEdges')}` : t(reader ? 'diagrams.canvas.hintReader' : 'diagrams.canvas.hintReadOnly') }}
       {{ canDelete ? t('diagrams.canvas.hintDelete') : '' }}
     </p>
     <!-- the canvas is 32 rem high at least and fills the height of the work area above that (US-170, design D7 of us-170-main-window) -->
@@ -3744,8 +3776,8 @@ function showPanel() {
             :nodes="nodes"
             :nodes-draggable="canEdit"
             :nodes-connectable="canEdit"
-            :elements-selectable="interactive"
-            :nodes-focusable="interactive"
+            :elements-selectable="selectable"
+            :nodes-focusable="selectable"
             :edges-focusable="interactive"
             :connection-mode="ConnectionMode.Loose"
             :delete-key-code="null"
@@ -3758,6 +3790,7 @@ function showPanel() {
             @node-drag="dragging"
             @node-drag-stop="dragStop"
             @node-click="select"
+            @node-double-click="openShape"
             @node-context-menu="contextMenu"
             @pane-click="paneClick"
             @connect="connect"
@@ -3766,11 +3799,11 @@ function showPanel() {
               <EntityShape :id="nodeProps.id" :data="nodeProps.data" :selected="nodeProps.selected" />
             </template>
             <template #zoom-pane>
-              <ConnectionEdges :edges="edgeDraws" :editable="canEdit" :interactive="interactive" :to-flow="toFlow" :zoom="viewport.zoom" :menu-open="menu !== undefined" :placing="placing" :dragging="bendDraft !== undefined" @indicator="openNPanel" @select="selectEdge" @context-menu="edgeMenu" @bend-added="bendAdded" @bend-drag="bendDragged" @bend-drop="bendDropped" @bend-cancel="bendDraft = undefined" @bend-removed="bendRemoved" @bend-nudged="bendNudged" @bend-menu="bendMenu" />
+              <ConnectionEdges :edges="edgeDraws" :editable="canEdit" :interactive="selectable" :to-flow="toFlow" :zoom="viewport.zoom" :menu-open="menu !== undefined" :placing="placing" :dragging="bendDraft !== undefined" @indicator="openNPanel" @open="openEdge" @select="selectEdge" @context-menu="edgeMenu" @bend-added="bendAdded" @bend-drag="bendDragged" @bend-drop="bendDropped" @bend-cancel="bendDraft = undefined" @bend-removed="bendRemoved" @bend-nudged="bendNudged" @bend-menu="bendMenu" />
             </template>
           </VueFlow>
           <NoteLayer
-            v-if="interactive"
+            v-if="interactive || ((showNotes || reader) && notes.length > 0)"
             :notes="notes"
             :viewport="viewport"
             :bounds="presenceBounds"
@@ -3815,7 +3848,7 @@ function showPanel() {
       </div>
       <Teleport :to="propertiesHost ?? 'body'" :disabled="!inFrame">
         <NConnectionPanel
-          v-if="interactive && nPanelEdge"
+          v-if="selectable && nPanelEdge"
           v-show="panelsShown"
           :diagram-id="view.diagram.id"
           :edge-connection-id="nPanelEdge.connectionId"
@@ -3826,6 +3859,7 @@ function showPanel() {
           :can-add="canEdit"
           :can-remove="canDelete === true"
           :edits="nEdits"
+          :read="reader?.connections"
           :fetch-fn="fetchFn"
           @add="nAdd"
           @remove="nRemove"

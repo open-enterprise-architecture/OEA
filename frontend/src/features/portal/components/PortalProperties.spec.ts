@@ -7,6 +7,7 @@ import { session } from '../../../shared/state/session'
 import { DWH, SAP, sapDetails } from '../../../test/entityDetails'
 import { INVENTORY_ID, ME_PORTAL_READER, PORTAL_DASHBOARDS } from '../../../test/portal'
 import { portalFrameApi } from '../../../test/portalFrame'
+import { PROCESS_ID, PROCESS_VIEW } from '../../../test/portalDiagram'
 import { testRouter } from '../../../test/router'
 import PortalProperties from './PortalProperties.vue'
 
@@ -93,7 +94,6 @@ describe('PortalProperties', () => {
   })
 
   it.each([
-    ['a diagram', { kind: 'diagram', id: 'd', name: 'Landscape' }],
     ['a change of a solution', { kind: 'entity', entityId: SAP, deltaId: 'x', name: 'SAP ERP' }],
     ['a solution', { kind: 'solution', id: 's', name: 'Cloud' }],
     ['an entity without ID', { kind: 'entity', name: 'Draft' }],
@@ -101,6 +101,21 @@ describe('PortalProperties', () => {
     const { wrapper } = await mountPanel(subject)
     expect(wrapper.find('[data-testid="portal-properties-gone"]').exists()).toBe(true)
     expect(calls).toEqual([])
+  })
+
+  it('shows a diagram with its description and viewpoint and opens it, and an unknown one as not available', async () => {
+    const fetchFn = portalFrameApi({ diagramViews: { [PROCESS_ID]: PROCESS_VIEW } })
+    const { wrapper, router } = await mountPanel({ kind: 'diagram', id: PROCESS_ID, name: 'Order Process' }, { fetchFn })
+    expect(text(wrapper, 'kind')).toBe('Diagram')
+    expect(text(wrapper, 'name')).toBe('Order Process')
+    expect(text(wrapper, 'description')).toBe('From the order to its acceptance')
+    expect(text(wrapper, 'viewpoint')).toBe(PROCESS_VIEW.viewpoint.name)
+    expect(calls).toEqual([`/api/v1/portal/diagrams/${PROCESS_ID}`])
+    await wrapper.get('[data-testid="portal-properties-open"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe(`/portal/diagrams/${PROCESS_ID}`)
+    const gone = await mountPanel({ kind: 'diagram', id: 'd', name: 'Landscape' })
+    expect(gone.wrapper.find('[data-testid="portal-properties-gone"]').exists()).toBe(true)
   })
 
   it('reads nothing while collapsed, and once when it is shown', async () => {

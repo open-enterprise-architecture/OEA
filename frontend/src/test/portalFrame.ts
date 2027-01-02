@@ -2,11 +2,12 @@
  * Test and story data for the frame of the portal (US-175): the explorer with the tree, the catalogs, the dashboards and the entities of a
  * catalog, and the properties panel, answered as the portal does for a reader who holds only `portal:read`.
  */
-import type { PortalTreeFolder } from '../features/portal/api/portal'
+import type { PortalDiagramSummary, PortalTreeFolder } from '../features/portal/api/portal'
+import type { DiagramView } from '../features/diagram/api/diagramView'
 import type { DashboardConfig } from '../features/dashboard/api/dashboards'
 import type { EntityDetails } from '../shared/api/entityDetails'
 import { BILLING, CRM, DWH, SAP, sapDetails } from './entityDetails'
-import { INVENTORY_ID, ME_PORTAL_READER, PORTAL_DASHBOARDS, portalEntityApi, SHARED_CATALOGS } from './portal'
+import { INVENTORY_ID, ME_PORTAL_READER, PORTAL_DASHBOARDS, portalEntityApi, portalDiagramPage, SHARED_CATALOGS } from './portal'
 
 /** The entities the shared catalog "Application Inventory" lists. */
 export const FRAME_ENTITIES = [
@@ -49,6 +50,9 @@ export interface PortalFrameApiOptions {
   root?: PortalTreeFolder | null
   catalogs?: unknown[]
   dashboards?: DashboardConfig[]
+  diagrams?: PortalDiagramSummary[]
+  /** the view of a diagram by its ID */
+  diagramViews?: Record<string, DiagramView>
   /** the entities of a catalog by its ID */
   entities?: Record<string, { id: number; name: string }[]>
   details?: Record<number, EntityDetails>
@@ -57,7 +61,7 @@ export interface PortalFrameApiOptions {
   /** the paths outside the operations of a portal reader that were asked, each answered with 403 */
   refused?: string[]
   /** the portal operation that answers 500 */
-  failing?: 'tree' | 'catalogs' | 'dashboards' | 'entities' | 'details'
+  failing?: 'tree' | 'catalogs' | 'diagrams' | 'dashboards' | 'entities' | 'details'
   /** the number of entities the catalog "Application Inventory" lists beyond the four above, for the pages of 50 */
   extra?: number
 }
@@ -86,6 +90,9 @@ export function portalFrameApi(options: PortalFrameApiOptions = {}): typeof fetc
     if (url.pathname === '/api/v1/me') return json(options.me ?? ME_PORTAL_READER)
     if (url.pathname === '/api/v1/portal/tree') return options.failing === 'tree' ? problem(500) : json({ root: options.root === undefined ? FRAME_TREE : options.root })
     if (url.pathname === '/api/v1/portal/catalogs') return options.failing === 'catalogs' ? problem(500) : json(catalogs)
+    if (url.pathname === '/api/v1/portal/diagrams') return options.failing === 'diagrams' ? problem(500) : json(portalDiagramPage(options.diagrams ?? [], url.searchParams))
+    const viewed = /^\/api\/v1\/portal\/diagrams\/([^/]+)$/.exec(url.pathname)
+    if (viewed) return options.diagramViews?.[viewed[1]!] ? json(options.diagramViews[viewed[1]!]) : problem(404)
     if (url.pathname === '/api/v1/portal/dashboards') {
       if (options.failing === 'dashboards') return problem(500)
       return json(dashboards.map((config) => ({ id: config.id, name: config.name, description: config.description, scope: config.scope, owner: config.owner, widgetCount: config.widgets.length, canEdit: false })))
@@ -119,7 +126,7 @@ export function withPortalFrame(inner: typeof fetch, own: { lists?: boolean; ent
   return (async (input, init) => {
     const path = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://localhost').pathname
     if (path === '/api/v1/portal/tree' || /^\/api\/v1\/portal\/catalogs\/[^/]+\/entities$/.test(path)) return around(input, init)
-    if (!own.lists && (path === '/api/v1/portal/catalogs' || path === '/api/v1/portal/dashboards')) return around(input, init)
+    if (!own.lists && (path === '/api/v1/portal/catalogs' || path === '/api/v1/portal/diagrams' || path === '/api/v1/portal/dashboards')) return around(input, init)
     if (!own.entity && /^\/api\/v1\/portal\/entities\/\d+$/.test(path)) return around(input, init)
     return inner(input, init)
   }) as typeof fetch

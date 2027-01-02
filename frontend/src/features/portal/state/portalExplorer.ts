@@ -4,11 +4,21 @@ import type { DashboardSummary } from '../../dashboard/api/dashboards'
 import { backgroundFetch } from '../../../shared/live/backgroundFetch'
 import { RequestRejected } from '../../../shared/api/problem'
 import { knownPrincipal } from '../../../shared/state/principal'
-import { fetchPortalCatalogEntities, fetchPortalCatalogs, fetchPortalDashboards, fetchPortalTree, type PortalTreeFolder } from '../api/portal'
+import { fetchPortalCatalogEntities, fetchPortalCatalogs, fetchPortalDashboards, fetchPortalDiagrams, fetchPortalTree, type PortalDiagramSummary, type PortalTreeFolder } from '../api/portal'
 
 // The state of the explorer of the portal (US-175, design D4 of us-175-portal-frame): the shared catalogs and dashboards, the entities of
 // the expanded catalogs page by page, and the tree. It lives while the person's session does: another person starts without any of it,
 // and every name in it comes from an answer of the server. A read that is overtaken by a newer one is dropped.
+
+/** The diagrams are read in pages of this size (US-187). */
+export const DIAGRAM_PAGE_SIZE = 50
+
+/** The diagrams read so far; `page` is the next page to read. */
+export interface DiagramList {
+  items: PortalDiagramSummary[]
+  total: number
+  page: number
+}
 
 /** The entities of a catalog are read in pages of this size. */
 export const ENTITY_PAGE_SIZE = 50
@@ -27,6 +37,9 @@ interface ExplorerState {
   person?: string
   catalogs?: CatalogSummary[]
   dashboards?: DashboardSummary[]
+  diagrams?: DiagramList
+  diagramsLoading: boolean
+  diagramsFailed: boolean
   loading: boolean
   failed: boolean
   expanded: Set<string>
@@ -39,6 +52,8 @@ interface ExplorerState {
 }
 
 export const portalExplorer = reactive<ExplorerState>({
+  diagramsLoading: false,
+  diagramsFailed: false,
   loading: false,
   failed: false,
   expanded: new Set<string>(),
@@ -58,6 +73,9 @@ export function ownExplorer(): void {
   portalExplorer.person = knownPrincipal.key
   portalExplorer.catalogs = undefined
   portalExplorer.dashboards = undefined
+  portalExplorer.diagrams = undefined
+  portalExplorer.diagramsLoading = false
+  portalExplorer.diagramsFailed = false
   portalExplorer.loading = false
   portalExplorer.failed = false
   portalExplorer.expanded = new Set<string>()
@@ -72,18 +90,24 @@ export function ownExplorer(): void {
 }
 
 /**
- * Reads the shared catalogs and the dashboards. A background read keeps what is shown when it fails; a first read that fails shows the
+ * Reads the shared catalogs, the dashboards and the diagrams, as many pages of them as are shown. A background read keeps what is shown when it fails; a first read that fails shows the
  * failure. Returns the number of requests.
  */
 export async function loadLists(fetchFn?: typeof fetch, background = false): Promise<number> {
   const generation = (listsGeneration += 1)
+  let requests = 3
   if (!background) portalExplorer.loading = true
   try {
     const read = background ? backgroundFetch(fetchFn) : fetchFn
-    const [catalogs, dashboards] = await Promise.all([fetchPortalCatalogs(read), fetchPortalDashboards(read)])
-    if (generation !== listsGeneration) return 2
+    const [catalogs, dashboards, diagrams] = await Promise.all([fetchPortalCatalogs(read), fetchPortalDashboards(read), readDiagrams(portalExplorer.diagrams?.page ?? 1, read)])
+    requests = 2 + diagrams.page
+    if (generation !== listsGeneration) return requests
     portalExplorer.catalogs = catalogs
     portalExplorer.dashboards = dashboards
+    portalExplorer.diagrams = diagrams
+    // a "Load more" on its way is dropped with this read
+    portalExplorer.diagramsLoading = false
+    portalExplorer.diagramsFailed = false
     portalExplorer.failed = false
   } catch (error) {
     if (generation === listsGeneration) {
@@ -93,7 +117,39 @@ export async function loadLists(fetchFn?: typeof fetch, background = false): Pro
   } finally {
     if (generation === listsGeneration) portalExplorer.loading = false
   }
-  return 2
+  return requests
+}
+
+/** The first `pages` pages of the diagrams, or fewer when there are no more. */
+export async function readDiagrams(pages: number, fetchFn?: typeof fetch): Promise<DiagramList> {
+  const list: DiagramList = { items: [], total: 0, page: 0 }
+  do await appendDiagrams(list, fetchFn)
+  while (list.page < pages && list.page * DIAGRAM_PAGE_SIZE < list.total)
+  return list
+}
+
+/** Reads the next page into `list`; a diagram that moved to this page meanwhile is not added twice. */
+export async function appendDiagrams(list: DiagramList, fetchFn?: typeof fetch): Promise<void> {
+  const result = await fetchPortalDiagrams(list.page, DIAGRAM_PAGE_SIZE, fetchFn)
+  const known = new Set(list.items.map((diagram) => diagram.id))
+  list.items.push(...result.items.filter((diagram) => !known.has(diagram.id)))
+  list.total = result.page.totalElements
+  list.page += 1
+}
+
+/** "Load more" of the diagrams in the explorer. */
+export async function moreDiagrams(fetchFn?: typeof fetch): Promise<void> {
+  const list = portalExplorer.diagrams
+  if (!list || portalExplorer.diagramsLoading) return
+  portalExplorer.diagramsLoading = true
+  portalExplorer.diagramsFailed = false
+  try {
+    await appendDiagrams(list, fetchFn)
+  } catch {
+    if (portalExplorer.diagrams === list) portalExplorer.diagramsFailed = true
+  } finally {
+    if (portalExplorer.diagrams === list) portalExplorer.diagramsLoading = false
+  }
 }
 
 function listOf(id: string): EntityList {
