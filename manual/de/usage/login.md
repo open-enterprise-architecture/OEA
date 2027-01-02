@@ -64,7 +64,7 @@ Unter *Sprache* wählst du die Sprache der Oberfläche: *Deutsch*, *English*, *F
 
 Unter *Rechtschreibprüfung* schaltest du die Prüfung ein und aus, blendest Stilhinweise ein oder aus und wählst die Prüfsprache (*Automatisch*, was der Sprache der Oberfläche folgt, oder eine der sieben Sprachen). Das sind dieselben Einstellungen wie in der Symbolleiste des Kapitel-Editors (siehe [Rechtschreibprüfung](./entity-documentation#rechtschreibpruefung)); sie gelten sofort für den Kapitel-Editor und für die Beschreibungen und Freitext-Eigenschaften von Entitäten und werden für dich gespeichert. Das lokale Systemadministrationskonto hat keine gespeicherten Einstellungen: Seine Änderungen gelten, bis du die Seite neu lädst, und die Seite sagt das.
 
-Unter *Meine Daten* lädst du alles, was OEA über dich speichert, als Datei herunter: Wähle *Meine Daten exportieren*. Du brauchst dafür keine Berechtigung. Was die Datei enthält, steht unter [Personen und Personendaten](../administration/persons#content). Das lokale Systemadministrationskonto hat keine Personendaten, darum fehlt der Abschnitt dort.
+Unter *Meine Daten* lädst du alles, was OEA über dich speichert, als Datei herunter: Wähle *Meine Daten exportieren*. Du brauchst dafür keine Berechtigung. Was die Datei enthält, steht unter [Personen und ihr Zugriff](../administration/persons#content). Das lokale Systemadministrationskonto hat keine Personendaten, darum fehlt der Abschnitt dort.
 
 ## Zweiten Faktor einrichten {#set-up-a-second-factor}
 

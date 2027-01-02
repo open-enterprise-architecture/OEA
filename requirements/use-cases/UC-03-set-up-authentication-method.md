@@ -5,7 +5,7 @@ status: implemented
 priority: must
 target_release: walking-skeleton
 complexity: medium
-version: 0.3.2
+version: 0.3.3
 created: 2026-06-25
 last_updated: 2027-01-02
 primary_actor: SH-03
@@ -212,7 +212,7 @@ Instances without an external identity provider use local authentication (userna
 ## Realizing Components
 
 - Requirements: [REQ-022](../req/REQ-022-totp-enrollment.md), [REQ-023](../req/REQ-023-passkey-enrollment.md), [REQ-024](../req/REQ-024-initial-password-admin.md), [REQ-025](../req/REQ-025-audit-log-enrollment.md), [REQ-026](../req/REQ-026-additional-method-authenticated-person.md)
-- User Stories: [US-193](../user-stories/US-193-configure-identity-providers.md), [US-194](../user-stories/US-194-configure-login-and-retention.md), [US-021](../user-stories/US-021-totp-enrollment.md), [US-022](../user-stories/US-022-passkey-enrollment.md), [US-023](../user-stories/US-023-initial-password-admin.md), [US-024](../user-stories/US-024-audit-log-enrollment.md), [US-025](../user-stories/US-025-additional-method-logged-in-person.md)
+- User Stories: [US-193](../user-stories/US-193-configure-identity-providers.md), [US-194](../user-stories/US-194-configure-login-and-retention.md), [US-195](../user-stories/US-195-configure-server.md), [US-021](../user-stories/US-021-totp-enrollment.md), [US-022](../user-stories/US-022-passkey-enrollment.md), [US-023](../user-stories/US-023-initial-password-admin.md), [US-024](../user-stories/US-024-audit-log-enrollment.md), [US-025](../user-stories/US-025-additional-method-logged-in-person.md)
 - Rejected: [REQ-021](../req/REQ-021-enrollment-token-validation.md) (`rejected`), [US-020](../user-stories/US-020-enrollment-entry-invitation-link.md) (`rejected`)
 - ADRs: [ADR-006](../../adrs/ADR-006-auth-stack-choice.md) (local auth as an option)
 - Test Cases: none yet
@@ -239,3 +239,4 @@ v0.2.0: Fundamental architectural decision revised. The original enrollment toke
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added; during the setup there is a restricted session |
 | 0.3.1 | 2027-01-01 | requirements-engineer | Status raised to `implemented` after a comparison with the specifications, doubtful points with the code (commit 8048d3fe; owner decision 2027-01-01) |
 | 0.3.2 | 2027-01-02 | Lukas Mathis | Pages for the administration planned for S30b (REQ-245) |
+| 0.3.3 | 2027-01-02 | requirements-engineer | Settings of the server planned for S30b (US-195, REQ-246) |

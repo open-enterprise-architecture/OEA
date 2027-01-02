@@ -5,7 +5,7 @@ status: draft
 priority: must
 target_release: walking-skeleton
 complexity: large
-version: 0.6.1
+version: 0.7.0
 created: 2026-10-13
 last_updated: 2027-01-02
 primary_actor: SH-06
@@ -106,7 +106,7 @@ Grant a new architect the access she needs.
 
 **A2 – Revoke access on offboarding**: At step 1, if a person leaves the organization, then:
 
-1. Max sets the person's status to `offboarded` (requires `person:manage`)
+1. Max chooses "Offboard" on the page of the person (SCR-076, requires `person:manage`); the System names how many sessions and role assignments end, and Max confirms with an optional reason
 2. System revokes all sessions and refresh tokens of the person within 60 s (REQ-164) and ends all local assignments with `revokedAt`/`revokedBy`
 3. System writes `role.revoked` per assignment and `session.revoked` per session
 4. IdP-derived roles no longer apply because no session can be established; history and audit events of the person are retained
@@ -284,7 +284,7 @@ Grant a new architect the access she needs.
 ## Realizing Components
 
 - Requirements: REQ-003, REQ-128, REQ-157, REQ-158, REQ-159, REQ-160, REQ-161, REQ-162, REQ-163, REQ-164, REQ-165, REQ-167, REQ-171, REQ-175, REQ-176, REQ-194
-- User Stories: [US-191](../user-stories/US-191-administer-persons.md), [US-192](../user-stories/US-192-assign-roles-in-interface.md), [US-193](../user-stories/US-193-configure-identity-providers.md), [US-194](../user-stories/US-194-configure-login-and-retention.md), [US-143](../user-stories/US-143-seed-permission-catalog-built-in-roles.md), [US-144](../user-stories/US-144-assign-and-revoke-local-role.md), [US-145](../user-stories/US-145-reject-self-administration.md), [US-146](../user-stories/US-146-protect-last-system-admin-path.md) (walking skeleton); [US-147](../user-stories/US-147-map-idp-group-to-role.md), [US-148](../user-stories/US-148-revoke-access-on-offboarding.md), [US-149](../user-stories/US-149-assign-roles-to-service-account.md), [US-150](../user-stories/US-150-four-eyes-approval-privileged-assignment.md), [US-151](../user-stories/US-151-define-custom-authorization-role.md) (custom roles, A5); SoD-3 flag (A6) and access review (A8) pending
+- User Stories: [US-191](../user-stories/US-191-administer-persons.md), [US-192](../user-stories/US-192-assign-roles-in-interface.md), [US-193](../user-stories/US-193-configure-identity-providers.md), [US-194](../user-stories/US-194-configure-login-and-retention.md), [US-195](../user-stories/US-195-configure-server.md), [US-143](../user-stories/US-143-seed-permission-catalog-built-in-roles.md), [US-144](../user-stories/US-144-assign-and-revoke-local-role.md), [US-145](../user-stories/US-145-reject-self-administration.md), [US-146](../user-stories/US-146-protect-last-system-admin-path.md) (walking skeleton); [US-147](../user-stories/US-147-map-idp-group-to-role.md), [US-148](../user-stories/US-148-revoke-access-on-offboarding.md), [US-149](../user-stories/US-149-assign-roles-to-service-account.md), [US-150](../user-stories/US-150-four-eyes-approval-privileged-assignment.md), [US-151](../user-stories/US-151-define-custom-authorization-role.md) (custom roles, A5); SoD-3 flag (A6) and access review (A8) pending
 - ADRs: ADR-032, ADR-006, ADR-026
 - Test Cases: pending
 - Implementation: –
@@ -310,3 +310,4 @@ Created as a follow-up of security review SEC-01 (recommendation 5) and UC-01 "O
 | 0.5.0 | 2027-01-01 | Change us-183-change-delete-custom-role | A9 implemented |
 | 0.6.0 | 2027-01-01 | Change us-185-export-personal-data | A10 implemented |
 | 0.6.1 | 2027-01-02 | Lukas Mathis | Pages for the administration planned for S30b (REQ-245) |
+| 0.7.0 | 2027-01-02 | Change us-191-administer-persons | A2 on the pages for persons (US-191); server settings planned (US-195) |

@@ -1,19 +1,23 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 import { rateLimitMessage, RequestRejected } from '../../../shared/api/problem'
 import { refreshSession, session } from '../../../shared/state/session'
 import { useRefreshWhenShown } from '../../../shared/workspace/refresh'
 import { useIds } from '../../../shared/workspace/ids'
 import { exportPersonalData, exportPersonElementData } from '../../identity/api/personalData'
 import PersonalDataExportButton from '../../identity/components/PersonalDataExportButton.vue'
+import PersonCreateDialog from '../components/PersonCreateDialog.vue'
 import { fetchPersons, searchPersonElements, type Person, type PersonElementList } from '../api/persons'
 
 // SCR-075 "Persons" (US-185, REQ-189; design D8 of us-185-export-personal-data): the accounts of people with a filter and, below,
 // the search of persons who exist only in the architecture; the export of the personal data of each. The page needs
-// person:manage, the search and the export audit:read in addition.
+// person:manage, the search and the export audit:read in addition. "New person" and the name, which opens the page of the person
+// (SCR-076), come from us-191-administer-persons.
 const props = defineProps<{ fetchFn?: typeof fetch }>()
 const { t } = useI18n()
+const router = useRouter()
 const ids = useIds(['accounts-title', 'elements-title'])
 
 /** The most accounts shown at once; the filter finds the others. */
@@ -26,6 +30,7 @@ const persons = ref<Person[]>([])
 const loaded = ref(false)
 const failure = ref<string>()
 const filter = ref('')
+const creating = ref(false)
 
 const query = ref('')
 const found = ref<PersonElementList>()
@@ -71,12 +76,19 @@ async function search() {
   }
 }
 
+/** The new person opens; the list reads again when it is shown next, and here already for a page that stays. */
+async function created(person: Person) {
+  creating.value = false
+  await router.push(`/admin/persons/${person.id}`)
+  await load()
+}
+
 /** The refresh: a failure keeps the list and shows no message. */
 useRefreshWhenShown(async (current) => {
   if (!canManage.value) return
   const list = await fetchPersons(props.fetchFn)
   if (current()) persons.value = list
-})
+}, { busy: () => creating.value })
 
 onMounted(async () => {
   await refreshSession(props.fetchFn)
@@ -87,9 +99,12 @@ onMounted(async () => {
 
 <template>
   <div class="mx-auto flex max-w-6xl flex-col gap-6 p-8">
-    <div class="flex flex-col gap-1">
-      <h1 class="text-2xl font-semibold text-highlighted">{{ t('persons.title') }}</h1>
-      <p class="text-sm text-muted">{{ t('persons.intro') }}</p>
+    <div class="flex flex-wrap items-start justify-between gap-4">
+      <div class="flex flex-col gap-1">
+        <h1 class="text-2xl font-semibold text-highlighted">{{ t('persons.title') }}</h1>
+        <p class="text-sm text-muted">{{ t('persons.intro') }}</p>
+      </div>
+      <UButton v-if="canManage && loaded && !failure" icon="i-lucide-plus" :label="t('person.new')" data-testid="person-new" @click="creating = true" />
     </div>
 
     <UAlert
@@ -120,7 +135,9 @@ onMounted(async () => {
           </thead>
           <tbody class="divide-y divide-default">
             <tr v-for="person in shown" :key="person.id" data-testid="person-row">
-              <td class="px-3 py-2 align-top font-medium">{{ person.name }}</td>
+              <td class="px-3 py-2 align-top font-medium">
+                <RouterLink :to="`/admin/persons/${person.id}`" class="text-primary hover:underline" data-testid="person-open">{{ person.name }}</RouterLink>
+              </td>
               <td class="px-3 py-2 align-top">{{ person.email ?? '—' }}</td>
               <td class="px-3 py-2 align-top">
                 <UBadge size="sm" variant="subtle" :color="STATUS_COLORS[person.status]" :label="t(`persons.statusValue.${person.status}`)" />
@@ -175,5 +192,11 @@ onMounted(async () => {
       </ul>
       <p v-if="found?.more" class="text-sm text-muted" data-testid="person-elements-more">{{ t('persons.more') }}</p>
     </section>
+
+    <UModal :open="creating" :title="t('person.new')" @update:open="(open: boolean) => (creating = open)">
+      <template #body>
+        <PersonCreateDialog v-if="creating" :fetch-fn="fetchFn" @created="created" @cancel="creating = false" />
+      </template>
+    </UModal>
   </div>
 </template>

@@ -200,6 +200,18 @@ test('property visibility', async ({ page }) => {
   await shoot(page, 'override-roles')
 })
 
+test('persons', async ({ page }) => {
+  // The list of the accounts and the page of one person (manual: administration/persons; us-191-administer-persons)
+  await logInAtKeycloak(page, 'dev-security-admin')
+  await openMenu(page, 'administration', 'persons')
+  await expect(page.getByTestId('persons-table')).toBeVisible()
+  await shoot(page, 'persons')
+  await page.locator('[data-testid="persons-filter"] input, input[data-testid="persons-filter"]').fill('dev-viewer')
+  await page.getByTestId('person-open').first().click()
+  await expect(page.getByTestId('person-identity')).toBeVisible()
+  await shoot(page, 'person')
+})
+
 test('catalogs', async ({ page }) => {
   await logInAtKeycloak(page, 'dev-architect')
 

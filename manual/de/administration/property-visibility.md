@@ -35,7 +35,7 @@ Verbindungsbasierte Sichtbarkeit geht von dem Element aus, das eine Person im Mo
 
 Solange es verbindungsbasierte Eigenschaften gibt, aber kein Entitätstyp gesetzt ist, zeigt die Seite eine Warnung: Die Werte dieser Eigenschaften sieht niemand.
 
-Das Konto einer Person wird über die API mit ihrem Element verknüpft (siehe [Identity-Provider und Personen](./identity-providers#link-an-account-to-an-element)). Eine Verknüpfung zählt nur, solange das Element existiert und vom gewählten Entitätstyp oder einem seiner Untertypen ist; ein Wechsel des Entitätstyps behält die Verknüpfungen, aber Verknüpfungen zu Elementen eines anderen Typs zählen nicht mehr.
+Das Konto einer Person wird auf der [Seite der Person](./persons#element) oder über die [API](./identity-providers#link-an-account-to-an-element) mit ihrem Element verknüpft. Eine Verknüpfung zählt nur, solange das Element existiert und vom gewählten Entitätstyp oder einem seiner Untertypen ist; ein Wechsel des Entitätstyps behält die Verknüpfungen, aber Verknüpfungen zu Elementen eines anderen Typs zählen nicht mehr.
 
 ## Konto-Zuordnung {#account-mapping}
 

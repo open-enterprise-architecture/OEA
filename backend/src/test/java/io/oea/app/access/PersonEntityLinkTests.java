@@ -217,6 +217,74 @@ class PersonEntityLinkTests {
 			.hasStatus(HttpStatus.FORBIDDEN);
 	}
 
+	// spec identity/person-administration "Search of elements to link" and the element of the access (US-191)
+
+	@Test
+	void onlyActiveAndFreeElementsCanBeFound() {
+		UUID architect = metatype("Architect", false, this.actor);
+		int anna = entity(this.actor, "Anna Findme");
+		int ben = entity(architect, "ben findme");
+		int gone = entity(this.actor, "Andreas Findme");
+		this.jdbc.update("UPDATE entities SET deleted_at = now() WHERE id = ?", gone);
+		ok(link(person("eva"), entity(this.actor, "Eva Findme"), this.security));
+		this.jdbc.update("UPDATE persons SET mapped_entity_id = ? WHERE id = ?", entity(this.actor, "Mia Findme"),
+				person("mia"));
+		entity(metatype("Application", false, null), "Findme ERP");
+		JsonNode found = ok(candidates("  FINDme ", this.security));
+		assertThat(found.path("items").findValuesAsString("entityId")).containsExactly(Integer.toString(anna),
+				Integer.toString(ben));
+		assertThat(found.path("items").get(1).path("typeName").asString()).startsWith("Architect");
+		assertThat(found.path("more").asBoolean()).isFalse();
+		// % and _ are taken literally
+		assertThat(ok(candidates("%_", this.security)).path("items")).isEmpty();
+		assertThat(candidates("findme", this.principals.personWithIdpRole("auditor"))).hasStatus(HttpStatus.FORBIDDEN);
+	}
+
+	@Test
+	void lengthOfTheSearchAndNumberOfResults() {
+		for (String text : new String[] { "a", " a ", "a".repeat(101) }) {
+			MvcTestResult result = candidates(text, this.security);
+			assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+			assertThat(body(result).path("invalidFields").toString()).contains("\"q\"");
+		}
+		assertThat(candidates("ab", this.security)).hasStatus(HttpStatus.OK);
+		assertThat(candidates("a".repeat(100), this.security)).hasStatus(HttpStatus.OK);
+		for (int i = 0; i < 50; i++) {
+			entity(this.actor, "Crowd " + i);
+		}
+		JsonNode fifty = ok(candidates("crowd", this.security));
+		assertThat(fifty.path("items")).hasSize(50);
+		assertThat(fifty.path("more").asBoolean()).isFalse();
+		entity(this.actor, "Crowd 50");
+		JsonNode more = ok(candidates("crowd", this.security));
+		assertThat(more.path("items")).hasSize(50);
+		assertThat(more.path("more").asBoolean()).isTrue();
+	}
+
+	@Test
+	void accessNamesTheEffectiveElement() {
+		long michael = person("michael");
+		String access = "/api/v1/admin/persons/" + michael + "/access";
+		assertThat(ok(get(access, this.security)).path("element").isNull()).isTrue();
+		int mapped = entity(this.actor, "Mapped");
+		this.jdbc.update("UPDATE persons SET mapped_entity_id = ? WHERE id = ?", mapped, michael);
+		assertThat(ok(get(access, this.security)).path("element").path("entityId").asInt()).isEqualTo(mapped);
+		int element = entity(this.actor, "Michael");
+		ok(link(michael, element, this.security));
+		JsonNode linked = ok(get(access, this.security)).path("element");
+		assertThat(linked.path("name").asString()).isEqualTo("Michael");
+		assertThat(linked.path("deleted").asBoolean()).isFalse();
+		this.jdbc.update("UPDATE entities SET deleted_at = now() WHERE id = ?", element);
+		assertThat(ok(get(access, this.security)).path("element").path("deleted").asBoolean()).isTrue();
+	}
+
+	private MvcTestResult candidates(String text, TestSession session) {
+		return this.mvc.get()
+			.uri("/api/v1/admin/person-link-candidates?q={q}", text)
+			.cookie(new Cookie(SessionCookie.NAME, session.token()))
+			.exchange();
+	}
+
 	private MvcTestResult setPersonMetatype(UUID metatype, TestSession session) {
 		return call(HttpMethod.PUT, PERSON_METATYPE,
 				JsonMapper.shared().createObjectNode().put("metatypeId", metatype.toString()), session);

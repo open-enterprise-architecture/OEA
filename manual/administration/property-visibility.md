@@ -35,7 +35,7 @@ Connection-based visibility starts from the element that represents a person in 
 
 As long as connection-based properties exist but no entity type is set, the page shows a warning: the values of these properties are visible to nobody.
 
-The account of a person is linked to their element through the API (see [Identity providers and persons](./identity-providers#link-an-account-to-an-element)). A link counts only while the element exists and is of the chosen entity type or one of its subtypes; changing the entity type keeps the links, but links to elements of another type stop counting.
+The account of a person is linked to their element on the [page of the person](./persons#element) or through the [API](./identity-providers#link-an-account-to-an-element). A link counts only while the element exists and is of the chosen entity type or one of its subtypes; changing the entity type keeps the links, but links to elements of another type stop counting.
 
 ## Account mapping {#account-mapping}
 

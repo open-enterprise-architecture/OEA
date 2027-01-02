@@ -73,6 +73,8 @@ Limits of the check:
 
 ## Create persons and bind identities
 
+The easiest way is the page [Persons](./persons): it creates persons, binds identities, sets and resets passwords, changes the status and links the element. The sections below describe the rules and the same steps through the API.
+
 A person gets a session only if the pair of issuer and subject (`sub`) is bound to a person in status `invited` or `active`. Bindings are never derived from e-mail addresses. The first login changes `invited` to `active`.
 
 ```bash
@@ -100,7 +102,7 @@ curl "${auth[@]}" -X PUT -H "If-Match: \"$((VERSION + 1))\"" -d '{"entityId": nu
 - The element must exist and be of the entity type of persons or one of its subtypes; otherwise, and while no entity type of persons is set, the answer is `422` with `entityId` in `invalidFields`.
 - An element can be linked to one account only; a second link answers `409`.
 - Your own person is refused with `403`, recorded as `authz.denied`, and a service account with `422`.
-- `GET /admin/persons/{personId}` shows the link in `entityId`, a link through the [account mapping](./property-visibility#account-mapping) in `mappedEntityId` with `linkSource` (`manual` or `mapping`), and, while a value matches several elements or accounts, `mappingConflict` (the person administration is the API; there is no screen for it yet).
+- `GET /admin/persons/{personId}` shows the link in `entityId`, a link through the [account mapping](./property-visibility#account-mapping) in `mappedEntityId` with `linkSource` (`manual` or `mapping`), and, while a value matches several elements or accounts, `mappingConflict`.
 - Every change is recorded in the audit trail (`person.account-linked`) with the old and the new element.
 
 ## Set an initial password {#set-an-initial-password}

@@ -21,7 +21,7 @@ As Max – operator, I want to set the password rules, the second factor, the lo
 
 - Given: Max holds `settings:manage`
 - When: he changes length, character classes, expiry or history, or switches the password login of persons
-- Then: the rules apply to the next password; limits set by the operator in the configuration are shown and cannot be undercut
+- Then: the rules apply to the next password; the page shows the limits fixed in the program, and a value outside is rejected
 
 **AC2** (Second factor):
 
@@ -52,3 +52,4 @@ As Max – operator, I want to set the password rules, the second factor, the lo
 ## Owner Decisions
 
 - 2027-01-02: every setting of the administration gets a page; planned after the owner noticed that much of it is possible only through the API
+- 2027-01-02: bounds set by the operator in the configuration (`oea.auth.password-policy.*`) are dropped; only the limits fixed in the program apply

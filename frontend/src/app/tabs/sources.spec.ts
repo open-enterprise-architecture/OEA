@@ -127,7 +127,7 @@ describe('refresh when shown (D8)', () => {
   const pages = files.filter(([path]) => /\/pages\/[A-Za-z]+Page\.vue$/.test(path))
 
   it('knows every page', () => {
-    expect(pages.length).toBe(41)
+    expect(pages.length).toBe(42)
   })
   it('names every page that neither reads again when shown nor has a reason', () => {
     const missing = pages.filter(([, text]) => !/useLiveView|useRefreshWhenShown/.test(text)).map(([path]) => path.split('/').pop()!).filter((name) => !(name in EXCEPTIONS))
@@ -162,6 +162,7 @@ describe('the title of the tab of every route with a parameter (design D3)', () 
     'solution-delta-documentation': ['features/documentation/pages/EntityDocumentationPage.solution.spec.ts', 'a proposed entity'],
     'solution-document': ['features/documentation/pages/EntityDocumentationPage.plateau.spec.ts', 'the tab of a document by its ID'],
     'documentation-conflicts': ['features/documentation/pages/DocumentationConflictsPage.spec.ts', 'DocumentationConflictsPage names its tab'],
+    person: ['features/access/pages/PersonPage.spec.ts', 'PersonPage names its tab'],
     'kept-texts': ['features/documentation/pages/KeptTextsPage.spec.ts', 'KeptTextsPage names its tab'],
   }
   /** Routes with a parameter that keep the name of the menu entry, each with its reason. */

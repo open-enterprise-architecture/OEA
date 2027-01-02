@@ -43,6 +43,15 @@ public class SessionStore {
 				personId);
 	}
 
+	/** The sessions of the person that are valid now: not revoked, active since {@code idleSince}, not expired. */
+	public int countOpenOfPerson(long personId, Instant now, Instant idleSince) {
+		Integer open = this.jdbc.queryForObject("""
+				SELECT count(*) FROM sessions
+				WHERE person_id = ? AND revoked_at IS NULL AND absolute_expires_at > ? AND last_activity_at > ?""",
+				Integer.class, personId, Timestamp.from(now), Timestamp.from(idleSince));
+		return (open != null) ? open : 0;
+	}
+
 	/** Revokes every open session of the principal except the current one; returns their number. */
 	public int revokeOthers(UUID currentSessionId, Long personId, UUID systemAdminAccountId, Instant at, String reason,
 			Long byPersonId, UUID byAdminId) {

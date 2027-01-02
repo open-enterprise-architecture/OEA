@@ -52,7 +52,7 @@ const chapters: Chapter[] = [
       { path: 'property-visibility', title: { en: 'Property visibility', de: 'Sichtbarkeit von Eigenschaften' } },
       { path: 'four-eyes-approval', title: { en: 'Four-eyes approval', de: 'Vier-Augen-Genehmigung' } },
       { path: 'web-portal', title: { en: 'Web portal', de: 'Webportal' } },
-      { path: 'persons', title: { en: 'Persons and personal data', de: 'Personen und Personendaten' } },
+      { path: 'persons', title: { en: 'Persons and their access', de: 'Personen und ihr Zugriff' } },
       { path: 'service-accounts', title: { en: 'Service accounts', de: 'Service-Accounts' } },
       { path: 'audit-log', title: { en: 'Reading the audit log', de: 'Audit-Log lesen' } },
       { path: 'diagram-rendering', title: { en: 'Diagram rendering', de: 'Diagramm-Rendering' } },
