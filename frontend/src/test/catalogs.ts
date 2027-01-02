@@ -350,10 +350,20 @@ export function catalogApi(
     rejectEntity?: { status: number; errors?: { field: string; message: string; code: string }[] }
     /** The search for an entity of the same name fails (US-069). */
     searchFails?: boolean
+    /** The entities imported with a package, by ID: name and description are locked (US-190). */
+    imported?: number[]
+    /** The properties nobody may write, by ID (US-190). */
+    locked?: string[]
+    /** Answers the change of an entity with this problem, or never (US-190). */
+    rejectPatch?: { status: number; type?: string; errors?: { field: string; message: string; code: string }[]; entities?: unknown[] } | 'offline'
+    /** What others do before the n-th change arrives (from 1); true raises the version of the entity (US-190). */
+    beforePatch?: (application: Application, attempt: number) => boolean | void
   } = {},
 ): typeof fetch {
   // the rows are state: restoring a deleted entity makes it an active row (s17-deleted-entities)
   const applications = initial.map((application) => ({ ...application }))
+  const versions = new Map<number, number>()
+  let patches = 0
   // the catalog is state: saving columns changes what the next query returns (US-047)
   type ColumnConfig = {
     endpoint?: string | null
@@ -571,6 +581,73 @@ export function catalogApi(
         .filter((entity) => (query.match === 'exact' ? entity.name.toLowerCase() === wanted : entity.name.toLowerCase().includes(wanted)))
         .map((entity) => ({ ...entity, metatype: { id: APPLICATION_COMPONENT.id, name: APPLICATION_COMPONENT.name, abbreviation: '' }, childCount: 0, parentEntityId: null }))
       return json({ items, page: { page: 0, pageSize: 50, totalElements: items.length, totalPages: 1 } })
+    }
+    // the details and the change of one entity, for the cells of the table (US-190)
+    const detailsOf = /^\/api\/v1\/entities\/(\d+)\/details$/.exec(url.pathname)
+    if (detailsOf) {
+      const id = Number(detailsOf[1])
+      const application = applications[id - 1]
+      if (!application) return json({ type: 'urn:oea:problem:not-found', title: 'Not found', status: 404 }, 404)
+      const imported = options.imported?.includes(id) ?? false
+      const type = (options.type ?? APPLICATION_COMPONENT) as typeof APPLICATION_COMPONENT
+      const values = { [STATUS_DEFINITION.id]: application.status, [VENDOR_DEFINITION.id]: application.vendor } as Record<string, string | undefined>
+      return json({
+        id,
+        name: application.name,
+        description: application.description ?? '',
+        metatype: { id: type.id, name: type.name, abbreviation: '' },
+        connection: false,
+        version: versions.get(id) ?? 1,
+        changedAt: '2027-01-02T08:00:00Z',
+        properties: type.propertyMappings
+          .filter((mapping) => values[mapping.propertyDefinition.id])
+          .map(({ propertyDefinition }) => ({
+            propertyDefId: propertyDefinition.id,
+            propertyName: propertyDefinition.name,
+            dataType: propertyDefinition.dataType,
+            redacted: false,
+            [propertyDefinition.dataType === 'enum' ? 'valueEnum' : 'valueText']: values[propertyDefinition.id],
+          })),
+        missingMandatory: [],
+        missingConnections: [],
+        nameWritable: !imported && !application.deleted,
+        fields: type.propertyMappings.map(({ propertyDefinition }) => ({ propertyDefId: propertyDefinition.id, readable: true, writable: !application.deleted && !options.locked?.includes(propertyDefinition.id) })),
+        deleted: application.deleted !== undefined,
+        deletedAt: application.deleted?.at ?? null,
+        source: null,
+        target: null,
+        connectionCounts: [],
+        diagramCount: 0,
+        sourcePackage: imported ? { id: 'ab000000-0000-4000-8000-000000000001', name: 'oea-starter-retail', version: '1.0.0' } : null,
+        prohibitedProducts: [],
+        prohibitedProductCount: 0,
+        withoutAbbReference: false,
+        withoutComposition: false,
+        trmDeviation: null,
+      })
+    }
+    const patched = /^\/api\/v1\/entities\/(\d+)$/.exec(url.pathname)
+    if (patched && method === 'PATCH') {
+      const id = Number(patched[1])
+      const application = applications[id - 1]!
+      patches += 1
+      if (options.rejectPatch === 'offline') throw new TypeError('Failed to fetch')
+      if (options.rejectPatch) {
+        const { status, type, errors, entities } = options.rejectPatch
+        return json({ type: `urn:oea:problem:${type ?? 'validation-failed'}`, title: 'Rejected', status, errors, entities, invalidFields: errors?.map((error) => error.field) ?? [] }, status)
+      }
+      if (options.beforePatch?.(application, patches)) versions.set(id, (versions.get(id) ?? 1) + 1)
+      const version = versions.get(id) ?? 1
+      if (ifMatch !== `"${version}"`) return json({ type: 'urn:oea:problem:stale-version', title: 'Changed meanwhile', status: 412, currentVersion: version }, 412)
+      const change = body as { name?: string; description?: string; properties?: { propertyDefId: string; value: string }[] }
+      if (change.name !== undefined) application.name = change.name
+      if (change.description !== undefined) application.description = change.description
+      for (const property of change.properties ?? []) {
+        if (property.propertyDefId === STATUS_DEFINITION.id) application.status = property.value || undefined
+        if (property.propertyDefId === VENDOR_DEFINITION.id) application.vendor = property.value || undefined
+      }
+      versions.set(id, version + 1)
+      return json({ id, version: version + 1, changed: true, warnings: [] })
     }
     if (url.pathname === '/api/v1/entities' && method === 'POST') {
       if (options.rejectEntity) {

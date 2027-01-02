@@ -590,6 +590,21 @@
       "failed": "Die Entität konnte nicht gespeichert werden.",
       "unreachable": "Der Server ist nicht erreichbar. Deine Eingaben bleiben erhalten.",
       "typeFailed": "Die Felder des Typs konnten nicht geladen werden."
+    },
+    "cell": {
+      "edit": "{column} von {name}",
+      "value": "{column}: {value}",
+      "noValue": "kein Wert",
+      "keys": "F2 oder Enter: markierte Zelle bearbeiten · Pfeiltasten: nächste Zelle",
+      "editKeys": "Enter: speichern · Tab: nächste Zelle · Esc: alter Wert",
+      "saved": "{column} von „{name}“ wurde gespeichert.",
+      "otherEntity": "Dieser Wert gehört zu einer anderen Entität. Ändere ihn dort.",
+      "systemField": "Dieses Feld setzt das System; hier lässt es sich nicht ändern.",
+      "restricted": "Du darfst diesen Wert nicht sehen.",
+      "imported": "Das Paket dieser Entität sperrt dieses Feld.",
+      "deleted": "Diese Entität ist gelöscht. Stelle sie zuerst wieder her.",
+      "gone": "Diese Entität wurde inzwischen gelöscht oder ist nicht mehr verfügbar.",
+      "loadFailed": "Die Entität konnte nicht gelesen werden. Versuche es noch einmal."
     }
   },
   "catalogs": {

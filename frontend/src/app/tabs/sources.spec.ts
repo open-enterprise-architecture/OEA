@@ -22,6 +22,7 @@ const ALLOWED_LISTENERS: Record<string, string> = {
   'features/dashboard/components/DashboardGrid.vue': 'pointer events only between a press inside the grid and its release',
   'features/diagram/components/ConnectionEdges.vue': 'pointer events only between a press on a bend and its release',
   'features/diagram/components/DiagramCanvas.vue': 'click closes the menu; keydown and blur check "in view" (design D7)',
+  'features/catalog/components/CatalogCellEditor.vue': 'pointerdown and focusin outside the open cell save it, also from the panels (US-190), removed when the cell closes',
   'features/documentation/components/DrawioEditorModal.vue': 'message of the editor frame while its modal is open',
   'features/documentation/components/DrawioBlock.vue': 'message of its own frame, checked by source',
   'features/documentation/state/drawio/connectionTest.ts': 'message of a frame it created, removed at the end',

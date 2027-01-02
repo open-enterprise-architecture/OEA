@@ -2,7 +2,7 @@
 title: Catalogs
 covers:
   screens: [SCR-020, SCR-028]
-  stories: [US-046, US-047, US-048, US-049, US-050, US-051, US-052, US-053, US-069, US-080, US-167, US-168, US-181, US-184]
+  stories: [US-046, US-047, US-048, US-049, US-050, US-051, US-052, US-053, US-069, US-080, US-167, US-168, US-181, US-184, US-190]
 ---
 
 # Catalogs
@@ -85,6 +85,32 @@ With `entity:write` you create entities directly in the table.
 - A new entity gets the entity type of the catalog. A [connection catalog](#connection-catalogs) has no plus icon; draw connections in a [diagram](./diagrams).
 
 Through the API, `POST /entities` creates one entity with its `properties` and up to 20 `connections` (`connectionMetatypeId`, `direction`, `entityId`). It answers 201 with the ID, or 422 with `errors` and writes nothing. For many entities, or for entities with an external ID, use [the batch](./entities-batch).
+
+## Edit in the table {#edit-cells}
+
+With `entity:write` you change the name, the description and the values of existing entities directly in the table.
+
+<Screenshot name="catalog-edit-cell" alt="Catalog with the name of an entity open for editing in the table" />
+
+1. Click a cell, or move to it from a name with the arrow keys.
+2. Press F2 or Enter. The cell becomes an input, and the properties panel shows the entity.
+3. Change the value and press Enter, or Tab to go on with the next cell. Clicking elsewhere saves too.
+
+| Key | Effect |
+|---|---|
+| F2 or Enter on a cell | edits it |
+| Enter while editing | saves; in a selection list it opens the list |
+| Shift+Enter | new line in a text |
+| Tab, Shift+Tab | saves and edits the next or previous cell you can change, also in the next row |
+| Esc | restores the old value |
+| Arrow keys on a cell | move to the next cell |
+
+Every changed value is a new version of the entity, as in the [properties panel](./interface#edit-in-panel). A double click still opens the change history.
+
+- **A cell does not open:** it says why. A value of a [joined](#joins) entity is changed at that entity, the system sets fields such as *External ID*, and a package locks the name and the description of an imported entity.
+- **A value is not accepted:** nothing is saved, and the cell stays open with the reason. This also happens when the entity lacks another mandatory value or a mandatory connection; add it in the properties panel. Until the cell is saved or you press Esc, you cannot sort, filter or change the page.
+- **Somebody else changed the same value:** the cell shows the other value with *Take over* and *Keep mine*. Your next save stores yours.
+- While a cell is open, the rows stay in their place. A changed row moves to its place in the sort order, or out of the filter, when you close the cell.
 
 ## Changes of others appear live {#live}
 

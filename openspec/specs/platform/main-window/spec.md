@@ -106,9 +106,9 @@ Trace: US-170 AC8, owner decision 2026-12-23, design D3
 
 ### Requirement: Select and open
 
-A click on an entity name SHALL select it and keep the page; a double click or Enter SHALL also open its history, on a portal page its portal view, in a tab. A click on a catalog or diagram in the explorer SHALL do both. Names in dialogs and panels and navigating SHALL NOT change the selection. Unsaved panel inputs SHALL ask first. Logout or another person SHALL clear it, a session end not.
+A click on an entity name SHALL select it; a double click or Enter SHALL also open its history (portal: its portal view) in a tab, but Enter SHALL edit in an editable catalog. A click on a catalog or diagram in the explorer SHALL do both. Names in dialogs and panels and navigating SHALL NOT change the selection; unsaved panel inputs SHALL ask first. Logout or another person SHALL clear it, a session end not.
 
-Trace: US-170 AC2, AC7, US-173 AC1, US-174 AC6, US-175 AC3, design D7
+Trace: US-170 AC2, AC7, US-173 AC1, US-174 AC6, US-175 AC3, US-190 AC1, design D7
 
 #### Scenario: Select in a catalog
 
@@ -143,6 +143,12 @@ Trace: US-170 AC2, AC7, US-173 AC1, US-174 AC6, US-175 AC3, design D7
 - **GIVEN** Kurt selected "SAP ERP" and logged out
 - **WHEN** Franz logs in in the same browser tab
 - **THEN** nothing is selected
+
+#### Scenario: Enter in an editable catalog
+
+- **GIVEN** Kurt holds `entity:write`
+- **WHEN** he presses Enter on the name "SAP ERP" in a catalog
+- **THEN** the name can be edited, and no tab opens
 
 ### Requirement: Properties of the last selection
 

@@ -261,6 +261,13 @@ test('catalogs', async ({ page }) => {
   await page.getByTestId('properties-save').click()
   await expect(page.getByTestId('properties-buttons')).toBeHidden()
 
+  // the same entity in the table: F2 opens the name, Esc restores it (us-190-edit-rows-in-catalog)
+  await page.getByTestId('catalog-table').getByTestId('entity-name').filter({ hasText: 'CRM System' }).first().press('F2')
+  await expect(page.getByTestId('cell-editor').getByRole('textbox')).toBeFocused()
+  await shoot(page, 'catalog-edit-cell')
+  await page.keyboard.press('Escape')
+  await expect(page.getByTestId('cell-editor')).toBeHidden()
+
   await page.getByTestId('back-to-catalogs').click()
   await expect(page.getByTestId('catalog-list')).toBeVisible()
   await shoot(page, 'catalogs')

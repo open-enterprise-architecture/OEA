@@ -51,7 +51,7 @@ function overviewApi(me: unknown, catalogs: unknown[]): typeof fetch {
 function catalog(
   applications: Application[],
   query: Record<string, string | string[]> = {},
-  options: { catalog?: { id: string; [key: string]: unknown }; metatypes?: unknown[]; me?: unknown; staleOnce?: boolean; type?: unknown; shownBy?: ReturnType<typeof catalogUse> } = {},
+  options: { catalog?: { id: string; [key: string]: unknown }; metatypes?: unknown[]; me?: unknown; staleOnce?: boolean; type?: unknown; rejectPatch?: NonNullable<Parameters<typeof catalogApi>[1]>['rejectPatch']; shownBy?: ReturnType<typeof catalogUse> } = {},
 ): Story {
   return {
     render: () => ({
@@ -220,6 +220,50 @@ export const NewRow: Story = {
     await userEvent.keyboard('{Enter}')
     await expect(await canvas.findByText('“Treasury” was saved.')).toBeInTheDocument()
     await waitFor(() => expect(canvas.getByTestId('new-entity-name')).toHaveValue(''))
+  },
+}
+
+/** Editing in the cells (US-190): arrow keys and F2, Tab to the next cell, a value of a list, and the reason of a cell that is locked. */
+export const EditCells: Story = {
+  ...catalog(APPLICATIONS, {}, { catalog: { ...CATALOG, columns: [{ field: 'name' }, { field: 'externalId' }, { propertyDefId: STATUS_DEFINITION.id }, { propertyDefId: VENDOR_DEFINITION.id }] } }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const body = within(canvasElement.ownerDocument.body)
+    const name = (await canvas.findAllByTestId('entity-name')).find((element) => element.textContent === 'ERP')!
+    name.focus()
+    await userEvent.keyboard('{ArrowRight}{F2}')
+    await expect(await canvas.findByText('The system sets this field; it cannot be changed here.')).toBeInTheDocument()
+    await userEvent.keyboard('{ArrowRight}{Enter}')
+    const status = await canvas.findByRole('combobox', { name: 'Status of ERP' })
+    await waitFor(() => expect(status).toHaveFocus())
+    await userEvent.keyboard('{Enter}')
+    await waitFor(() => expect(body.getByRole('option', { name: 'active' })).toHaveFocus())
+    await userEvent.keyboard('{ArrowUp}{Enter}')
+    await waitFor(() => expect(body.queryByRole('listbox')).toBeNull())
+    await expect(status).toHaveTextContent('planned')
+    await waitFor(() => expect(status).toHaveFocus())
+    await userEvent.tab()
+    const vendor = await canvas.findByRole('textbox', { name: 'Vendor of ERP' })
+    await waitFor(() => expect(vendor).toHaveFocus())
+    await expect(canvas.getByText('Status of “ERP” was saved.')).toBeInTheDocument()
+    await userEvent.keyboard('Oracle')
+    await expect(vendor).toHaveValue('Oracle')
+  },
+}
+
+/** A rejected cell keeps the input and names the reason (US-190). */
+export const EditCellRejected: Story = {
+  ...catalog(APPLICATIONS, {}, { rejectPatch: { status: 422, errors: [{ field: 'name', message: 'The name must not be blank', code: 'REQUIRED' }] } }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const name = (await canvas.findAllByTestId('entity-name')).find((element) => element.textContent === 'ERP')!
+    name.focus()
+    await userEvent.keyboard('{F2}')
+    const input = await canvas.findByRole('textbox', { name: 'Name of ERP' })
+    await waitFor(() => expect(input).toHaveFocus())
+    await userEvent.clear(input)
+    await userEvent.click(canvas.getByTestId('catalog-title'))
+    await expect(await canvas.findByText('The name must not be blank')).toBeInTheDocument()
   },
 }
 

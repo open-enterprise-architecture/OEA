@@ -26,7 +26,7 @@ Ein Klick auf einen Namen wählt ihn aus, ein Doppelklick öffnet ihn. Der Eigen
 | Du | Eine Entität (in einem Katalog, im Explorer, in der Datenherkunft, in einem Diagramm) | Ein Katalog, ein Diagramm oder ein Dashboard in einer Liste oder im Explorer |
 |---|---|---|
 | klickst, oder Tab und Leertaste | wählt sie aus: Der Bereich zeigt ihren **aktuellen Stand** oder, falls du sie in einer Lösung gewählt hast, ihren Stand in der Lösung; der Arbeitsbereich bleibt | öffnet und wählt es aus |
-| doppelklickst, oder Tab und Enter | öffnet ihre [Änderungshistorie](./change-history) in einem neuen [Tab](#tabs) neben der Seite, mit *Zurück* zur Seite, von der du kamst | |
+| doppelklickst, oder Tab und Enter (in einem Katalog, den du bearbeiten darfst, [bearbeitet Enter die Zelle](./catalogs#edit-cells)) | öffnet ihre [Änderungshistorie](./change-history) in einem neuen [Tab](#tabs) neben der Seite, mit *Zurück* zur Seite, von der du kamst | |
 
 Der Bereich zeigt Name, Typ, Version, Beschreibung und Werte der Entität, *Eingeschränkt* für einen Wert, den du nicht lesen darfst, und die fehlenden Pflichtwerte und Pflichtverbindungen. *Historie* öffnet die Änderungshistorie, *Details anzeigen* das Fenster [Entitätsdetails](./entity-details). Bei einem Diagramm, Katalog oder Dashboard zeigt er Name, Beschreibung, Viewpoint oder Geltungsbereich, Ersteller oder Eigentümer und letzte Änderung sowie *Öffnen*. Wo du es ändern darfst, bietet der Bereich Eingabefelder, siehe [Im Eigenschaftenbereich ändern](#edit-in-panel). Vor deinem ersten Klick steht dort *Nichts ausgewählt*. Ein Klick auf eine Form oder Verbindung in einem [Diagramm](./diagrams#the-canvas) zeigt hier ihr Detailfenster anstelle der Eigenschaften.
 
@@ -160,6 +160,7 @@ Jede Aktion, die du mit der Maus ausführst, geht auch mit der Tastatur. Bewege 
 | Diagramm-Zeichenfläche, Kante oder der Kreis der n-Verbindungen | Enter oder Leertaste | wählt die Kante; öffnet das Feld der n-Verbindungen |
 | Detailfeld und Verbindungsfeld eines Diagramms | Escape | im Eigenschaftenbereich: bringt den Fokus zurück zur Zeichenfläche; neben der Zeichenfläche eines eingebetteten Diagramms: schließt das Feld |
 | Name einer Entität | Leertaste; Enter | wählt sie aus, siehe [Auswählen und öffnen](#select-and-open); öffnet ihre Änderungshistorie |
+| Zelle eines Katalogs, mit `entity:write` | F2 oder Enter; Pfeiltasten | bearbeitet sie; gehen zur nächsten Zelle. Siehe [In der Tabelle bearbeiten](./catalogs#edit-cells) |
 | Rand zwischen einem Bereich und dem Arbeitsbereich | Pfeiltasten; Pos1, Ende | ändern die Breite um 16 px; auf die schmalste oder breiteste Breite. Siehe [Einklappen, Größe ändern und schmale Fenster](#panels) |
 | Meldungslog, Liste | Pfeil nach oben und unten; Pos1, Ende; Enter | wechseln zwischen den Zeilen; öffnen die Zeile (Verlauf und Feld). Siehe [Das Meldungslog](#message-log) |
 | Oberer Rand des Meldungslogs | Pfeiltasten; Pos1, Ende | ändern die Höhe um 16 px; auf die niedrigste oder höchste Höhe. Siehe [Das Meldungslog](#message-log) |

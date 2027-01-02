@@ -5,7 +5,7 @@ status: draft
 priority: must
 target_release: v1.0
 complexity: large
-version: 0.8.0
+version: 0.9.0
 created: 2026-06-26
 last_updated: 2027-01-02
 primary_actor: SH-03
@@ -236,7 +236,7 @@ Every actor with read permission on the repository (`entity:read`) can create pe
 **A11 – Edit an entity in the table (`entity:write`)**:
 
 1. Kurt selects a cell, presses F2 or Enter and changes the value
-2. **System**: saves the value when he leaves the cell, with the rules of the properties panel ([REQ-244](../req/REQ-244-edit-in-catalog-table.md), [US-190](../user-stories/US-190-edit-rows-in-catalog.md))
+2. **System**: saves the value when he leaves the cell, with the rules of the properties panel; Tab goes on to the next cell he can change, and a cell that cannot be edited says why ([REQ-244](../req/REQ-244-edit-in-catalog-table.md), [US-190](../user-stories/US-190-edit-rows-in-catalog.md))
 
 ## Exception Flows
 
@@ -381,3 +381,4 @@ The join logic (rows vs. aggregate) is the central differentiating feature compa
 | 0.6.0 | 2027-01-01 | Change us-186-portal-release | A8: release of the repository for the portal (REQ-242) |
 | 0.7.0 | 2027-01-02 | Change us-141-batch-dry-run | A10 (capture an entity in the catalog) and A11 (edit in the table) planned for S30 (owner decisions 2027-01-02) |
 | 0.8.0 | 2027-01-02 | Change us-069-capture-entity-in-catalog | A10 realized: saving by Enter or "Save", check of the name |
+| 0.9.0 | 2027-01-02 | Change us-190-edit-rows-in-catalog | A11 realized |

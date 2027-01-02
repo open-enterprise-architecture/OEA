@@ -38,6 +38,7 @@ import CatalogTable from '../components/CatalogTable.vue'
 import NewEntityPanel from '../components/NewEntityPanel.vue'
 import NewEntityRow from '../components/NewEntityRow.vue'
 import { useNewEntity } from '../state/newEntity'
+import { useCellEdit } from '../state/cellEdit'
 import CatalogViews from '../components/CatalogViews.vue'
 import CatalogExportButton from '../components/CatalogExportButton.vue'
 import RestoreEntityDialog from '../../entity/components/RestoreEntityDialog.vue'
@@ -387,7 +388,7 @@ async function joinsChanged(changed: Catalog) {
 
 const draft = useNewEntity({ fetchFn: () => props.fetchFn })
 const connectionCatalog = computed(() => (shown.value?.columns ?? []).some((column) => /^(source|target)\./.test(column.key)))
-const canCapture = computed(() => !connectionCatalog.value && (session.me?.permissions.some((entry) => entry.permission === 'entity:write') ?? false))
+const canCapture = computed(() => !connectionCatalog.value && canWrite.value)
 const captureLoading = ref(false)
 const captureFailed = ref(false)
 /** what happened to the last entity saved, for the status line */
@@ -484,8 +485,40 @@ watch(
     draft.close()
     releaseCanvas(panelOwner)
     captured.value = undefined
+    cells.forget()
   },
 )
+
+// ---- editing in the cells (US-190, design D1 to D5 of us-190-edit-rows-in-catalog) ----
+
+const table = ref<InstanceType<typeof CatalogTable>>()
+const canWrite = computed(() => session.me?.permissions.some((entry) => entry.permission === 'entity:write') ?? false)
+const cells = useCellEdit({
+  rows: () => result.value?.rows ?? [],
+  columns: () => shown.value?.columns ?? [],
+  connection: () => connectionCatalog.value,
+  fetchFn: () => props.fetchFn,
+  focus: (row, key) => void table.value?.focusCell(row, key),
+})
+/** Another view of the rows waits for the save of an open cell; a rejected input stays, and so do the rows. */
+async function afterCell(change: () => unknown) {
+  if (await cells.save()) await change()
+}
+// other rows than those the open cell belongs to: only going back in the browser gets here with an open cell
+watch(
+  () => result.value?.rows,
+  (rows) => {
+    cells.clearHint()
+    const open = cells.cell.value
+    if (open && rows?.[open.row]?.entityId !== open.entityId) cells.forget()
+  },
+)
+useUnsavedInputs({
+  dirty: () => cells.dirty.value,
+  names: () => [cells.cell.value?.entityName ?? ''],
+  save: () => cells.save(),
+  settle: () => cells.save(),
+})
 
 // Live update (US-167, design D7 and D8): the entity types the catalog lists or joins, the rows shown, and the read
 // again that keeps filter, sort, page and cursors. The catalog definition is read again only for a hint for the
@@ -517,7 +550,7 @@ function fingerprints(rows: CatalogRow[]): Map<string, string> {
 }
 
 function busy(): boolean {
-  return configuring.value || joining.value || deleting.value || sharing.value || restoreOpen.value || detailsState.stack.length > 0 || querying.value
+  return configuring.value || joining.value || deleting.value || sharing.value || restoreOpen.value || detailsState.stack.length > 0 || querying.value || cells.busy.value
 }
 
 useLiveView({
@@ -537,6 +570,7 @@ useLiveView({
     }
     if (event.type === 'metamodel_updated' || event.type === 'access_changed' || event.type === 'resync') {
       definitionStale = true
+      if (event.type !== 'access_changed') cells.forgetTypes()
       return true
     }
     return false
@@ -696,8 +730,8 @@ watch(() => props.id, loadCatalog)
           :columns="viewColumns"
           :can-configure="canConfigure"
           :fetch-fn="fetchFn"
-          @apply="applyView"
-          @leave="leaveView"
+          @apply="(saved) => afterCell(() => applyView(saved))"
+          @leave="(...given) => afterCell(() => leaveView(...given))"
           @changed="viewsChanged"
           @reload="reloadCatalog"
         />
@@ -711,8 +745,8 @@ watch(() => props.id, loadCatalog)
           :can-save="canConfigure"
           :value-label="valueLabel"
           :fetch-fn="fetchFn"
-          @change="changeFilters"
-          @apply="applySaved"
+          @change="(filters, mode) => afterCell(() => changeFilters(filters, mode))"
+          @apply="(saved) => afterCell(() => applySaved(saved))"
           @saved="filterSaved"
           @reload="reloadCatalog"
         />
@@ -723,7 +757,7 @@ watch(() => props.id, loadCatalog)
           class="self-start"
           :model-value="view.deleted"
           :label="t('catalog.showDeleted')"
-          @update:model-value="switchDeleted"
+          @update:model-value="(on: boolean) => afterCell(() => switchDeleted(on))"
         />
         <RestoreNotice v-if="notice" :notice="notice" />
       </div>
@@ -734,6 +768,9 @@ watch(() => props.id, loadCatalog)
       </p>
       <CatalogTable
         v-if="shown"
+        ref="table"
+        :edit="canWrite ? cells : undefined"
+        :fetch-fn="fetchFn"
         :capturing="draft.open.value"
         :empty-hint="canCapture ? t('catalog.noEntriesCapture') : undefined"
         :result="shown"
@@ -744,9 +781,9 @@ watch(() => props.id, loadCatalog)
         :highlighted="highlight.marked"
         @restore="askRestore"
         @place="placeRow"
-        @sort="(sort) => showView(sort, 0)"
-        @page="(page) => showView(view.sort, page)"
-        @mode="switchMode"
+        @sort="(sort) => afterCell(() => showView(sort, 0))"
+        @page="(page) => afterCell(() => showView(view.sort, page))"
+        @mode="(joinId, mode) => afterCell(() => switchMode(joinId, mode))"
       >
         <template #new-row="{ columnCount }">
           <NewEntityRow

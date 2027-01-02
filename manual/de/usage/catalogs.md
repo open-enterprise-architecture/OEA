@@ -2,7 +2,7 @@
 title: Kataloge
 covers:
   screens: [SCR-020, SCR-028]
-  stories: [US-046, US-047, US-048, US-049, US-050, US-051, US-052, US-053, US-069, US-080, US-167, US-168, US-181, US-184]
+  stories: [US-046, US-047, US-048, US-049, US-050, US-051, US-052, US-053, US-069, US-080, US-167, US-168, US-181, US-184, US-190]
 ---
 
 # Kataloge
@@ -85,6 +85,32 @@ Mit `entity:write` legst du Entitäten direkt in der Tabelle an.
 - Eine neue Entität bekommt den Entitätstyp des Katalogs. Ein [Verbindungskatalog](#connection-catalogs) hat kein Plus; Verbindungen zeichnest du in einem [Diagramm](./diagrams).
 
 Über die API legt `POST /entities` eine Entität mit ihren `properties` und bis zu 20 `connections` (`connectionMetatypeId`, `direction`, `entityId`) an. Die Antwort ist 201 mit der ID oder 422 mit `errors`; dann ist nichts geschrieben. Für viele Entitäten oder solche mit externer ID nimmst du [den Batch](./entities-batch).
+
+## In der Tabelle bearbeiten {#edit-cells}
+
+Mit `entity:write` änderst du Name, Beschreibung und Werte bestehender Entitäten direkt in der Tabelle.
+
+<Screenshot name="catalog-edit-cell" alt="Katalog mit dem zum Bearbeiten geöffneten Namen einer Entität in der Tabelle" />
+
+1. Klicke eine Zelle an, oder gehe von einem Namen mit den Pfeiltasten zu ihr.
+2. Drücke F2 oder Enter. Die Zelle wird zum Eingabefeld, und der Eigenschaftenbereich zeigt die Entität.
+3. Ändere den Wert und drücke Enter, oder Tab, um mit der nächsten Zelle weiterzumachen. Auch ein Klick daneben speichert.
+
+| Taste | Wirkung |
+|---|---|
+| F2 oder Enter auf einer Zelle | bearbeitet sie |
+| Enter beim Bearbeiten | speichert; bei einer Auswahlliste öffnet es die Liste |
+| Umschalt+Enter | neue Zeile in einem Text |
+| Tab, Umschalt+Tab | speichert und bearbeitet die nächste oder vorherige Zelle, die du ändern darfst, auch in der nächsten Zeile |
+| Esc | stellt den alten Wert wieder her |
+| Pfeiltasten auf einer Zelle | gehen zur nächsten Zelle |
+
+Jeder geänderte Wert ist eine neue Version der Entität, wie im [Eigenschaftenbereich](./interface#edit-in-panel). Ein Doppelklick öffnet weiterhin die Änderungshistorie.
+
+- **Eine Zelle öffnet sich nicht:** Sie sagt, warum. Einen Wert einer [verbundenen](#joins) Entität änderst du dort, Felder wie *Externe ID* setzt das System, und ein Paket sperrt Name und Beschreibung einer importierten Entität.
+- **Ein Wert wird nicht angenommen:** Nichts wird gespeichert, und die Zelle bleibt mit der Begründung offen. Das passiert auch, wenn der Entität ein anderer Pflichtwert oder eine Pflichtverbindung fehlt; ergänze sie im Eigenschaftenbereich. Bis die Zelle gespeichert ist oder du Esc drückst, kannst du nicht sortieren, filtern oder blättern.
+- **Jemand anderes hat denselben Wert geändert:** Die Zelle zeigt den anderen Wert mit *Übernehmen* und *Meinen behalten*. Dein nächstes Speichern schreibt deinen Wert.
+- Solange eine Zelle offen ist, bleiben die Zeilen an ihrem Platz. Eine geänderte Zeile wandert erst an ihren Platz in der Sortierung oder aus dem Filter, wenn du die Zelle schließt.
 
 ## Änderungen anderer erscheinen live {#live}
 
