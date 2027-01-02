@@ -146,6 +146,27 @@ class EntityBatchRestoreTests {
 			.asString());
 	}
 
+	/** US-141 AC3: the dry run announces the restore with its cascade and leaves both deleted. */
+	@Test
+	void aDryRunAnnouncesTheRestoreOnly() {
+		int events = count("SELECT count(*) FROM audit.events");
+		JsonNode body = ok(this.mvc.post()
+			.uri("/api/v1/entities/batch?dryRun=true")
+			.cookie(cookie(this.kurt))
+			.header(CsrfOriginFilter.HEADER, this.kurt.csrfToken())
+			.contentType("application/json")
+			.content("{\"entities\": [" + entityItem(this.externalId, "ERP", "New description") + "]}")
+			.exchange());
+
+		JsonNode item = body.path("items").get(0);
+		assertThat(item.path("status").asString()).isEqualTo("updated");
+		assertThat(item.path("restored").asBoolean()).isTrue();
+		assertThat(deleted(this.erp)).isTrue();
+		assertThat(deleted(this.module)).isTrue();
+		assertThat(version(this.erp)).isEqualTo(1);
+		assertThat(count("SELECT count(*) FROM audit.events")).isEqualTo(events);
+	}
+
 	@Test
 	void restoredWithoutAChangeIsUnchangedButRestored() {
 		JsonNode item = ok(batch(this.kurt, "upsert", false, entityItem(this.externalId, nameOf(this.erp), "")))

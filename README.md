@@ -35,8 +35,8 @@ More details: [business-analysis/vision.md](business-analysis/vision.md)
 |---|---|
 | Stakeholder profiles | 8 |
 | Use Cases | 26 |
-| Requirements | 242 |
-| User Stories | 188 |
+| Requirements | 245 |
+| User Stories | 194 |
 | ADRs | 54 |
 | Business Objects | 33 |
 
@@ -48,7 +48,7 @@ _Concept: v0.20.2 · Last update: 2027-01-02._
 <!-- AUTO-GENERATED: code -->
 | Language | Files | Code | Tests and stories | Total |
 |---|---:|---:|---:|---:|
-| Java | 1,345 | 82,524 | 151,645 | 234,169 |
+| Java | 1,345 | 82,574 | 151,805 | 234,379 |
 | TypeScript | 720 | 24,245 | 86,484 | 110,729 |
 | Vue | 244 | 41,723 | 0 | 41,723 |
 | Gherkin (Cucumber) | 128 | 0 | 11,009 | 11,009 |
@@ -60,9 +60,9 @@ _Concept: v0.20.2 · Last update: 2027-01-02._
 | CSS | 4 | 156 | 0 | 156 |
 | Dockerfile | 1 | 33 | 0 | 33 |
 | HTML | 2 | 30 | 0 | 30 |
-| **Total** | **2,484** | **157,213** | **249,866** | **407,079** |
+| **Total** | **2,484** | **157,263** | **250,026** | **407,289** |
 
-_Lines without blank lines and comments, counted with [cloc](https://github.com/AlDanial/cloc). In addition 138,463 lines of documentation (Markdown, PlantUML) and 57,101 lines of data and configuration (YAML, JSON, XML, SVG)._
+_Lines without blank lines and comments, counted with [cloc](https://github.com/AlDanial/cloc). In addition 138,896 lines of documentation (Markdown, PlantUML) and 57,108 lines of data and configuration (YAML, JSON, XML, SVG)._
 <!-- /AUTO-GENERATED: code -->
 
 **Next step**: the go-live of solutions in project mode and the plateaus with their go-live (S14), which completes Milestone 2.

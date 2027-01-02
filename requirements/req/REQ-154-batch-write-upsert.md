@@ -4,9 +4,9 @@ title: Batch Write for Entities and Connections
 type: functional
 priority: should
 status: proposed
-version: 0.4.0
+version: 0.5.0
 created: 2026-06-29
-last_updated: 2026-12-31
+last_updated: 2027-01-02
 author: requirements-engineer
 references:
   use_cases:
@@ -46,7 +46,7 @@ Security review SEC-04, SEC-13, SEC-23 (2026-10-13): the limit of 500 entities a
 - For each entity: validation, then create/update/skip according to the strategy
 - Connections: processed after entities (referential integrity)
 - With `atomic=true`: one error → rollback of all changes
-- With `dryRun=true`: no persisting; ValidationResult per item
+- With `dryRun=true`: no persisting; status, errors and warnings per item, `valid` for the whole batch
 
 **Outputs**:
 
@@ -71,7 +71,7 @@ Security review SEC-04, SEC-13, SEC-23 (2026-10-13): the limit of 500 entities a
 
 - Given: 100 entities, `dryRun=true`
 - When: POST /api/v1/entities/batch?dryRun=true
-- Then: ValidationResult; no entity in DB; response shows what would be created
+- Then: 200; no entity in DB and no audit event; the response shows per item what would be created, updated, skipped or rejected, and `valid`
 
 **AC3**:
 
@@ -131,3 +131,4 @@ Security review SEC-04, SEC-13, SEC-23 (2026-10-13): the limit of 500 entities a
 | 0.2.0 | 2026-10-13 | requirements-engineer | Security review SEC-04/13/23: 500 as single max batch size (AC4); write protection; `agent_id` from authenticated client only (AC5) |
 | 0.3.0 | 2026-10-13 | requirements-engineer | ADR-033 §7: `agent_id` = `client_id`; `X-Agent-Id` only informational as `agent_label` (Context, AC5) |
 | 0.4.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `repository` added |
+| 0.5.0 | 2027-01-02 | Change us-141-batch-dry-run | AC2 stated more precisely and implemented |

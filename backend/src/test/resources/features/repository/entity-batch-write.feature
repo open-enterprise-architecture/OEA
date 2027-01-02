@@ -76,7 +76,7 @@ Feature: Batch write of entities
 
   Scenario: Dry run
     When the enterprise architect sends a batch with one entity "dry-run:1" and dryRun
-    Then the batch is rejected with 422
+    Then the batch is answered with 200 as a valid dry run that would create 1 entity
     And no entity with the prefix "dry-run" exists
 
   # Requirement: External ID of a deleted entity (#70)

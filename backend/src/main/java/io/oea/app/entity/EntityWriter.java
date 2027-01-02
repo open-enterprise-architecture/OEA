@@ -48,18 +48,23 @@ public class EntityWriter {
 
 	/**
 	 * Correlation of the writes of one request: batch ID and the informational agent fields; a
-	 * restore names its target version and reason (us-101-entity-restore D2).
+	 * restore names its target version and reason (us-101-entity-restore D2). A dry run is rolled back by
+	 * its caller and appends no audit event, so that its writes do not hold the audit chain (us-141-batch-dry-run D2).
 	 */
-	public record WriteContext(UUID batchId, AuditEvent.Agent agent, EntityStore.Restore restore) {
+	public record WriteContext(UUID batchId, AuditEvent.Agent agent, EntityStore.Restore restore, boolean dryRun) {
 
 		public WriteContext(UUID batchId, AuditEvent.Agent agent) {
-			this(batchId, agent, null);
+			this(batchId, agent, null, false);
+		}
+
+		static WriteContext ofDryRun(AuditEvent.Agent agent) {
+			return new WriteContext(UUID.randomUUID(), agent, null, true);
 		}
 
 		/** The context of a restore to {@code fromVersion}; {@code fields} of a partial one, else {@code null}. */
 		public static WriteContext restore(int fromVersion, String reason, List<String> fields) {
 			return new WriteContext(UUID.randomUUID(), AuditEvent.Agent.NONE,
-					new EntityStore.Restore(fromVersion, reason, fields));
+					new EntityStore.Restore(fromVersion, reason, fields), false);
 		}
 
 	}
@@ -151,6 +156,9 @@ public class EntityWriter {
 
 	private void audit(String eventType, OeaPrincipal principal, EntityValidator.Checked checked, int entityId,
 			int version, WriteContext context, List<AuditEvent.Change> changes, Endpoints endpoints) {
+		if (context.dryRun()) {
+			return;
+		}
 		AuditWriter.EntityEvent event = auditOf(eventType, principal, checked, entityId, version, context, changes, endpoints);
 		this.audit.append(event.event(), event.entity(), event.agent(), event.changes());
 	}
@@ -254,7 +262,9 @@ public class EntityWriter {
 			events.add(auditOf("entity.updated", principal, item.checked(), item.existing().id(), versions.get(i), context,
 					changed.get(i), null));
 		}
-		this.audit.appendAll(events);
+		if (!context.dryRun()) {
+			this.audit.appendAll(events);
+		}
 		int next = 0;
 		for (int i = 0; i < written.size(); i++) {
 			if (written.get(i) == null) {

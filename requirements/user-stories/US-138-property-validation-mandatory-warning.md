@@ -2,8 +2,9 @@
 
 **ID**: US-138
 **Story Points**: 3
-**Status**: backlog
-**Sprint**: S30
+**Status**: done
+**Sprint**: S2, S30
+**Implementation**: AC1 and AC2 by OpenSpec change `us-141-entity-batch-upsert` (spec `repository/entity-write`, as item results of the batch write; `POST /entities` itself is planned in the contract); AC3 by `us-141-batch-dry-run`
 
 ## Story
 

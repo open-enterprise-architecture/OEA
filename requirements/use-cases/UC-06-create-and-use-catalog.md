@@ -5,9 +5,9 @@ status: draft
 priority: must
 target_release: v1.0
 complexity: large
-version: 0.6.0
+version: 0.7.0
 created: 2026-06-26
-last_updated: 2027-01-01
+last_updated: 2027-01-02
 primary_actor: SH-03
 secondary_actors:
   - SH-01
@@ -225,6 +225,18 @@ Every actor with read permission on the repository (`entity:read`) can create pe
 2. **System**: asks for a confirmation and removes the catalog from the list, the explorer and the navigation tree; entities stay unchanged ([REQ-239](../req/REQ-239-delete-catalog.md), [US-184](../user-stories/US-184-delete-catalog.md))
 3. If a dashboard shows the catalog, the system rejects the deletion and names the dashboards; Kurt deletes them with the catalog if he may delete each of them. Of personal dashboards of others he learns only the number, and the catalog stays
 
+**A10 – Capture an entity in the catalog (`entity:write`)**:
+
+1. Kurt clicks the plus icon at the top of the catalog
+2. **System**: opens a new row and marks the mandatory information ([REQ-066](../req/REQ-066-entity-creation-workflow.md), [US-069](../user-stories/US-069-capture-entity-in-catalog.md))
+3. Kurt fills the columns with Tab, and mandatory values and connections without a column in the properties panel
+4. **System**: saves the entity with its connections as soon as all mandatory information is there
+
+**A11 – Edit an entity in the table (`entity:write`)**:
+
+1. Kurt selects a cell, presses F2 or Enter and changes the value
+2. **System**: saves the value when he leaves the cell, with the rules of the properties panel ([REQ-244](../req/REQ-244-edit-in-catalog-table.md), [US-190](../user-stories/US-190-edit-rows-in-catalog.md))
+
 ## Exception Flows
 
 **E1 – Primary entity type no longer present in the metamodel**:
@@ -248,7 +260,7 @@ Every actor with read permission on the repository (`entity:read`) can create pe
 **E4 – Empty repository (no result)**:
 
 - Condition: The primary entity type has no entities in the repository
-- Expected reaction: Table with 0 rows; informative notice "No entries found. Entities of type ‹ApplicationComponent› can be captured as a delta in a solution (UC-05)."
+- Expected reaction: Table with 0 rows; informative notice "No entries found. Entities of type ‹ApplicationComponent› can be captured here (A10) or as a delta in a solution (UC-05)."
 - Resumption: no block; catalog remains usable as soon as entities exist
 
 ## Data Flow
@@ -337,7 +349,7 @@ Every actor with read permission on the repository (`entity:read`) can create pe
 ## Realizing Components
 
 - Requirements: [REQ-043](../req/REQ-043-create-catalog.md), [REQ-044](../req/REQ-044-configure-columns.md), [REQ-045](../req/REQ-045-configure-join-definition.md), [REQ-046](../req/REQ-046-catalog-query.md), [REQ-047](../req/REQ-047-set-and-save-filters.md), [REQ-048](../req/REQ-048-saved-view.md), [REQ-049](../req/REQ-049-join-mode-runtime.md), [REQ-050](../req/REQ-050-catalog-navigation-tree.md)
-- User Stories: [US-046](../user-stories/US-046-create-catalog.md), [US-047](../user-stories/US-047-configure-columns.md), [US-048](../user-stories/US-048-add-join.md), [US-049](../user-stories/US-049-show-catalog-data.md), [US-050](../user-stories/US-050-switch-join-mode.md), [US-051](../user-stories/US-051-ad-hoc-filter.md), [US-052](../user-stories/US-052-saved-filter.md), [US-053](../user-stories/US-053-saved-view.md), [US-054](../user-stories/US-054-catalog-navigation-tree.md)
+- User Stories: [US-190](../user-stories/US-190-edit-rows-in-catalog.md), [US-069](../user-stories/US-069-capture-entity-in-catalog.md), [US-046](../user-stories/US-046-create-catalog.md), [US-047](../user-stories/US-047-configure-columns.md), [US-048](../user-stories/US-048-add-join.md), [US-049](../user-stories/US-049-show-catalog-data.md), [US-050](../user-stories/US-050-switch-join-mode.md), [US-051](../user-stories/US-051-ad-hoc-filter.md), [US-052](../user-stories/US-052-saved-filter.md), [US-053](../user-stories/US-053-saved-view.md), [US-054](../user-stories/US-054-catalog-navigation-tree.md)
 - ADRs: –
 - Test Cases: none yet
 - Implementation: none yet
@@ -366,3 +378,4 @@ The join logic (rows vs. aggregate) is the central differentiating feature compa
 | 0.4.0 | 2027-01-01 | requirements-engineer | A9 (delete a catalog) planned for S34 (owner decision) |
 | 0.5.0 | 2027-01-01 | Change us-184-delete-catalog | A9 implemented, with the dashboards that show the catalog; A4: sharing a personal catalog |
 | 0.6.0 | 2027-01-01 | Change us-186-portal-release | A8: release of the repository for the portal (REQ-242) |
+| 0.7.0 | 2027-01-02 | Change us-141-batch-dry-run | A10 (capture an entity in the catalog) and A11 (edit in the table) planned for S30 (owner decisions 2027-01-02) |

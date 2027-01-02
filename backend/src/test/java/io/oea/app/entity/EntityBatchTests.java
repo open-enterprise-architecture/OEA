@@ -16,12 +16,19 @@ import io.oea.testsupport.containers.OeaTestKeys;
 import jakarta.servlet.http.Cookie;
 import java.nio.file.Files;
 import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -312,18 +319,121 @@ class EntityBatchTests {
 		assertThat(count("SELECT count(*) FROM entities WHERE external_id LIKE '" + prefix + "-%'")).isZero();
 	}
 
+	// "Dry run with errors" (US-141 AC3, US-138 AC3)
+
+	@ParameterizedTest
+	@ValueSource(booleans = { false, true })
+	void dryRunListsEveryErrorAndWritesNothing(boolean atomic) {
+		String prefix = unique("dry-run");
+		State before = state();
+		JsonNode result = ok(dryRun(checkedBatch(prefix, atomic)));
+		assertThat(result.path("dryRun").asBoolean()).isTrue();
+		assertThat(result.path("valid").asBoolean()).isFalse();
+		assertThat(result.path("atomic").asBoolean()).isEqualTo(atomic);
+		assertThat(result.path("summary").path("created").asInt()).isEqualTo(95);
+		assertThat(result.path("summary").path("errors").asInt()).isEqualTo(5);
+		for (int i = 0; i < 5; i++) {
+			JsonNode error = result.path("items").get(i * 20).path("errors").get(0);
+			assertThat(error.path("code").asString()).isEqualTo("MANDATORY_MISSING");
+			assertThat(error.path("message").asString()).contains("Version");
+		}
+		assertThat(result.path("items").get(1).path("warnings").get(0).path("field").asString())
+			.isEqualTo("properties[Owner]");
+		assertThat(state()).isEqualTo(before);
+	}
+
 	@Test
-	void dryRunNotSupported() {
-		String externalId = unique("dry-run");
-		MvcTestResult dryRun = this.mvc.post()
-			.uri(BATCH + "?dryRun=true")
-			.cookie(new Cookie(SessionCookie.NAME, this.architect.token()))
-			.header(CsrfOriginFilter.HEADER, this.architect.csrfToken())
-			.contentType("application/json")
-			.content(batch(component(externalId, "Source", null)).toString())
-			.exchange();
-		assertThat(dryRun).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
-		assertThat(count("SELECT count(*) FROM entities WHERE external_id = '" + externalId + "'")).isZero();
+	void dryRunSaysWhatTheWriteWouldDo() {
+		String known = unique("known");
+		String same = unique("same");
+		String fresh = unique("fresh");
+		int id = ok(post(batch(component(known, "CRM System", "active"), component(same, "ERP", "active")))).path("items")
+			.get(0)
+			.path("id")
+			.asInt();
+		ObjectNode request = batch(component(known, "CRM", "retired"), component(same, "ERP", "active"),
+				component(fresh, "New", null), component(fresh, "New again", null));
+		State before = state();
+
+		JsonNode tried = ok(dryRun(request));
+
+		assertThat(statuses(tried)).containsExactly("updated", "unchanged", "created", "error");
+		assertThat(tried.path("items").get(0).path("id").asInt()).isEqualTo(id);
+		assertThat(tried.path("items").get(2).path("id").isNull()).isTrue();
+		assertThat(tried.path("items").get(3).path("errors").get(0).path("code").asString())
+			.isEqualTo("DUPLICATE_EXTERNAL_ID");
+		assertThat(state()).isEqualTo(before);
+
+		JsonNode written = ok(post(request));
+		assertThat(statuses(written)).isEqualTo(statuses(tried));
+		assertThat(written.path("dryRun").asBoolean()).isFalse();
+		assertThat(written.path("valid").asBoolean()).isFalse();
+		assertThat(written.path("items").get(2).path("id").asInt()).isPositive();
+	}
+
+	@Test
+	void dryRunKeepsTheStrategies() {
+		String known = unique("strategy");
+		ok(post(batch(component(known, "CRM", null))));
+		ObjectNode request = batch(component(known, "Changed", null));
+		JsonNode createOnly = ok(dryRun(request.put("strategy", "create-only")));
+		assertThat(createOnly.path("items").get(0).path("errors").get(0).path("code").asString())
+			.isEqualTo("EXTERNAL_ID_EXISTS");
+		JsonNode skip = ok(dryRun(request.put("strategy", "skip-existing")));
+		assertThat(statuses(skip)).containsExactly("skipped");
+		assertThat(skip.path("valid").asBoolean()).isTrue();
+	}
+
+	@Test
+	void dryRunKeepsTheLimit() {
+		String prefix = unique("dry-limit");
+		ObjectNode request = batch();
+		for (int i = 0; i < 500; i++) {
+			request.withArray("entities").add(component(prefix + "-" + i, "Component " + i, null));
+		}
+		JsonNode accepted = ok(dryRun(request));
+		assertThat(accepted.path("valid").asBoolean()).isTrue();
+		assertThat(accepted.path("summary").path("created").asInt()).isEqualTo(500);
+		request.withArray("entities").add(component(prefix + "-500", "Component 500", null));
+		assertThat(dryRun(request)).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
+		assertThat(count("SELECT count(*) FROM entities WHERE external_id LIKE '" + prefix + "-%'")).isZero();
+	}
+
+	@Test
+	void dryRunWithoutPermission() {
+		TestSession viewer = new TestPrincipals(this.sessions, this.accounts, this.jdbc).personWithIdpRole("viewer");
+		assertThat(post(BATCH + "?dryRun=true", batch(component(unique("dry-viewer"), "Forbidden", null)), viewer))
+			.hasStatus(HttpStatus.FORBIDDEN);
+	}
+
+	/** The item whose external ID another request takes meanwhile fails alone; the next ones are still tried. */
+	@Test
+	void dryRunGoesOnAfterAConcurrentWrite() throws Exception {
+		String taken = unique("taken");
+		try (Connection other = OeaDatabases.asSuperuser(postgres);
+				ExecutorService executor = Executors.newSingleThreadExecutor()) {
+			other.setAutoCommit(false);
+			try (PreparedStatement insert = other
+				.prepareStatement("""
+						INSERT INTO entities (name, metatype_id, external_id, created_by)
+						SELECT 'Other', ?, ?, min(id) FROM persons""")) {
+				insert.setObject(1, this.component);
+				insert.setString(2, taken);
+				insert.executeUpdate();
+			}
+			Future<JsonNode> tried = executor.submit(
+					() -> ok(dryRun(batch(component(taken, "Mine", null), component(unique("next"), "Next", null)))));
+			long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(20);
+			while (count("SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND datname = current_database()") == 0) {
+				assertThat(System.nanoTime()).as("the dry run waits for the other request").isLessThan(deadline);
+				Thread.sleep(20);
+			}
+			other.commit();
+			JsonNode result = tried.get(20, TimeUnit.SECONDS);
+			assertThat(statuses(result)).containsExactly("error", "created");
+			assertThat(result.path("items").get(0).path("errors").get(0).path("code").asString())
+				.isEqualTo("CONCURRENT_WRITE");
+		}
 	}
 
 	/** US-141 definition of done: 500 entities in less than 5 s on PostgreSQL, in both modes. */
@@ -388,8 +498,29 @@ class EntityBatchTests {
 	}
 
 	private MvcTestResult post(ObjectNode request, TestSession session) {
+		return post(BATCH, request, session);
+	}
+
+	private MvcTestResult dryRun(ObjectNode request) {
+		return post(BATCH + "?dryRun=true", request, this.architect);
+	}
+
+	/** What a write would leave behind. */
+	private record State(int entities, int versions, int values, int events) {
+	}
+
+	private State state() {
+		return new State(count("SELECT count(*) FROM entities"), count("SELECT count(*) FROM entity_version_headers"),
+				count("SELECT count(*) FROM entity_property_values"), count("SELECT count(*) FROM audit.events"));
+	}
+
+	private static List<String> statuses(JsonNode result) {
+		return result.path("items").valueStream().map((item) -> item.path("status").asString()).toList();
+	}
+
+	private MvcTestResult post(String uri, ObjectNode request, TestSession session) {
 		return this.mvc.post()
-			.uri(BATCH)
+			.uri(uri)
 			.cookie(new Cookie(SessionCookie.NAME, session.token()))
 			.header(CsrfOriginFilter.HEADER, session.csrfToken())
 			.contentType("application/json")

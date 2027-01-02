@@ -2,7 +2,7 @@
 title: Entitäten im Batch schreiben
 covers:
   screens: []
-  stories: [US-141, US-036]
+  stories: [US-141, US-138, US-036]
 ---
 
 # Entitäten im Batch schreiben
@@ -27,9 +27,18 @@ curl "${auth[@]}" -X POST "$OEA/entities/batch" \
 - Ein Request enthält höchstens `oea.entities.batch.max-items` Entitäten (Standard und Maximum 500) und höchstens 10 MB.
 - `X-Agent-Id` und `X-Agent-Run` werden nur als informative Felder der Audit-Events gespeichert.
 
-Noch nicht unterstützt: `dryRun=true`, `parentId`, `lifecycle` und Eigenschaften mit eingeschränkter Sichtbarkeit (`422` oder ein Fehler für den Eintrag).
+Noch nicht unterstützt: `parentId`, `lifecycle` und Eigenschaften mit eingeschränkter Sichtbarkeit (`422` oder ein Fehler für den Eintrag).
 
 Jede geschriebene Entität erzeugt eine neue Version mit den vorherigen Werten der geänderten Felder und das Audit-Event `entity.created` oder `entity.updated`.
+
+## Einen Batch zuerst ausprobieren {#dry-run}
+
+Mit `POST /api/v1/entities/batch?dryRun=true` prüft OEA den Batch und schreibt nichts: keine Entität, keine Version, kein Audit-Event. Die Antwort hat dieselbe Form wie die echte. Jeder Eintrag trägt den Status, den er bekäme, mit seinen Fehlern und Warnungen. `valid` ist `false`, sobald ein Eintrag einen Fehler hat.
+
+- Die Antwort ist auch mit `atomic=true` `200`. Der echte Batch würde als Ganzes abgelehnt, wenn `valid` `false` ist.
+- Ein Eintrag, der angelegt würde, hat noch keine `id`.
+- Du brauchst dieselben Berechtigungen wie für den echten Batch.
+- Andere können Entitäten zwischen dem Probelauf und dem echten Batch ändern. Prüfe deshalb auch die Antwort des echten Batches.
 
 ## Verbindungen {#connections}
 

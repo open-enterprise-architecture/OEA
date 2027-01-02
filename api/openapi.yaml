@@ -7215,7 +7215,7 @@ components:
           enum: [created, updated, unchanged, skipped, error]
           description: |
             `unchanged`: the entity exists with identical values; no new version is written.
-        id:         { type: [integer, 'null'], description: "Internal ID after create/update" }
+        id:         { type: [integer, 'null'], description: "Internal ID after create/update; null for an item that a dry run would create" }
         externalId: { type: [string, 'null'] }
         restored:
           type: boolean
@@ -7234,10 +7234,12 @@ components:
 
     BatchWriteResponse:
       type: object
-      required: [strategy, atomic, summary, items]
+      required: [strategy, atomic, dryRun, valid, summary, items]
       properties:
         strategy:  { type: string }
         atomic:    { type: boolean }
+        dryRun:    { type: boolean, description: "`true`: nothing was written; the items say what would happen" }
+        valid:     { type: boolean, description: "No item has an error" }
         summary:
           type: object
           properties:
@@ -24120,14 +24122,20 @@ paths:
       description: |
         Writes up to 500 entities and 500 connections in one request.
         The preferred endpoint for external systems with `strategy: upsert`
-        (ADR-026). `?dryRun=true` → validation without persisting.
+        (ADR-026).
+
+        `?dryRun=true` performs every check of the write and keeps nothing: no entity, version or audit
+        event. The answer is always 200 with the status each item would get (`created` without `id`);
+        `valid` is false when an item has an error, and a real batch with `atomic=true` would then be
+        rejected as a whole. Permissions (403) and limits (413, 422) apply as for the write. Another
+        writer can change the outcome between the dry run and the write.
+
         Connections are written after the entities; their endpoints are checked against the
         connection metatype (codes `SOURCE_REQUIRED`, `SOURCE_AMBIGUOUS`, `SOURCE_NOT_FOUND`,
         `SOURCE_NOT_ALLOWED`, the same for `TARGET_`, `METATYPE_NOT_CONNECTION` and
         `ENDPOINT_CHANGE_NOT_SUPPORTED`). An endpoint that is a connection that itself starts or ends
         at a connection is rejected with `CONNECTION_DEPTH_EXCEEDED` on the endpoint field (ADR-010). An update of an entity with an open issue of a solution
-        fails with `OPEN_ISSUES` (US-153 AC1). Not supported yet: `dryRun=true` (US-141 AC3) is
-        rejected with 422; `parentId` and `lifecycle` are item errors.
+        fails with `OPEN_ISSUES` (US-153 AC1). `parentId` and `lifecycle` are item errors (not supported yet).
         `X-Agent-Id` is stored only as the informational audit field `agent_label`
         (ADR-033 §7). A batch with a connection of a metatype that is the
         `scopingConnectionType` of a property definition needs `visibility-scope:assign`;
@@ -24180,6 +24188,7 @@ paths:
       parameters:
         - name: dryRun
           in: query
+          description: Check the batch and keep nothing (US-141 AC3)
           schema: { type: boolean, default: false }
         - $ref: '#/components/parameters/AgentIdHeader'
         - $ref: '#/components/parameters/AgentRunHeader'
@@ -24200,7 +24209,7 @@ paths:
         '422':
           description: |
             Entire batch invalid, nothing written: more entities or connections than the
-            limit, dryRun=true (not supported yet), or atomic=true with at least one faulty
+            limit, or atomic=true (without dryRun) with at least one faulty
             item (`errors[].field` carries the item index, e.g. `entities[3].properties` or
             `connections[0].sourceExternalId`).
           content:

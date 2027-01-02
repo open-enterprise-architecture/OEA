@@ -158,6 +158,31 @@ class ConnectionWriteTests {
 						Integer.toString(items.get(0).path("id").asInt()));
 	}
 
+	// "Dry run with connections" (US-141 AC3)
+
+	@Test
+	void dryRunResolvesTheEntitiesOfTheBatch() {
+		String crm = unique("crm");
+		String erp = unique("erp");
+		ObjectNode request = batch(component(crm, "CRM", null), component(erp, "ERP", null));
+		connection(request, this.dataFlow, crm, erp, null);
+		connection(request, this.dataFlow, crm, unique("unknown"), null);
+		int before = count("SELECT count(*) FROM entities");
+
+		JsonNode result = ok(this.mvc.post()
+			.uri(BATCH + "?dryRun=true")
+			.cookie(new Cookie(SessionCookie.NAME, this.architect.token()))
+			.header(CsrfOriginFilter.HEADER, this.architect.csrfToken())
+			.contentType("application/json")
+			.content(request.toString())
+			.exchange());
+
+		assertThat(result.path("items").get(2).path("status").asString()).isEqualTo("created");
+		assertThat(result.path("items").get(2).path("id").isNull()).isTrue();
+		assertThat(code(result.path("items").get(3))).isEqualTo("TARGET_NOT_FOUND");
+		assertThat(count("SELECT count(*) FROM entities")).isEqualTo(before);
+	}
+
 	// "DataFlow without source", "Unknown target", "Connection as source not allowed"
 
 	@Test

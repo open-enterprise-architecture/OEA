@@ -5,7 +5,7 @@
 Traceability from use cases through requirements to user stories, derived from the
 frontmatter and reference sections of the artifacts.
 
-**Total UCs**: 26 | **Total REQs**: 242 | **Total USs**: 188
+**Total UCs**: 26 | **Total REQs**: 245 | **Total USs**: 194
 
 ---
 
@@ -17,10 +17,10 @@ frontmatter and reference sections of the artifacts.
 
 | REQ | Title | Type | Priority | USs |
 |---|---|---|---|---|
-| [REQ-001](req/REQ-001-oidc-login-session.md) | OIDC-based login and session creation | functional | must | [US-001](user-stories/US-001-oidc-login.md) |
+| [REQ-001](req/REQ-001-oidc-login-session.md) | OIDC-based login and session creation | functional | must | [US-001](user-stories/US-001-oidc-login.md), [US-193](user-stories/US-193-configure-identity-providers.md) |
 | [REQ-002](req/REQ-002-api-key-authentication.md) | API key authentication for machine-to-machine access _(rejected)_ | functional | should | [US-002](user-stories/US-002-api-key-auth.md) _(rejected)_ |
 | [REQ-003](req/REQ-003-access-without-role-assignment.md) | Restricted access without an active role assignment | business-rule | must | [US-003](user-stories/US-003-access-without-role.md), [US-144](user-stories/US-144-assign-and-revoke-local-role.md) |
-| [REQ-004](req/REQ-004-reject-unknown-offboarded-person.md) | Rejection of session creation for unknown or offboarded persons | functional | must | [US-004](user-stories/US-004-reject-unknown-person.md), [US-148](user-stories/US-148-revoke-access-on-offboarding.md) |
+| [REQ-004](req/REQ-004-reject-unknown-offboarded-person.md) | Rejection of session creation for unknown or offboarded persons | functional | must | [US-004](user-stories/US-004-reject-unknown-person.md), [US-148](user-stories/US-148-revoke-access-on-offboarding.md), [US-191](user-stories/US-191-administer-persons.md) |
 | [REQ-005](req/REQ-005-audit-log-login.md) | Audit log entry for every login attempt | compliance | must | [US-005](user-stories/US-005-audit-log-login.md) |
 | [REQ-006](req/REQ-006-no-account-existence-disclosure.md) | No disclosure of account existence on failed login | constraint | must | [US-006](user-stories/US-006-generic-error-message.md) |
 | [REQ-007](req/REQ-007-lifecycle-transition-invited-active.md) | Lifecycle transition invited→active on first successful login | business-rule | should | [US-007](user-stories/US-007-lifecycle-invited-active.md) |
@@ -29,10 +29,10 @@ frontmatter and reference sections of the artifacts.
 | [REQ-010](req/REQ-010-username-password-totp.md) | Username/password login with TOTP as second factor | functional | should | [US-010](user-stories/US-010-totp-login.md) |
 | [REQ-011](req/REQ-011-username-password-minimal.md) | Username/password login without second factor (minimal variant) | functional | could | [US-011](user-stories/US-011-password-minimal.md) |
 | [REQ-012](req/REQ-012-token-lifetime-local.md) | Configurable token lifetime for local authentication | data | should | [US-012](user-stories/US-012-token-lifetime-configurable.md) _(rejected)_ |
-| [REQ-020](req/REQ-020-enforce-second-factor.md) | Instance-wide enforcement of a second factor for regular logins | business-rule | should | [US-031](user-stories/US-031-configure-2fa-enforcement.md) |
-| [REQ-029](req/REQ-029-role-based-2fa-exemption.md) | Configure role-based 2FA exemption by the operator | functional | should | [US-028](user-stories/US-028-role-based-2fa-exemption.md) |
+| [REQ-020](req/REQ-020-enforce-second-factor.md) | Instance-wide enforcement of a second factor for regular logins | business-rule | should | [US-031](user-stories/US-031-configure-2fa-enforcement.md), [US-194](user-stories/US-194-configure-login-and-retention.md) |
+| [REQ-029](req/REQ-029-role-based-2fa-exemption.md) | Configure role-based 2FA exemption by the operator | functional | should | [US-028](user-stories/US-028-role-based-2fa-exemption.md), [US-194](user-stories/US-194-configure-login-and-retention.md) |
 | [REQ-073](req/REQ-073-system-availability.md) | System availability (uptime SLA) | non-functional | must | – |
-| [REQ-083](req/REQ-083-audit-log-retention.md) | Audit log retention and query performance | non-functional | should | – |
+| [REQ-083](req/REQ-083-audit-log-retention.md) | Audit log retention and query performance | non-functional | should | [US-194](user-stories/US-194-configure-login-and-retention.md) |
 | [REQ-129](req/REQ-129-data-encryption.md) | Data Encryption (at-rest and in-transit) | non-functional | must | – |
 | [REQ-130](req/REQ-130-wcag-accessibility.md) | Accessibility WCAG 2.1 Level AA | non-functional | should | [US-161](user-stories/US-161-diagram-presence.md), [US-162](user-stories/US-162-diagram-co-editing.md), [US-163](user-stories/US-163-live-shape-movement.md), [US-164](user-stories/US-164-offline-diagram-editing.md), [US-165](user-stories/US-165-diagram-notes-and-threads.md), [US-166](user-stories/US-166-diagram-checkpoints.md), [US-167](user-stories/US-167-live-views.md), [US-168](user-stories/US-168-presence-and-concurrent-editing.md), [US-169](user-stories/US-169-save-solution-changes-offline.md), [US-170](user-stories/US-170-main-window.md), [US-171](user-stories/US-171-stencil-list.md), [US-172](user-stories/US-172-message-log.md), [US-173](user-stories/US-173-work-area-tabs.md), [US-174](user-stories/US-174-edit-in-properties-panel.md), [US-175](user-stories/US-175-portal-main-window.md), [US-178](user-stories/US-178-write-document-together.md), [US-179](user-stories/US-179-write-document-offline.md), [US-180](user-stories/US-180-drawio-label-names.md) |
 | [REQ-135](req/REQ-135-dark-mode-system-default.md) | Dark Mode Support with System Default and User Preference | functional | should | – |
@@ -66,7 +66,7 @@ frontmatter and reference sections of the artifacts.
 | [REQ-016](req/REQ-016-audit-log-bootstrapping.md) | Audit log entry for the bootstrapping process | compliance | must | [US-016](user-stories/US-016-audit-log-bootstrapping.md) |
 | [REQ-017](req/REQ-017-secure-setup-token-handover.md) | Secure handover of the setup token | constraint | must | [US-017](user-stories/US-017-secure-setup-token-handover.md) |
 | [REQ-018](req/REQ-018-warning-empty-admin-claim.md) | Warning on empty or non-existent remote admin claim | functional | should | [US-018](user-stories/US-018-warning-empty-admin-claim.md) |
-| [REQ-019](req/REQ-019-disable-local-admin.md) | Ability to deactivate the local system admin account when a remote mapping is active | business-rule | should | [US-019](user-stories/US-019-disable-local-admin.md), [US-146](user-stories/US-146-protect-last-system-admin-path.md) |
+| [REQ-019](req/REQ-019-disable-local-admin.md) | Ability to deactivate the local system admin account when a remote mapping is active | business-rule | should | [US-019](user-stories/US-019-disable-local-admin.md), [US-146](user-stories/US-146-protect-last-system-admin-path.md), [US-194](user-stories/US-194-configure-login-and-retention.md) |
 | [REQ-075](req/REQ-075-platform-independent-deployment.md) | Platform independence and cloud operability | non-functional | must | – |
 | [REQ-082](req/REQ-082-data-backup-retention.md) | Data backup and point-in-time recovery | non-functional | must | – |
 | [REQ-135](req/REQ-135-dark-mode-system-default.md) | Dark Mode Support with System Default and User Preference | functional | should | – |
@@ -101,14 +101,14 @@ frontmatter and reference sections of the artifacts.
 | [REQ-021](req/REQ-021-enrollment-token-validation.md) | Enrollment token validation and single use _(rejected)_ | functional | must | [US-020](user-stories/US-020-enrollment-entry-invitation-link.md) _(rejected)_ |
 | [REQ-022](req/REQ-022-totp-enrollment.md) | TOTP secret enrollment (setting up an authenticator app) | functional | should | [US-021](user-stories/US-021-totp-enrollment.md) |
 | [REQ-023](req/REQ-023-passkey-enrollment.md) | Passkey enrollment (WebAuthn credential registration) | functional | should | [US-022](user-stories/US-022-passkey-enrollment.md) |
-| [REQ-024](req/REQ-024-initial-password-admin.md) | Set initial password by administrator | functional | must | [US-023](user-stories/US-023-initial-password-admin.md) |
+| [REQ-024](req/REQ-024-initial-password-admin.md) | Set initial password by administrator | functional | must | [US-023](user-stories/US-023-initial-password-admin.md), [US-191](user-stories/US-191-administer-persons.md) |
 | [REQ-025](req/REQ-025-audit-log-enrollment.md) | Audit log entry for every enrollment process | compliance | must | [US-024](user-stories/US-024-audit-log-enrollment.md) |
 | [REQ-026](req/REQ-026-additional-method-authenticated-person.md) | Set up an additional authentication method for a logged-in person | functional | should | [US-025](user-stories/US-025-additional-method-logged-in-person.md) |
 | [REQ-027](req/REQ-027-password-generator.md) | Password generator for secure local passwords | functional | must | [US-026](user-stories/US-026-password-generator.md) |
-| [REQ-028](req/REQ-028-password-policies.md) | Configure password policies by the operator | functional | should | [US-027](user-stories/US-027-configure-password-policies.md) |
-| [REQ-029](req/REQ-029-role-based-2fa-exemption.md) | Configure role-based 2FA exemption by the operator | functional | should | [US-028](user-stories/US-028-role-based-2fa-exemption.md) |
+| [REQ-028](req/REQ-028-password-policies.md) | Configure password policies by the operator | functional | should | [US-027](user-stories/US-027-configure-password-policies.md), [US-194](user-stories/US-194-configure-login-and-retention.md) |
+| [REQ-029](req/REQ-029-role-based-2fa-exemption.md) | Configure role-based 2FA exemption by the operator | functional | should | [US-028](user-stories/US-028-role-based-2fa-exemption.md), [US-194](user-stories/US-194-configure-login-and-retention.md) |
 | [REQ-030](req/REQ-030-multiple-totp-credentials.md) | Multiple active TOTP credentials per person | functional | should | [US-029](user-stories/US-029-multiple-totp-credentials.md) |
-| [REQ-031](req/REQ-031-password-reset-by-admin.md) | Password reset by administrator | functional | must | [US-030](user-stories/US-030-password-reset-by-admin.md) |
+| [REQ-031](req/REQ-031-password-reset-by-admin.md) | Password reset by administrator | functional | must | [US-030](user-stories/US-030-password-reset-by-admin.md), [US-191](user-stories/US-191-administer-persons.md) |
 | [REQ-135](req/REQ-135-dark-mode-system-default.md) | Dark Mode Support with System Default and User Preference | functional | should | – |
 | [REQ-168](req/REQ-168-local-auth-throttling.md) | Brute-force protection for local authentication | non-functional | must | – |
 | [REQ-169](req/REQ-169-password-storage-quality.md) | Password storage and password quality | non-functional | must | – |
@@ -117,6 +117,7 @@ frontmatter and reference sections of the artifacts.
 | [REQ-173](req/REQ-173-account-recovery-temporary-passwords.md) | Account recovery and temporary password lifecycle | functional | must | – |
 | [REQ-188](req/REQ-188-secrets-key-management.md) | Secrets and encryption key management | constraint | must | – |
 | [REQ-196](req/REQ-196-user-manual.md) | Multilingual user manual per release | non-functional | must | – |
+| [REQ-245](req/REQ-245-administration-in-interface.md) | Administration in the interface | functional | must | [US-191](user-stories/US-191-administer-persons.md), [US-192](user-stories/US-192-assign-roles-in-interface.md), [US-193](user-stories/US-193-configure-identity-providers.md), [US-194](user-stories/US-194-configure-login-and-retention.md) |
 
 ### [UC-04](use-cases/UC-04-configure-metamodel.md): Configure Metamodel Collaboratively
 
@@ -132,11 +133,10 @@ frontmatter and reference sections of the artifacts.
 | [REQ-037](req/REQ-037-architecture-metamodel-extension.md) | Solution-specific metamodel extension | functional | should | [US-037](user-stories/US-037-try-out-architecture-metamodel.md), [US-154](user-stories/US-154-metamodel-change-in-solutions.md), [US-156](user-stories/US-156-metamodel-change-per-plateau.md) |
 | [REQ-058](req/REQ-058-export-metamodel.md) | Export metamodel configuration | functional | should | [US-078](user-stories/US-078-export-metamodel-configuration.md) |
 | [REQ-059](req/REQ-059-viewpoint-import-export.md) | Import and export viewpoints | functional | should | [US-079](user-stories/US-079-export-and-import-viewpoint.md) |
-| [REQ-066](req/REQ-066-entity-creation-workflow.md) | Configurable entity creation workflows (wizard) | functional | must | [US-069](user-stories/US-069-creation-wizard.md) |
 | [REQ-067](req/REQ-067-arc42-chapter-collection.md) | Configure Arc42ChapterCollection in the metamodel | functional | should | [US-070](user-stories/US-070-configure-arc42-chapter-collection.md) |
 | [REQ-076](req/REQ-076-bpmn-process-types-metamodel.md) | BPMN process elements and OrganizationalUnit in the metamodel | functional | must | [US-074](user-stories/US-074-create-process-diagram-and-place-bpmn-elements.md) |
 | [REQ-079](req/REQ-079-multilingual-user-interface.md) | Multilingual user interface (i18n) | functional | should | [US-081](user-stories/US-081-switch-language.md) |
-| [REQ-083](req/REQ-083-audit-log-retention.md) | Audit log retention and query performance | non-functional | should | – |
+| [REQ-083](req/REQ-083-audit-log-retention.md) | Audit log retention and query performance | non-functional | should | [US-194](user-stories/US-194-configure-login-and-retention.md) |
 | [REQ-147](req/REQ-147-api-completeness-automation.md) | API Completeness and Automation Suitability (API-First) | interface | must | – |
 | [REQ-148](req/REQ-148-property-mapping-effective-date.md) | Property Mapping Effective Date Changeable | functional | should | [US-137](user-stories/US-137-change-property-mapping-effective-date.md) |
 | [REQ-149](req/REQ-149-property-validation-necessity.md) | Property Validation by Necessity | functional | must | [US-138](user-stories/US-138-property-validation-mandatory-warning.md), [US-172](user-stories/US-172-message-log.md) |
@@ -147,6 +147,7 @@ frontmatter and reference sections of the artifacts.
 | [REQ-196](req/REQ-196-user-manual.md) | Multilingual user manual per release | non-functional | must | – |
 | [REQ-232](req/REQ-232-architecture-layers.md) | Maintain architecture layers | functional | should | – |
 | [REQ-233](req/REQ-233-starter-packages.md) | Import and update the shipped starter packages | functional | must | – |
+| [REQ-243](req/REQ-243-mandatory-connections.md) | Mandatory connections | functional | must | [US-189](user-stories/US-189-mandatory-connections.md) |
 
 ### [UC-05](use-cases/UC-05-describe-architecture-vision.md): Describe the Architecture Vision of a Change Initiative
 
@@ -159,7 +160,7 @@ frontmatter and reference sections of the artifacts.
 | [REQ-040](req/REQ-040-capture-entity-deltas.md) | Capture the EntityDeltas of a solution | functional | must | [US-040](user-stories/US-040-delta-new-entity.md), [US-041](user-stories/US-041-delta-modified.md), [US-042](user-stories/US-042-delta-retiring.md), [US-045](user-stories/US-045-delta-new-entity-diagram.md), [US-152](user-stories/US-152-solution-go-live.md), [US-153](user-stories/US-153-resolve-open-issues.md), [US-157](user-stories/US-157-plateau-solutions-go-live.md), [US-168](user-stories/US-168-presence-and-concurrent-editing.md), [US-169](user-stories/US-169-save-solution-changes-offline.md), [US-177](user-stories/US-177-change-proposed-entity.md) |
 | [REQ-041](req/REQ-041-diff-view.md) | Diff view of current state vs. target state of a solution | functional | should | [US-043](user-stories/US-043-diff-view.md) |
 | [REQ-042](req/REQ-042-conflict-warning-parallel-solutions.md) | Conflict warning for parallel EntityDeltas | functional | should | [US-044](user-stories/US-044-conflict-warning.md) |
-| [REQ-066](req/REQ-066-entity-creation-workflow.md) | Configurable entity creation workflows (wizard) | functional | must | [US-069](user-stories/US-069-creation-wizard.md) |
+| [REQ-066](req/REQ-066-entity-creation-workflow.md) | Capture an entity in the catalog and in the diagram | functional | must | [US-069](user-stories/US-069-capture-entity-in-catalog.md) |
 | [REQ-072](req/REQ-072-canvas-rendering-latency.md) | Canvas rendering latency (load and render diagram) | non-functional | must | – |
 | [REQ-073](req/REQ-073-system-availability.md) | System availability (uptime SLA) | non-functional | must | – |
 | [REQ-074](req/REQ-074-concurrent-user-scalability.md) | Concurrent users and scalability | non-functional | should | – |
@@ -190,7 +191,7 @@ frontmatter and reference sections of the artifacts.
 | [REQ-049](req/REQ-049-join-mode-runtime.md) | Switch the join mode of a catalog at runtime | functional | must | [US-050](user-stories/US-050-switch-join-mode.md) |
 | [REQ-050](req/REQ-050-catalog-navigation-tree.md) | Place a catalog in the navigation tree | functional | should | [US-054](user-stories/US-054-catalog-navigation-tree.md) |
 | [REQ-065](req/REQ-065-n-connection-catalog-join.md) | Catalog join for connection-type primaries and n-connection traversal | functional | should | [US-080](user-stories/US-080-catalog-join-connection-type-primary.md) |
-| [REQ-066](req/REQ-066-entity-creation-workflow.md) | Configurable entity creation workflows (wizard) | functional | must | [US-069](user-stories/US-069-creation-wizard.md) |
+| [REQ-066](req/REQ-066-entity-creation-workflow.md) | Capture an entity in the catalog and in the diagram | functional | must | [US-069](user-stories/US-069-capture-entity-in-catalog.md) |
 | [REQ-071](req/REQ-071-catalog-query-latency.md) | Catalog query latency | non-functional | must | – |
 | [REQ-073](req/REQ-073-system-availability.md) | System availability (uptime SLA) | non-functional | must | – |
 | [REQ-074](req/REQ-074-concurrent-user-scalability.md) | Concurrent users and scalability | non-functional | should | – |
@@ -208,6 +209,8 @@ frontmatter and reference sections of the artifacts.
 | [REQ-231](req/REQ-231-delete-and-restore-entities.md) | Delete and restore entities | functional | must | – |
 | [REQ-239](req/REQ-239-delete-catalog.md) | Delete a catalog | functional | should | [US-184](user-stories/US-184-delete-catalog.md) |
 | [REQ-242](req/REQ-242-release-for-web-portal.md) | Release of content for the web portal | functional | must | [US-186](user-stories/US-186-release-repository-for-portal.md), [US-187](user-stories/US-187-view-diagram-in-portal.md), [US-188](user-stories/US-188-release-solution-plateau-for-portal.md) |
+| [REQ-243](req/REQ-243-mandatory-connections.md) | Mandatory connections | functional | must | [US-189](user-stories/US-189-mandatory-connections.md) |
+| [REQ-244](req/REQ-244-edit-in-catalog-table.md) | Edit values in the table of the catalog | functional | must | [US-190](user-stories/US-190-edit-rows-in-catalog.md) |
 
 ### [UC-07](use-cases/UC-07-create-and-use-dashboard.md): Create, Configure and Use a Dashboard in the Web Portal
 
@@ -244,7 +247,7 @@ frontmatter and reference sections of the artifacts.
 | [REQ-063](req/REQ-063-n-connection-canvas-rendering.md) | n-Connection canvas rendering (3-dot indicator + connection panel) | functional | should | [US-066](user-stories/US-066-n-connection-indikator.md), [US-067](user-stories/US-067-connection-panel.md), [US-187](user-stories/US-187-view-diagram-in-portal.md) |
 | [REQ-064](req/REQ-064-gdpr-catalog-filter.md) | GDPR catalog filter on data flows (personalDataCategories) | functional | should | [US-068](user-stories/US-068-gdpr-catalog-filter.md), [US-181](user-stories/US-181-export-catalog-csv.md) |
 | [REQ-065](req/REQ-065-n-connection-catalog-join.md) | Catalog join for connection-type primaries and n-connection traversal | functional | should | [US-080](user-stories/US-080-catalog-join-connection-type-primary.md) |
-| [REQ-066](req/REQ-066-entity-creation-workflow.md) | Configurable entity creation workflows (wizard) | functional | must | [US-069](user-stories/US-069-creation-wizard.md) |
+| [REQ-066](req/REQ-066-entity-creation-workflow.md) | Capture an entity in the catalog and in the diagram | functional | must | [US-069](user-stories/US-069-capture-entity-in-catalog.md) |
 | [REQ-227](req/REQ-227-catalog-csv-export.md) | Export of a catalog as CSV | functional | should | [US-181](user-stories/US-181-export-catalog-csv.md) |
 
 ### [UC-09](use-cases/UC-09-document-solution-architecture-arc42.md): Document an Entity in a Structured Way
@@ -460,6 +463,7 @@ frontmatter and reference sections of the artifacts.
 | [REQ-177](req/REQ-177-external-id-ownership.md) | Ownership of external ID namespaces | business-rule | should | – |
 | [REQ-186](req/REQ-186-rate-limits-resource-quotas.md) | Rate limiting and resource quotas | non-functional | must | – |
 | [REQ-193](req/REQ-193-generic-error-responses.md) | Generic error responses without internal details | interface | must | – |
+| [REQ-243](req/REQ-243-mandatory-connections.md) | Mandatory connections | functional | must | [US-189](user-stories/US-189-mandatory-connections.md) |
 
 ### [UC-23](use-cases/UC-23-manage-roles-and-role-assignments.md): Manage Roles and Role Assignments
 
@@ -472,10 +476,11 @@ frontmatter and reference sections of the artifacts.
 | [REQ-157](req/REQ-157-permission-model.md) | Permission model with explicit permission matrix | functional | must | [US-143](user-stories/US-143-seed-permission-catalog-built-in-roles.md), [US-144](user-stories/US-144-assign-and-revoke-local-role.md), [US-145](user-stories/US-145-reject-self-administration.md), [US-146](user-stories/US-146-protect-last-system-admin-path.md), [US-147](user-stories/US-147-map-idp-group-to-role.md), [US-149](user-stories/US-149-assign-roles-to-service-account.md), [US-151](user-stories/US-151-define-custom-authorization-role.md), [US-183](user-stories/US-183-change-delete-custom-role.md) |
 | [REQ-165](req/REQ-165-session-timeouts-token-storage.md) | Session timeouts and client token storage | non-functional | must | [US-147](user-stories/US-147-map-idp-group-to-role.md), [US-161](user-stories/US-161-diagram-presence.md), [US-167](user-stories/US-167-live-views.md) |
 | [REQ-189](req/REQ-189-data-subject-rights-persons.md) | Data subject rights and minimization for persons | compliance | must | [US-185](user-stories/US-185-export-personal-data.md) |
-| [REQ-194](req/REQ-194-privileged-assignment-four-eyes-approval.md) | Optional four-eyes approval for privileged role assignments | business-rule | should | [US-150](user-stories/US-150-four-eyes-approval-privileged-assignment.md), [US-183](user-stories/US-183-change-delete-custom-role.md) |
+| [REQ-194](req/REQ-194-privileged-assignment-four-eyes-approval.md) | Optional four-eyes approval for privileged role assignments | business-rule | should | [US-150](user-stories/US-150-four-eyes-approval-privileged-assignment.md), [US-183](user-stories/US-183-change-delete-custom-role.md), [US-192](user-stories/US-192-assign-roles-in-interface.md) |
 | [REQ-196](req/REQ-196-user-manual.md) | Multilingual user manual per release | non-functional | must | – |
 | [REQ-228](req/REQ-228-audit-log-view.md) | Audit log view | functional | should | [US-182](user-stories/US-182-read-audit-log.md) |
 | [REQ-240](req/REQ-240-change-delete-custom-role.md) | Change and delete custom authorization roles | functional | must | [US-183](user-stories/US-183-change-delete-custom-role.md) |
+| [REQ-245](req/REQ-245-administration-in-interface.md) | Administration in the interface | functional | must | [US-191](user-stories/US-191-administer-persons.md), [US-192](user-stories/US-192-assign-roles-in-interface.md), [US-193](user-stories/US-193-configure-identity-providers.md), [US-194](user-stories/US-194-configure-login-and-retention.md) |
 
 ### [UC-24](use-cases/UC-24-collaborate-in-real-time.md): Collaborate on the architecture in real time
 
@@ -563,7 +568,7 @@ frontmatter and reference sections of the artifacts.
 
 | Type | Count |
 |---|---|
-| functional | 177 |
+| functional | 180 |
 | non-functional | 22 |
 | constraint | 16 |
 | business-rule | 12 |
@@ -577,10 +582,10 @@ frontmatter and reference sections of the artifacts.
 |---|---|---|
 | UC-01 | 12 | 43 |
 | UC-02 | 8 | 26 |
-| UC-03 | 9 | 32 |
-| UC-04 | 14 | 60 |
-| UC-05 | 18 | 105 |
-| UC-06 | 16 | 73 |
+| UC-03 | 11 | 32 |
+| UC-04 | 15 | 68 |
+| UC-05 | 17 | 97 |
+| UC-06 | 17 | 78 |
 | UC-07 | 10 | 44 |
 | UC-08 | 7 | 29 |
 | UC-09 | 14 | 104 |
@@ -597,17 +602,17 @@ frontmatter and reference sections of the artifacts.
 | UC-20 | 3 | 13 |
 | UC-21 | 5 | 22 |
 | UC-22 | 1 | 5 |
-| UC-23 | 12 | 53 |
+| UC-23 | 16 | 53 |
 | UC-24 | 12 | 170 |
 | UC-25 | 6 | 57 |
 | UC-26 | 1 | 8 |
-| **Total** | | **1102** |
+| **Total** | | **1107** |
 
 ## 5. Coverage Gaps
 
 ### REQs without US
 
-[REQ-071](req/REQ-071-catalog-query-latency.md), [REQ-072](req/REQ-072-canvas-rendering-latency.md), [REQ-073](req/REQ-073-system-availability.md), [REQ-074](req/REQ-074-concurrent-user-scalability.md), [REQ-075](req/REQ-075-platform-independent-deployment.md), [REQ-082](req/REQ-082-data-backup-retention.md), [REQ-083](req/REQ-083-audit-log-retention.md), [REQ-129](req/REQ-129-data-encryption.md), [REQ-131](req/REQ-131-graph-traversal-latency.md), [REQ-135](req/REQ-135-dark-mode-system-default.md), [REQ-136](req/REQ-136-local-auth-configurable.md), [REQ-137](req/REQ-137-auto-sso-redirect.md), [REQ-143](req/REQ-143-inline-column-filter.md), [REQ-146](req/REQ-146-diagram-delete-vs-entity-delete.md), [REQ-147](req/REQ-147-api-completeness-automation.md), [REQ-151](req/REQ-151-audit-schema-separation.md), [REQ-156](req/REQ-156-postgresql-only-database.md), [REQ-159](req/REQ-159-object-level-authorization.md), [REQ-163](req/REQ-163-no-anonymous-access.md), [REQ-166](req/REQ-166-oidc-hardening-identity-binding.md), [REQ-168](req/REQ-168-local-auth-throttling.md), [REQ-169](req/REQ-169-password-storage-quality.md), [REQ-170](req/REQ-170-totp-replay-protection.md), [REQ-171](req/REQ-171-mfa-privileged-accounts.md), [REQ-172](req/REQ-172-reauthentication-sensitive-actions.md), [REQ-173](req/REQ-173-account-recovery-temporary-passwords.md), [REQ-174](req/REQ-174-audit-tamper-resistance.md), [REQ-177](req/REQ-177-external-id-ownership.md), [REQ-179](req/REQ-179-secured-raw-query-analytics.md), [REQ-183](req/REQ-183-production-safe-defaults.md), [REQ-184](req/REQ-184-safe-import-parsing.md), [REQ-185](req/REQ-185-bounded-expression-evaluation.md), [REQ-186](req/REQ-186-rate-limits-resource-quotas.md), [REQ-188](req/REQ-188-secrets-key-management.md), [REQ-190](req/REQ-190-soft-deleted-data-retention.md), [REQ-191](req/REQ-191-supply-chain-integrity.md), [REQ-192](req/REQ-192-ci-least-privilege.md), [REQ-193](req/REQ-193-generic-error-responses.md), [REQ-196](req/REQ-196-user-manual.md), [REQ-205](req/REQ-205-server-memory-footprint.md), [REQ-230](req/REQ-230-entity-details.md), [REQ-231](req/REQ-231-delete-and-restore-entities.md), [REQ-232](req/REQ-232-architecture-layers.md), [REQ-233](req/REQ-233-starter-packages.md), [REQ-235](req/REQ-235-manage-diagrams.md), [REQ-238](req/REQ-238-change-diagram-viewpoint.md), [REQ-241](req/REQ-241-installable-web-app.md)
+[REQ-071](req/REQ-071-catalog-query-latency.md), [REQ-072](req/REQ-072-canvas-rendering-latency.md), [REQ-073](req/REQ-073-system-availability.md), [REQ-074](req/REQ-074-concurrent-user-scalability.md), [REQ-075](req/REQ-075-platform-independent-deployment.md), [REQ-082](req/REQ-082-data-backup-retention.md), [REQ-129](req/REQ-129-data-encryption.md), [REQ-131](req/REQ-131-graph-traversal-latency.md), [REQ-135](req/REQ-135-dark-mode-system-default.md), [REQ-136](req/REQ-136-local-auth-configurable.md), [REQ-137](req/REQ-137-auto-sso-redirect.md), [REQ-143](req/REQ-143-inline-column-filter.md), [REQ-146](req/REQ-146-diagram-delete-vs-entity-delete.md), [REQ-147](req/REQ-147-api-completeness-automation.md), [REQ-151](req/REQ-151-audit-schema-separation.md), [REQ-156](req/REQ-156-postgresql-only-database.md), [REQ-159](req/REQ-159-object-level-authorization.md), [REQ-163](req/REQ-163-no-anonymous-access.md), [REQ-166](req/REQ-166-oidc-hardening-identity-binding.md), [REQ-168](req/REQ-168-local-auth-throttling.md), [REQ-169](req/REQ-169-password-storage-quality.md), [REQ-170](req/REQ-170-totp-replay-protection.md), [REQ-171](req/REQ-171-mfa-privileged-accounts.md), [REQ-172](req/REQ-172-reauthentication-sensitive-actions.md), [REQ-173](req/REQ-173-account-recovery-temporary-passwords.md), [REQ-174](req/REQ-174-audit-tamper-resistance.md), [REQ-177](req/REQ-177-external-id-ownership.md), [REQ-179](req/REQ-179-secured-raw-query-analytics.md), [REQ-183](req/REQ-183-production-safe-defaults.md), [REQ-184](req/REQ-184-safe-import-parsing.md), [REQ-185](req/REQ-185-bounded-expression-evaluation.md), [REQ-186](req/REQ-186-rate-limits-resource-quotas.md), [REQ-188](req/REQ-188-secrets-key-management.md), [REQ-190](req/REQ-190-soft-deleted-data-retention.md), [REQ-191](req/REQ-191-supply-chain-integrity.md), [REQ-192](req/REQ-192-ci-least-privilege.md), [REQ-193](req/REQ-193-generic-error-responses.md), [REQ-196](req/REQ-196-user-manual.md), [REQ-205](req/REQ-205-server-memory-footprint.md), [REQ-230](req/REQ-230-entity-details.md), [REQ-231](req/REQ-231-delete-and-restore-entities.md), [REQ-232](req/REQ-232-architecture-layers.md), [REQ-233](req/REQ-233-starter-packages.md), [REQ-235](req/REQ-235-manage-diagrams.md), [REQ-238](req/REQ-238-change-diagram-viewpoint.md), [REQ-241](req/REQ-241-installable-web-app.md)
 
 ### REQs without UC reference
 

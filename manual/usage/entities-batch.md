@@ -2,7 +2,7 @@
 title: Writing entities in batch
 covers:
   screens: []
-  stories: [US-141, US-036]
+  stories: [US-141, US-138, US-036]
 ---
 
 # Writing entities in batch
@@ -27,9 +27,18 @@ curl "${auth[@]}" -X POST "$OEA/entities/batch" \
 - A request contains at most `oea.entities.batch.max-items` entities (default and maximum 500) and at most 10 MB.
 - `X-Agent-Id` and `X-Agent-Run` are stored only as informational fields of the audit events.
 
-Not supported yet: `dryRun=true`, `parentId`, `lifecycle` and properties with restricted visibility (`422` or an error for the item).
+Not supported yet: `parentId`, `lifecycle` and properties with restricted visibility (`422` or an error for the item).
 
 Every written entity creates a new version with the previous values of the changed fields and the audit event `entity.created` or `entity.updated`.
+
+## Try a batch first {#dry-run}
+
+With `POST /api/v1/entities/batch?dryRun=true`, OEA checks the batch and writes nothing: no entity, no version, no audit event. The answer has the form of the real one. Every item carries the status it would get, with its errors and warnings. `valid` is `false` as soon as one item has an error.
+
+- The answer is `200` with `atomic=true` too. The real batch would then be rejected as a whole if `valid` is `false`.
+- An item that would be created has no `id` yet.
+- You need the same permissions as for the real batch.
+- Others can change entities between the dry run and the real batch. Check the answer of the real batch as well.
 
 ## Connections {#connections}
 

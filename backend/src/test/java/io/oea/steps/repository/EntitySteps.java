@@ -200,6 +200,15 @@ public class EntitySteps {
 				batch(entity("Application Component", "Source", externalId)).toString(), shared.architect(), Map.of());
 	}
 
+	@Then("the batch is answered with 200 as a valid dry run that would create {int} entity")
+	public void triedOut(int created) {
+		assertThat(this.response.statusCode()).as(this.response.body()).isEqualTo(200);
+		JsonNode body = JsonMapper.shared().readTree(this.response.body());
+		assertThat(body.path("dryRun").asBoolean()).isTrue();
+		assertThat(body.path("valid").asBoolean()).isTrue();
+		assertThat(body.path("summary").path("created").asInt()).isEqualTo(created);
+	}
+
 	@Then("the batch is answered with 200 and the connection between {string} and {string} is created")
 	public void connectionCreated(String source, String target) {
 		assertThat(this.response.statusCode()).as(this.response.body()).isEqualTo(200);

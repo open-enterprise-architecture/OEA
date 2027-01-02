@@ -2,9 +2,9 @@
 
 **ID**: US-141
 **Story Points**: 5
-**Status**: in-progress
-**Sprint**: S2, open part S30
-**Implementation**: OpenSpec change `us-141-entity-batch-upsert`, commit 3a6b712 (#43) – AC1 (upsert of entities by `externalId`, all strategies, `atomic`; called by a person with `entity:write`, owner decision 2026-10-16); AC2 (connections) by OpenSpec change `us-036-connection-metatypes` (b5232e4, #171); AC3 (dryRun) and AC4 (service accounts) follow later
+**Status**: done
+**Sprint**: S2, S8, S12, S30
+**Implementation**: OpenSpec change `us-141-entity-batch-upsert`, commit 3a6b712 (#43) – AC1 (upsert of entities by `externalId`, all strategies, `atomic`; called by a person with `entity:write`, owner decision 2026-10-16); AC2 (connections) by OpenSpec change `us-036-connection-metatypes` (b5232e4, #171); AC4 (service accounts) by `us-142-service-accounts` (#277) and `s12-client-credentials-token` (#280); AC3 (dry run) by `us-141-batch-dry-run`
 
 ## Story
 
@@ -34,7 +34,7 @@ As an external system (scanner, CI/CD pipeline, import script), I want to create
 
 - Given: dryRun=true; 5 entities with mandatory violation
 - When: POST /api/v1/entities/batch?dryRun=true
-- Then: ValidationResult; no DB write; all 5 errors listed with property name
+- Then: 200 with `valid=false` and the status each item would get; no DB write, no audit event; all 5 errors listed with property name
 
 **AC4**:
 
